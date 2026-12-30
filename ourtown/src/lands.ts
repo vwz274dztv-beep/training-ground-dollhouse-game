@@ -10,7 +10,8 @@ import type { Walk } from './walk.ts';
 import { Water } from './water.ts';
 import { crowd as crowdOf } from './world/fans.ts';
 import { choose, news, newsFrom, PEOPLE, PEOPLE_IDS, waits } from './world/choices.ts';
-import { HILLS, CITY_STOPS, GATES, ICE, LANDS, landAt, near, NORTH, open, route, step, STOPS, type Land, type Spot2 } from './world/streets.ts';
+import { corner, rocket } from './three/worlds.ts';
+import { CORNERS, HILLS, CITY_STOPS, GATES, ICE, LANDS, landAt, near, NORTH, route, step, STOPS, type Land, type Spot2 } from './world/streets.ts';
 
 export const FARE = 2;
 const LIGHTS = ['#ff5d5d', '#ffc83d', '#4fb0f0', '#62c76b', '#ff7da0', '#b79bff'];
@@ -28,18 +29,18 @@ export class Lands {
   private rain = rain(); private snow = snow(); private cover = cover(); private aurora = aurora(); private fall = 0;
   buses: Object3D[] = []; private rides: Ride[] = []; private folk = new Map<string, { a: Person; at: Spot2; mark?: Object3D }>();
   private walkers = new Crowd(96); private lines: { x: number; z: number; way: number; v: number; land: Land; a: number }[] = [];
-  private fans = new Crowd(16); private still = 0; private cheer = 0; private clock = 0;
+  private fans = new Crowd(16); private rope = corner(); private cheer = 0; private clock = 0;
   private baubles: Puppet[] = []; private star = new Puppet(star()); private deer = new Puppet(deer()); private gift = new Puppet(present('#e23b3b')); private carrying = false; private given = new Set<string>();
   private thief: { a: Person; p: Puppet; x: number; z: number; path: Spot2[]; on: boolean };
   riding = false; busy = false; water: Water; private lamps = lights();
   get sits() { return this.riding || !!this.water.boat; }
 
   constructor(private g: Play, private w: Walk) {
-    this.group.add(airport(), north(), city(`${g.player.name}!`), this.rain, this.snow, this.cover, this.aurora, this.walkers, this.fans, this.lamps); this.water = new Water(g, w); this.group.add(this.water.group);
+    this.group.add(airport(), north(), city(`${g.player.name}!`), this.rain, this.snow, this.cover, this.aurora, this.walkers, this.fans, this.rope, this.lamps); this.water = new Water(g, w); this.group.add(this.water.group);
     ['#ff5d5d', '#4fb0f0', '#62c76b', 'bus', '#ff9d2e', '#b79bff', '#ffffff', 'bus', '#e2466e', '#4fb0f0', '#ffc83d', '#1fae9b'].forEach((c, i) => { const land = i > 3 ? 'city' : 'town', p = new Puppet(c === 'bus' ? new Group().add(bus()) : car(c)), way = i % 2 ? -1 : 1; this.rides.push({ p, x: land === 'town' ? i * 38 - 10 : 84 + (i - 3) * 13, way, land, speed: c === 'bus' ? 3.4 : 4 + (i % 3) * 0.6, long: c === 'bus' ? 2.4 : 1.6, rest: 0 }); p.g.visible = land === 'town'; if (c === 'bus') this.buses.push(p.g); this.group.add(p.g); });
     for (const id of PEOPLE_IDS) { const q = PEOPLE[id], a = this.person(id, q.at, q.dress), m = new Group(); m.add(sign('!', 0.42, 0.5, '#ff7da0', '#ffffff')); m.position.y = q.dress.hat ? 2.5 : 2.25; a.add(m); this.folk.get(id)!.mark = m; }
     for (const [id, h] of Object.entries(HOSTS)) this.person(id, h.at, h.d);
-    for (let i = 0; i < 96; i++) { const land = i < 24 ? 'town' : i < 84 ? 'city' : 'north', e = LANDS[land], z = land === 'town' ? [5.55, 9.3][i % 2] : land === 'city' ? [420.05, 423.4, 415.8, 414.2, 440.2, 441.4][i % 6] : 0; this.lines.push({ x: e.x0 + Math.random() * (e.x1 - e.x0), z: z + (i % 3) * 0.12, way: i % 4 > 1 ? 1 : -1, v: 0.9 + (i % 5) * 0.14, land, a: (i - 84) * 0.5236 }); }
+    for (let i = 0; i < 96; i++) { const land = i < 24 ? 'town' : i < 64 ? 'city' : i < 72 ? 'stadium' : i < 84 ? 'fair' : 'north', e = LANDS[land], z = land === 'stadium' ? [432.6, 434][i % 2] : land === 'fair' ? [426.2, 427.6][i % 2] : land === 'town' ? [5.55, 9.3][i % 2] : land === 'city' ? [420.05, 423.4, 415.8, 414.2, 440.2, 441.4][i % 6] : 0; this.lines.push({ x: e.x0 + Math.random() * (e.x1 - e.x0), z: z + (i % 3) * 0.12, way: i % 4 > 1 ? 1 : -1, v: 0.9 + (i % 5) * 0.14, land, a: (i - 84) * 0.5236 }); }
     for (let i = 0; i < 24; i++) { const p = new Puppet(bauble(LIGHTS[i % 6])), row = i < 8 ? 0 : i < 15 ? 1 : i < 20 ? 2 : i < 23 ? 3 : 4, r = 2.42 - row * 0.44, a = i * 2.4; p.to(NORTH.tree[0] + Math.sin(a) * r, 0.95 + row * 1.15, NORTH.tree[1] + Math.cos(a) * r, 0, true); p.g.visible = false; this.baubles.push(p); this.group.add(p.g); }
     this.star.to(NORTH.tree[0], 7.15, NORTH.tree[1], 0, true); this.star.g.visible = false; this.gift.g.visible = false; this.deer.to(NORTH.deer[0], -0.1, NORTH.deer[1], -0.7, true);
     const a = new Person({ skin: '#e0a272', hair: '#4a2c1d', style: 'short', top: '#4b3a5a', legs: '#2d2350' }); this.thief = { a, p: new Puppet(a), x: 0, z: 0, path: [], on: false }; a.visible = false;
@@ -58,15 +59,15 @@ export class Lands {
     const out = this.g.place === 'walk' || this.g.place === 'town', land = this.land, w = land === 'north' ? 'snow' : land === 'city' ? 'night' : this.w.ending?.on ? 'sun' : this.t.weather, s = this.g.stage, dark = this.t.night || !!this.w.ending?.on;
     this.rain.visible = out && w === 'rain'; this.snow.visible = out && w === 'snow'; this.cover.visible = out && land === 'town' && w === 'snow'; this.aurora.visible = out && land === 'north'; this.lamps.visible = out && land === 'town' && dark;
     if (!out && this.g.place !== 'arena') s.mood('#b9e3fb', '#ffffff', 2.5, 1.75, now);
-    else if (land === 'north') s.mood('#3b4a86', '#cfdcff', 1.15, 1.75, now); else if (land === 'hills') s.mood('#ffb894', '#ffe2c4', 2, 1.6, now); else if (land === 'city') s.mood('#5a4a8f', '#e0d2ff', 1.2, 1.75, now);
+    else if (land === 'north') s.mood('#3b4a86', '#cfdcff', 1.15, 1.75, now); else if (land === 'hills') s.mood('#ffb894', '#ffe2c4', 2, 1.6, now); else if (land === 'moon' || land === 'station') s.mood('#0a0d24', land === 'moon' ? '#fff6e6' : '#eaf2ff', land === 'moon' ? 2.7 : 1.5, land === 'moon' ? 0.75 : 1.5, now); else if (land === 'fair') s.mood('#5b4a9c', '#ffd6ec', 1.5, 1.8, now); else if (land === 'base') s.mood('#ffd9b0', '#fff0dc', 2.4, 1.6, now); else if (land === 'stadium') s.mood(dark ? '#1d2558' : '#8fcdf5', '#ffffff', dark ? 1.3 : 2.5, 1.75, now); else if (land === 'city') s.mood('#5a4a8f', '#e0d2ff', 1.2, 1.75, now);
     else if (this.w.ending?.on) s.mood('#1d2558', '#ffd3b0', 0.55, 1.6, now); else if (dark) s.mood('#1d2558', '#8f9ff0', 0.4, w === 'snow' ? 1.25 : 1.1, now); else if (w === 'rain') s.mood('#9fb4c8', '#dfe8f5', 0.9, 1.75, now); else if (w === 'snow') s.mood('#d5e4f2', '#ffffff', 1.7, 1.75, now); else s.mood('#b9e3fb', '#ffffff', 2.5, 1.75, now);
   }
 
   // ---- travel
-  private travel(kind: 'plane' | 'bus', to: Spot2, words: string, f?: () => void) {
+  travel(kind: 'plane' | 'bus' | 'rocket', to: Spot2, words: string, f?: () => void) {
     if (this.busy) return;
     this.busy = true; this.riding = false; this.water.leave(); this.g.bubble.hide(); sfx.whee();
-    const page = el(`page trip ${kind}`), art = this.g.stage.thumb(kind === 'plane' ? tilt(plane()) : tilt(bus()), kind === 'plane' ? '#8fd0f5' : '#9fd99a', 460);
+    const page = el(`page trip ${kind}`), art = this.g.stage.thumb(kind === 'plane' ? tilt(plane()) : kind === 'rocket' ? tilt(rocket(), -0.7) : tilt(bus()), { plane: '#8fd0f5', bus: '#9fd99a', rocket: '#1d2558' }[kind], 460);
     page.append(el('clouds'), art, el('trip-name', words)); this.g.layer.append(page);
     setTimeout(() => { if (!page.isConnected) { this.busy = false; return; } [this.w.x, this.w.z] = to; this.w.ry = 0; this.g.frameView(true); this.g.sync(true); this.air(true); this.w.arrive(); f?.(); }, 1500); setTimeout(() => { page.remove(); this.busy = false; }, 2300);
   }
@@ -74,9 +75,9 @@ export class Lands {
     const t = this.t, here = this.land, free = !t.been.length || !!this.g.visiting, go = (land: Land) => () => {
       if (land !== 'town' && !free) { if (t.coins < FARE) { this.ask('june', `A ticket costs ${FARE} coins. One small job is enough. The plane waits for you!`, []); return; } t.coins -= FARE; this.g.money(true); }
       const first = land !== 'town' && !t.been.includes(land); if (first) { t.been.push(land); t.stars++; }
-      this.travel('plane', GATES[land], `To ${landOf[land]}!`, () => { this.g.money(first); this.g.keep(true); if (first) this.g.say(this.g.folk.me.a, land === 'north' ? 'Snow! And look at the sky! They light a big tree here, because winter days are short.' : land === 'hills' ? 'Palm trees, pools and a golden sky! Who lives in such big houses? I will ask Marlow at the gate.' : 'So many windows! And there is the arena, for the biggest shows.', []); });
+      this.travel('plane', GATES[land], `To ${landOf[land]}!`, () => { this.g.money(first); this.g.keep(true); if (first) this.g.say(this.g.folk.me.a, land === 'north' ? 'Snow! And look at the sky! They light a big tree here, because winter days are short.' : land === 'hills' ? 'Palm trees, pools and a golden sky! Who lives in such big houses? I will ask Marlow at the gate.' : land === 'stadium' ? 'So many seats! Coach Ola waits at the gate, and Nura at the club house looks for a club for me.' : land === 'fair' ? 'A castle for the moon! Whales that fly, a star train, and a fox with riddles.' : land === 'base' ? 'There is a real rocket! Commander Ilse shows me how to pack.' : 'So many windows! And there is the arena, for the biggest shows.', []); });
     };
-    const list = (['north', 'city', 'hills', 'town'] as Land[]).filter((l) => l !== here && this.w.chapters.land(l)), names: Record<Land, string> = { north: 'Winter land', city: 'Big city', hills: 'Sunset Hills', town: 'Home' };
+    const list = (['stadium', 'fair', 'north', 'base', 'city', 'hills', 'town'] as Land[]).filter((l) => l !== here && this.w.chapters.land(l)), names: Record<Land, string> = { north: 'Winter land', city: 'Big city', hills: 'Sunset Hills', town: 'Home', stadium: 'Football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'The Moon', station: 'The station' };
     if (!list.length) { this.w.talk2(this.folk.get('june')!.a, 'Hello! I am still cleaning the plane. Soon it flies far away, and you can come with me!', [], 'Captain June', this.w.chapters.flight()); return; }
     const words = here === 'town' ? (free ? 'Welcome on board! Your first flight is a present. Where to?' : `Where to? A ticket is ${FARE} coins, and the way home is free.`) : 'Where to? The way home is always free.';
     this.w.talk2(here === 'town' ? this.folk.get('june')!.a : this.g.folk.me.a, words, list.map((l) => [names[l], go(l)]), here === 'town' ? 'Captain June' : '');
@@ -94,9 +95,9 @@ export class Lands {
     const sea = land === 'town' ? this.water.action() : null; if (this.water.boat || this.water.busy) return sea;
     if (this.riding) return { name: 'Get off', f: () => { this.riding = false; this.g.folk.me.a.pose = 'stand'; this.g.folk.me.p.jump(3); sfx.land(); } };
     if (this.thief.on && this.at([this.thief.x, this.thief.z], 2.3)) return { name: 'Stop! Police!', f: () => this.caught() };
-    if (this.at(land === 'town' ? [126.2, 4.8] : GATES[land], 2.4)) return { name: 'Take the plane', f: () => this.fly_() };
+    if (land !== 'moon' && land !== 'station' && this.at(land === 'town' ? [126.2, 4.8] : GATES[land], 2.4)) return { name: 'Take the plane', f: () => this.fly_() };
     if (sea) return sea;
-    if (land !== 'north' && land !== 'hills' && Object.values(land === 'city' ? CITY_STOPS : STOPS).some((s) => this.at(s, 1.3))) return { name: 'Take the bus', f: () => this.stops() };
+    if ((land === 'town' || land === 'city') && Object.values(land === 'city' ? CITY_STOPS : STOPS).some((s) => this.at(s, 1.3))) return { name: 'Take the bus', f: () => this.stops() };
     for (const id of PEOPLE_IDS) if (this.at(PEOPLE[id].at, 1.9)) return { name: `Talk to ${PEOPLE[id].name}`, f: () => this.meet(id) };
     if (land === 'north') {
       if (this.carrying) for (const id of ['aki', 'liv', 'old']) if (!this.given.has(id) && this.at(HOSTS[id].at, 1.9)) return { name: `Give it to ${HOSTS[id].name}`, f: () => this.give(id) };
@@ -111,7 +112,7 @@ export class Lands {
       for (const id of ['zara', 'tom']) if (this.at(HOSTS[id].at, 1.8)) return { name: `Talk to ${HOSTS[id].name}`, f: () => id === 'zara' ? this.ask('zara', 'I play music here every day. Most people run past. Then one stops, and that is enough.', [['I stop and listen', () => { sfx.tune(); this.ask('zara', 'Thank you! You gave me your time. That is worth more than a coin.'); }], ['Do you want to be famous?', () => this.ask('zara', 'I want to be good first. Famous can come later, or never.')]]) : this.ask('tom', 'Eight million people live here. I know my baker, my bus driver and my neighbour. That is my village.', [['Is it lonely?', () => this.ask('tom', 'Sometimes. So I say hello first.')]]) };
       for (const x of [111, 129]) if (this.at([x, 418.5], 3)) return { name: 'Make a wish', f: () => { sfx.drip(); this.g.folk.me.p.jump(3); } };
     }
-    if (this.fanCount && this.still > 1.2) return { name: 'Meet the fans', f: () => { this.w.fame.greet(); } };
+    if (this.fanCount && this.spot && this.at([this.spot[0], this.spot[1] + 0.9], 2.6)) return { name: 'Meet the fans', f: () => { this.w.fame.greet(); } };
     return null;
   }
   private ask(id: string, words: string, r: [string, () => void][] = []) { this.w.talk2(this.folk.get(id)!.a, words, r, HOSTS[id]?.name ?? PEOPLE[id].name); }
@@ -147,7 +148,10 @@ export class Lands {
     const end = (words: string, trust: number) => { this.t.trust += trust; this.t.coins += 3; this.g.money(true); this.g.keep(true); h.on = false; this.w.talk2(h.a, words, [['Goodbye', () => { h.a.visible = false; }]], 'The thief', `${trust} more trust · 3 coins for your work`); sfx.cheer(); };
     this.w.talk2(h.a, 'Okay, okay, you got me! I took the bread because I was hungry.', [['Bring it back with me', () => end('The baker was angry. Then she listened, and now I clean the shop for my bread.', 3)], ['Come to the station', () => end('The Chief wrote everything down. I must pay it back. That is the law, and it is okay.', 2)], ['Why were you hungry?', () => this.w.talk2(h.a, 'I lost my work. I was ashamed to ask for help.', [['Let us ask for help', () => end('The town hall gave me food and a job list. I also say sorry to the baker.', 4)]], 'The thief')]], 'The thief');
   }
-  get fanCount() { return this.g.visiting ? 0 : crowdOf(this.t.fans.n); }
+  /** Fans wait at one corner. In your own time nobody waits at all. */
+  get fanCount() { return this.g.visiting || this.t.fans.quiet || this.w.ending.on ? 0 : crowdOf(this.t.fans.n); }
+  /** The corner closest to you. */
+  get spot(): Spot2 | null { const l = CORNERS[this.land]; return l ? [...l].sort((a, b) => Math.hypot(a[0] - this.w.x, a[1] - this.w.z) - Math.hypot(b[0] - this.w.x, b[1] - this.w.z))[0] : null; }
   /** Where each fan stands now, for the posters they hold up. */
   stand: One[] = []; get joy() { return this.cheer > 0; } hurray(s = 3) { this.cheer = s; }
 
@@ -167,9 +171,9 @@ export class Lands {
     const crowd: One[] = [];
     for (const l of this.lines) { if (l.land !== land) continue; const walk = Math.abs(Math.sin(this.clock * 7 + l.x)) * 0.06; if (land === 'north') { const a = l.a + this.clock * (this.cheer ? 0.6 : 0.16), r = 5.1; crowd.push({ x: NORTH.tree[0] + Math.sin(a) * r, y: -0.1, z: NORTH.tree[1] + Math.cos(a) * r, ry: a + Math.PI / 2, hop: this.cheer ? walk * 5 : walk }); continue; } const e = LANDS[land]; l.x += l.way * l.v * dt; if (l.x > e.x1 + 8) l.x = e.x0 - 8; if (l.x < e.x0 - 8) l.x = e.x1 + 8; crowd.push({ x: l.x, y: -0.1, z: l.z, ry: (l.way * Math.PI) / 2, hop: walk }); }
     this.walkers.put(crowd);
-    // Fans come close when you stand still, and leave you room.
-    this.cheer = Math.max(0, this.cheer - dt); this.still = here && !me.a.walking ? this.still + dt : 0; const n = here && land !== 'north' && !this.water.boat ? this.fanCount : 0, near_ = this.still > 0.8 ? 1.9 : 4.6;
-    this.fans.visible = n > 0; this.stand = []; if (n) this.fans.put(this.stand = Array.from({ length: n }, (_, i) => { const a = Math.PI * 0.62 + (i / Math.max(1, n - 1)) * Math.PI * 0.76, r = near_ + (i % 3) * 0.75; return { x: w.x + Math.sin(a) * r, y: -0.1, z: w.z + Math.cos(a) * r, ry: a + Math.PI, hop: Math.abs(Math.sin(this.clock * (this.cheer ? 9 : 3) + i)) * (this.cheer ? 0.3 : 0.05) }; }).filter((f) => open(t, f.x, f.z)));
+    // Fans wait behind a golden rope, and never run after you. Go to them when you like.
+    this.cheer = Math.max(0, this.cheer - dt); const n = here ? this.fanCount : 0, at = this.spot, on = n > 0 && !!at && Math.hypot(at[0] - w.x, at[1] - w.z) < 40; this.fans.visible = this.rope.visible = on; this.stand = [];
+    if (on) { const close = this.at(at, 6), wide_ = Math.min(8, n); this.rope.position.set(at[0], -0.02, at[1]); this.fans.put(this.stand = Array.from({ length: n }, (_, i) => { const row = Math.floor(i / 8), x = at[0] + ((i % 8) - (Math.min(wide_, n - row * 8) - 1) / 2) * 0.6 + row * 0.2; return { x, y: -0.1, z: at[1] - 0.62 - row * 0.62, ry: close ? Math.atan2(w.x - x, w.z - at[1] + 1.4) * 0.6 : 0, hop: Math.abs(Math.sin(this.clock * (this.cheer ? 9 : close ? 4 : 2) + i)) * (this.cheer ? 0.3 : close ? 0.08 : 0.02) }; })); }
     for (const [id, f] of this.folk) { const d = Math.hypot(f.at[0] - X, f.at[1] - Z); f.a.visible = d < 45 && !w.ending.on; if (d > 24) continue; f.a.tick(dt); if (f.mark) { f.mark.visible = waits(t, id) || newsFrom(t, id); f.mark.rotation.y = -f.a.rotation.y; } const want = here && d < 3.2 ? Math.atan2(X - f.at[0], Z - f.at[1]) : 0.15; f.a.rotation.y += Math.atan2(Math.sin(want - f.a.rotation.y), Math.cos(want - f.a.rotation.y)) * Math.min(1, dt * 7); }
     if (land === 'north') {
       this.baubles.forEach((p, i) => { p.g.visible = i < t.lights; if (p.g.visible) p.tick(dt); }); this.star.g.visible = t.lights >= 24; this.star.tick(dt); this.star.g.rotation.y += dt;
@@ -191,4 +195,4 @@ export class Lands {
   get robber() { return { x: this.thief.x, z: this.thief.z }; }
   leave() { this.riding = false; this.water.leave(); if (this.thief.on) { this.thief.on = false; this.thief.a.visible = false; } }
 }
-const tilt = (o: Object3D) => { const g = new Group(); o.rotation.y = 0.35; g.add(o); return g; };
+const tilt = (o: Object3D, z = 0) => { const g = new Group(); o.rotation.set(0, 0.35, z); g.add(o); return g; };

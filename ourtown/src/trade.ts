@@ -7,7 +7,7 @@ import { drawn, item } from './three/models.ts';
 import { AT } from './three/places.ts';
 import { Person, type Dress } from './three/person.ts';
 import { el, ICON, button, wide } from './ui.ts';
-import { WORK, workRank } from './world/career.ts';
+import { harder, WORK, workRank } from './world/career.ts';
 import { later, payday, payLater } from './world/deals.ts';
 import { outfit } from './careers.ts';
 import { buy, buyHome, cost, FINE, FOR_HOME, has, WORN, wear, saleOf, ware, WARE_IDS, type DoorShop, type ShopId, type WareId } from './world/goods.ts';
@@ -58,6 +58,7 @@ export class Trade {
     const mine = jobs.find((j) => j === this.t.post), c: Node[] = [];
     if (mine) c.push(wide('Start work', () => this.work(mine), 'sun')); else for (const j of jobs) c.push(wide(jobs.length > 1 ? `Become ${/^[aeiou]/i.test(JOBS[j].name) ? 'an' : 'a'} ${JOBS[j].name.toLowerCase()}` : 'I want to work here', () => this.want(j), isShop(p) ? '' : 'sun'));
     if (isShop(p)) { c.unshift(wide(p === 'eat' ? 'Order food' : 'Shop', () => { this.g.bubble.hide(); this.shop(p); }, mine ? '' : 'sun')); this.lay(p); }
+    if (p === 'pets') c.unshift(wide('Animals', () => { this.g.bubble.hide(); this.g.walk.zoo.book('home', () => { if (this.g.place === 'pets') this.enter('pets', false); }); }, 'sun'));
     this.say(hi, [...c, this.out()], mine ? `You are ${workRank(this.t.work[mine] ?? 0) === 3 ? 'the boss' : `a ${WORK[workRank(this.t.work[mine] ?? 0)].toLowerCase()}`} here. One shift pays ${wage(this.t, mine) + workRank(this.t.work[mine] ?? 0)} coins.` : '');
   }
   private stands: Object3D[] = [];
@@ -120,7 +121,7 @@ export class Trade {
   private back() { if (this.g.place === 'school') this.g.careers.enter('school'); else this.enter(this.h, false); }
   private learn(s: SubjectId, who: Person, name: string) {
     const t = this.t, q = t.study[s];
-    this.g.careers.lead({ who, name, n: 2, path: q, make: (i) => lesson(s, this.g.player.mode, q.level, i), end: () => {
+    this.g.careers.lead({ who, name, n: 2, path: q, make: (i) => lesson(s, this.g.player.mode, harder(this.g.player.mode, q.level), i), end: () => {
       const won = study(t, s), n = t.study[s].n, job = JOB_IDS.find((j) => JOBS[j].needs === s)!; t.jobs++; this.g.money(won); this.g.keep(true); if (won) sfx.cheer();
       const words = won ? `You did it! This is your certificate in ${SUBJECTS[s].name.toLowerCase()}. Now you can ask for the job: ${JOBS[job].name.toLowerCase()}!` : n < LESSONS ? `Lesson ${n} of ${LESSONS} is done. Your head is a little bigger now.` : 'You know this well, and it still helps to practise.';
       this.g.bubble.show(this.g.head(who, 2.1), words, { who: name, choices: [won ? wide('Ask for the job', () => { this.g.go('jobs'); this.want(job); }, 'sun') : wide('Next lesson', () => this.learn(s, who, name), 'sun'), wide('Another subject', () => this.subjects(who, name)), this.out()] });
@@ -145,11 +146,11 @@ export class Trade {
     if (t.trust >= TRUSTED || t.told.includes(`job-${j}`)) { this.say(t.told.includes(`job-${j}`) ? 'I remember you, and you worked well. You can start again at once!' : 'I know your name! So many people told me good things about you. You do not need a test.', [wide('I take the job!', () => this.hired(j), 'sun'), wide('Not now', () => this.enter(this.h, false))]); return; }
     this.say('Sit down, please. Why do you want this job?', [wide(q.why, () => this.test(j, 'That is a good reason. Now show me what you learned.'), 'sun'), wide('I want the coins', () => this.test(j, 'Honest! Everybody needs coins. But on a hard day you need a second reason, too. Now show me what you learned.')), wide('I do not know', () => this.say('Then look around first. You can ask again whenever you want.', [wide('Okay', () => this.enter(this.h, false), 'sun')]))], 'This is a job talk. Everybody is a little nervous.');
   }
-  private test(j: JobId, words: string) { const t = this.t, s = JOBS[j].needs, q = t.study[s]; this.say(words, [wide('I am ready', () => { this.leave(); this.g.careers.lead({ who: this.who, name: this.name, n: 1, path: q, make: () => lesson(s, this.g.player.mode, q.level, t.jobs), end: () => this.say('Yes! That is what we need here. We choose you!', [wide('Thank you!', () => this.hired(j), 'sun')]) }); }, 'sun')]); }
+  private test(j: JobId, words: string) { const t = this.t, s = JOBS[j].needs, q = t.study[s]; this.say(words, [wide('I am ready', () => { this.leave(); this.g.careers.lead({ who: this.who, name: this.name, n: 1, path: q, make: () => lesson(s, this.g.player.mode, harder(this.g.player.mode, q.level), t.jobs), end: () => this.say('Yes! That is what we need here. We choose you!', [wide('Thank you!', () => this.hired(j), 'sun')]) }); }, 'sun')]); }
   private hired(j: JobId) { const q = JOBS[j]; if (!hire(this.t, j)) return; sfx.cheer(); this.g.dress(); this.g.sync(true); this.g.folk.me.p.jump(5); this.g.money(true); this.g.keep(true); this.say(`Welcome! You are a ${q.name.toLowerCase()} now. These are your work clothes. You work at ${q.place}.`.replace(/a (?=e)/, 'an '), [this.h === q.at ? wide('Start work', () => this.work(j), 'sun') : wide('To my first day', () => this.g.go(q.at), 'sun'), this.out()]); }
   private work(j: JobId) {
     const t = this.t, s = JOBS[j].needs, q = t.study[s]; this.leave(); const from = t.work[j] ?? 0;
-    this.g.careers.lead({ who: this.who, name: this.name, n: 2, path: q, make: (i) => lesson(s, this.g.player.mode, q.level, i + from), end: (topics) => { const pay = wage(t, j), paid = payday(t, pay); t.trust += careful(j); this.g.did = topics; this.g.keep(true); sfx.cheer(); this.g.wage(this.who, this.name, pay, paid, j); } });
+    this.g.careers.lead({ who: this.who, name: this.name, n: 2, path: q, make: (i) => lesson(s, this.g.player.mode, harder(this.g.player.mode, q.level), i + from), end: (topics) => { const pay = wage(t, j), paid = payday(t, pay); t.trust += careful(j); this.g.did = topics; this.g.keep(true); sfx.cheer(); this.g.wage(this.who, this.name, pay, paid, j); } });
   }
 
   // ---- fingers and frames

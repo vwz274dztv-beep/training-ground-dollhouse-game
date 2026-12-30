@@ -9,7 +9,7 @@ import { auto } from './three/villa.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import { NAMES, type Walk } from './walk.ts';
 import { chapterFor, chapterOf, CHAPTERS, doorOpen, invited, LAST, landOpen, next, now, ready, turn } from './world/chapters.ts';
-import { DOORS, landAt, type Door, type Land } from './world/streets.ts';
+import { DOORS, FAR_LANDS, landAt, type Door, type Land } from './world/streets.ts';
 
 const ART: (() => Object3D)[] = [() => bake('cupcake'), () => item('sofa'), trophyBall, () => bauble('#e2466e'), bus, () => auto('classic')], BACK = ['#fff0c9', '#dff0fb', '#d9f5df', '#dfe4ff', '#e6dcff', '#ffe3cf'];
 const ribbon = () => drawn('ribbon', (k) => {
@@ -38,7 +38,7 @@ export class Chapters {
     sfx.land(); if (this.g.place === 'town') { this.page(`${NAMES[d]}: not open yet. It opens in chapter ${chapterOf(d)}.`); return; } // on the map the names of the places would cover a bubble
     this.g.bubble.show(this.g.head(this.g.folk.me.a, 2.1), `${NAMES[d]}: not open yet. It opens in a later chapter!`, { small: this.hint(chapterOf(d)), choices: [wide('What do I do now?', () => { this.g.bubble.hide(); this.page(); }, 'sun'), wide('Okay', () => this.g.bubble.hide())] });
   }
-  flight() { const l = (['north', 'city', 'hills'] as Land[]).find((x) => !this.land(x)); return l ? this.hint(chapterFor(l)) : ''; }
+  flight() { const l = FAR_LANDS.find((x) => !this.land(x)); return l ? this.hint(chapterFor(l)) : ''; }
 
   private sheet(cls: string) { this.g.bubble.hide(); document.querySelector('.chapters')?.remove(); const page = el(`page chapters ${cls}`), sheet = el('sheet wide'); page.append(sheet); this.g.layer.append(page); return { page, sheet }; }
   private art(i: number, size: number) { return this.g.stage.thumb(ART[i](), BACK[i], size); }

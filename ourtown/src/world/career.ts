@@ -1,6 +1,7 @@
 // Growing up in a job: practise, try out, do the big show, become known. Also the small tasks behind each career. No drawing here.
 import type { Mode, Note } from './bakery.ts';
 import { JOBS, onTheWay, STUDY_TIPS, type JobId } from './study.ts';
+import { BRAIN_TIPS } from './brain.ts';
 import { mix, rank, READY, STEPS, WORK, WORK_STEPS, workRank } from './ranks.ts';
 import type { Town } from './town.ts';
 export { mix, rank, READY, STEPS, WORK, WORK_STEPS, workRank };
@@ -53,8 +54,8 @@ export function progress(t: Town, d: Dream): { now: string; done: number; all: n
   if (at === 'bakery' || at === 'market') { const n = t.work[at] ?? 0, r = workRank(n); return { now: WORK[r], done: n, all: WORK_STEPS[3], left: r < 3 ? WORK_STEPS[r + 1] - n : 0, there: r === 3 }; }
   const n = t.paths[at].n; return { now: FIELDS[at].ranks[rank(n)], done: n, all: STEPS[4], left: toNext(n), there: rank(n) === 4 };
 }
-/** Years go by. A long life, and you can always be a child again. */
-export function years(t: Town, n = 4) { const from = t.age; t.age = Math.min(72, t.age + n); return { from, to: t.age }; }
+/** One birthday for every big step. A child can also turn the years forwards or back by hand. */
+export function years(t: Town, n = 1) { const from = t.age; t.age = Math.max(8, Math.min(72, t.age + n)); return { from, to: t.age }; }
 export const tall = (age: number) => (age < 12 ? 0.88 : age < 16 ? 0.97 : age < 20 ? 1.06 : 1.14);
 export const stage = (age: number) => (age < 12 ? 'a child' : age < 20 ? 'a teenager' : age < 40 ? 'a young adult' : age < 60 ? 'a grown-up' : 'a wise old friend');
 export const YEARS = ['You practise when others sleep.', 'Some days go wrong. You try again.', 'Old friends call. You find time for them.', 'New children ask how you did it.', 'You teach somebody what you know.'];
@@ -145,10 +146,12 @@ export function help(k: Task): string {
   if (k.kind === 'one') return k.need[0];
   return k.field === 'school' ? k.things.find((t) => t.label === k.need[k.got.length] && !k.got.includes(t.id))!.id : k.need[k.got.length];
 }
+/** The older child starts one step up in everything, and goes on from there. */
+export const harder = (mode: Mode, level: number) => (mode === 'tricky' ? Math.min(3, level + 1) : level);
 export const noteOf = (k: Task, seconds: number): Note => ({ at: Date.now(), topic: k.topic, level: k.level, ...(k.tags ?? FIELDS[k.field as Field].tags), tries: k.tries, hints: k.hints, seconds });
 export function adjustPath(p: Pick<Path, 'level' | 'smooth'>, k: Task) { if (k.tries >= 3 || k.hints >= 3) { p.level = Math.max(0, p.level - 1); p.smooth = 0; } else if (!k.tries && !k.hints && ++p.smooth >= 2) { p.level = Math.min(3, p.level + 1); p.smooth = 0; } }
 export const CAREER_TIPS: Record<string, string> = {
-  ...STUDY_TIPS,
+  ...STUDY_TIPS, ...BRAIN_TIPS, 'Comparing offers': 'Compare two phone plans or two ice cream deals: which one is really better, and why?', 'Planning with numbers': 'Plan a picnic for five: how many rolls, how much water, and who carries what?',
   'Patterns in music': 'Clap a short rhythm and let your child clap it back, then swap.', Feelings: 'Pause a film and ask: how does this person feel, and how can you see it?', 'Order of a story': 'Tell a bedtime story in the wrong order and let your child repair it.',
   'Using clues': 'Play "Who am I thinking of?" in the family, with one clue at a time.', 'Spelling words': 'Build three words from the fridge or the kitchen with paper letters.', 'Words for big ideas': 'Pick one word from the news at dinner and explain it together.',
 };

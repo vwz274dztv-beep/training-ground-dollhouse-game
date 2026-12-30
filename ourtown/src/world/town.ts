@@ -3,7 +3,12 @@
 import { mendFans, newFans, type Fans } from './fans.ts';
 import { mendDeco, mendLook, newDeco, type Clip, type Cut, type Deco, type Form, type Low } from './style.ts';
 import { mendFate, newFate, type Fate } from './fate.ts';
-import { mendRich } from './rich.ts';
+import { mendRich, UNIFORMS, type Uniform } from './rich.ts';
+import { mendPro, newPro, type Pro } from './pro.ts';
+import { mendZoo, newZoo, type Zoo } from './pets.ts';
+import { mendSpace, newSpace, type Space } from './space.ts';
+import { mendMind, newMind, type Mind } from './brain.ts';
+import { FAR_LANDS } from './streets.ts';
 import { mendSelf } from './self.ts';
 import { mendWalk, type FolkId } from './neighbours.ts';
 import { DREAMS, FIELD_IDS, newPaths, type Dream, type Field, type Path } from './career.ts';
@@ -132,6 +137,8 @@ export interface Town {
   villa: boolean; crew: boolean; runs: number; chef: { n: number; level: number };
   /** Decisions that come back later, debts, and the way up again. The colours of fine clothes. */
   fate: Fate; /** Who follows you, and why they came or left. */ fans: Fans; /** Errands done. */ drops: number; /** How far the story is. Each chapter opens more doors. */ chap: number; /** The evening at the fire has been. */ ended: boolean; dye: Partial<Record<WareId, string>>;
+  /** The football player, the animals, the trips into space, and how far the hard nuts are. */
+  pro: Pro; zoo: Zoo; space: Space; mind: Mind; /** What the two guards wear. */ guards: Uniform;
 }
 /** What bites: name, colour, and what to know about it. */
 export const CATCH: Record<string, { name: string; colour: string; say: string; where: 'sea' | 'lake' | 'both' }> = {
@@ -146,7 +153,7 @@ export const newTown = (): Town => ({
   people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], jobs: 0,
   look: { skin: '#c98a5b', hair: '#4a2c1d', style: 'curly', top: '#ffffff' },
   bank: { saved: 0, owe: 0, grew: 0, visits: 0 }, hall: { built: [], now: null, fund: 0, deal: null, dealAt: -1 }, clean: -1, walk: [0, 4.8], met: [], garden: [0, 0, 0, 0, 0, 0], castles: [],
-  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), fans: newFans(), drops: 0, chap: 1, ended: false, dye: {},
+  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit',
 });
 
 export const Z = 3, LEFT = -4, WINDOW = 1; // the window is two wide around x = 1
@@ -338,7 +345,7 @@ export function mend(s: Partial<Town> | undefined): Town {
   for (const f of FIELD_IDS) { const p = s.paths?.[f]; t.paths[f] = { n: whole(p?.n), shows: whole(p?.shows), in: t.paths[f].in || !!p?.in, level: whole(p?.level, 3), smooth: p?.smooth ? 1 : 0 }; }
   for (const [k, n] of Object.entries(s.work ?? {})) if (/^[a-z]+$/.test(k)) t.work[k] = whole(n);
   for (const [k, m] of Object.entries(s.life ?? {})) if (k in PEOPLE && m && PEOPLE[k].options[m.pick]) t.life[k] = { pick: m.pick, at: whole(m.at), told: !!m.told };
-  t.fame = whole(s.fame); t.trust = whole(s.trust); t.lights = whole(s.lights, 24); t.been = (Array.isArray(s.been) ? s.been : []).filter((b) => b === 'north' || b === 'city' || b === 'hills'); if (WEATHER.includes(s.weather!)) t.weather = s.weather!;
+  t.fame = whole(s.fame); t.trust = whole(s.trust); t.lights = whole(s.lights, 24); t.been = (Array.isArray(s.been) ? s.been : []).filter((b) => (FAR_LANDS as string[]).includes(b)); if (WEATHER.includes(s.weather!)) t.weather = s.weather!;
   t.night = !!s.night; t.fish = [...new Set((Array.isArray(s.fish) ? s.fish : []).filter((f) => f in CATCH))];
   if (s.dream && s.dream in DREAMS) t.dream = s.dream; t.age = Math.max(8, whole(s.age, 72));
   t.coins = Math.max(0, Math.round(num(s.coins))); t.stars = Math.max(0, Math.round(num(s.stars))); t.jobs = Math.max(0, Math.round(num(s.jobs)));
@@ -371,6 +378,7 @@ export function mend(s: Partial<Town> | undefined): Town {
   t.self = mendSelf(s.self); t.lost = whole(s.lost, 99); t.safe = whole(s.safe); mendStudy(t, s); mendBag(t, s);
   mendFate(t, s); mendFans(t, s.fans); t.drops = Math.max(0, Math.round(Number(s.drops) || 0)); for (const k of ['gown', 'tux', 'handbag', 'classic', 'sport'] as WareId[]) { const c = s.dye?.[k]; if (c && /^#[0-9a-f]{6}$/i.test(c)) t.dye[k] = c; }
   mendRich(t, s); mendLife(t, s); mendWalk(t, s); mendChapter(t, s.chap); t.ended = s.ended === true;
+  t.pro = mendPro(s.pro); t.zoo = mendZoo(s.zoo); t.space = mendSpace(s.space); t.mind = mendMind(s.mind); if (Object.hasOwn(UNIFORMS, String(s.guards))) t.guards = s.guards!;
   uncover(t);
   return t;
 }

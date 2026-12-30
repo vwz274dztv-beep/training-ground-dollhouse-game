@@ -101,7 +101,7 @@ function paper(id: Paper, wall: string, L: number, bar: Bar, dot: Dot) {
   if (id === 'brick') for (let j = 0; j < 12; j++) for (let i = 0; i * 0.52 < L; i++) { const u = 0.26 + i * 0.52 + (j % 2) * 0.26; if (u < L - 0.05) bar(u, 0.2 + j * 0.235, 0.49, 0.205, shade(wall, 0.88 + ((i * 7 + j * 5) % 5) * 0.055)); }
   if (id === 'stars') { for (let i = 0; i < L * 3.4; i++) dot((i * 0.618 * L) % L, 0.4 + ((i * 1.37) % 2.4), 0.022 + (i % 4) * 0.013, i % 5 ? '#fff6cf' : '#8fd0f0'); dot(L * 0.2, 2.3, 0.26, '#fff0b8'); dot(L * 0.2 + 0.1, 2.36, 0.22, shade(wall, 1.02), 1, 0.045); dot(L * 0.78, 1.0, 0.2, '#ff9dbb'); }
   if (id === 'clouds') for (let i = 0; i < L / 1.5; i++) { const u = 0.8 + i * 1.5, v = 1 + ((i * 1.1) % 1.6); if (u > L - 0.4) continue; for (const [a, b, r] of [[0, 0, 0.24], [0.26, -0.05, 0.17], [-0.26, -0.05, 0.18], [0.08, 0.12, 0.17]]) dot(u + a, v + b, r, '#ffffff', 0.8); }
-  if (id === 'balls') for (let i = 0; i < L / 1.05; i++) for (let j = 0; j < 3; j++) { const u = 0.55 + i * 1.05 + (j % 2) * 0.5, v = 0.6 + j * 0.85; if (u > L - 0.2) continue; dot(u, v, 0.2, '#2d2350', 1, 0.012); dot(u, v, 0.186, '#fbfbff', 1, 0.03); dot(u, v, 0.066, '#2d2350', 1, 0.045); for (let n = 0; n < 5; n++) dot(u + Math.sin(n * 1.257) * 0.145, v + Math.cos(n * 1.257) * 0.145, 0.036, '#2d2350', 1, 0.035); }
+  if (id === 'balls') for (let i = 0; i < L / 1.05; i++) for (let j = 0; j < 3; j++) { const u = 0.55 + i * 1.05 + (j % 2) * 0.5, v = 0.6 + j * 0.85; if (u > L - 0.2) continue; dot(u, v, 0.215, '#2d2350', 1, 0.012); dot(u, v, 0.19, '#fbfbff', 1, 0.036); dot(u, v, 0.07, '#2d2350', 1, 0.062); for (let n = 0; n < 5; n++) dot(u + Math.sin(n * 1.257) * 0.135, v + Math.cos(n * 1.257) * 0.135, 0.042, '#2d2350', 1, 0.052); }
   if (id === 'gold') for (let u = 0.8; u < L - 0.4; u += 1.45) for (const [a, b, w, h] of [[0, 0.42, 1.1, 0.04], [0, 2.5, 1.1, 0.04], [-0.53, 0.42, 0.04, 2.1], [0.53, 0.42, 0.04, 2.1]]) bar(u + a, b, w, h, '#d9a62e');
 }
 function ground(k: Kit, id: Ground, c: string, W: number) {
@@ -110,12 +110,12 @@ function ground(k: Kit, id: Ground, c: string, W: number) {
   if (id === 'checks' || id === 'tiles') { const q = id === 'tiles' ? 0.5 : 1; for (let i = 0; i < W / q; i++) for (let j = 0; j < 6 / q; j++) k.box(LEFT + q / 2 + i * q, -3 + q / 2 + j * q, -0.004, q - (id === 'tiles' ? 0.04 : 0), q - (id === 'tiles' ? 0.04 : 0), 0.01, id === 'tiles' ? shade(c, 0.97 + ((i * 3 + j * 5) % 4) * 0.03) : (i + j) % 2 ? '#ffffff' : c, { bev: 0 }); }
   if (id === 'carpet') { k.box(cx, 0, 0, W - 0.35, 5.65, 0.012, shade(c, 0.86), { bev: 0 }).box(cx, 0, 0.004, W - 0.6, 5.4, 0.012, c, { bev: 0 }); for (let i = 0; i < W * 9; i++) k.ball(LEFT + 0.4 + ((i * 0.618) % 1) * (W - 0.8), -2.6 + ((i * 0.377) % 1) * 5.2, 0.014, 0.035, shade(c, i % 2 ? 0.93 : 1.06), [1, 1, 0.2]); }
   if (id === 'marble') for (let i = 0; i < W; i++) for (let j = 0; j < 6; j++) { const x = LEFT + 0.5 + i, y = -2.5 + j, s = (i * 5 + j * 3) % 4; k.box(x, y, -0.004, 0.98, 0.98, 0.01, shade(c, 0.98 + s * 0.012), { bev: 0 }).box(x + (s - 1.5) * 0.1, y, 0.005, 0.012, 0.8, 0.004, shade(c, 0.84), { bev: 0, rot: [0, 0, 0.5 + s * 0.4] }); }
-  if (id === 'grass') { for (let i = 0; i < W; i += 2) k.box(LEFT + 0.5 + i, 0, -0.004, 1, 6, 0.01, shade(c, 1.1), { bev: 0 }); k.ring(cx, 0, 0.004, 0.9, 0.035, '#ffffff', { s: [1, 1, 0.15] }).box(cx, 0, 0.002, 0.06, 5.8, 0.008, '#ffffff', { bev: 0 }); for (const y of [-2.86, 2.86]) k.box(cx, y, 0.002, W - 0.3, 0.06, 0.008, '#ffffff', { bev: 0 }); }
+  if (id === 'grass') { for (let i = 0; i < W; i += 2) k.box(LEFT + 0.5 + i, 0, -0.01, 1, 6, 0.016, shade(c, 1.12), { bev: 0 }); k.ring(cx, 0, 0.008, 0.9, 0.035, '#ffffff', { s: [1, 1, 0.2] }).box(cx, 0, 0, 0.06, 5.8, 0.013, '#ffffff', { bev: 0 }); for (const y of [-2.86, 2.86]) k.box(cx, y, 0, W - 0.3, 0.06, 0.013, '#ffffff', { bev: 0 }); }
 }
 /** The child's house, as far as it is built. The roof is a separate piece, hidden while you are inside. */
 export function house(t: Town) {
   const g = new Group(), k = new Kit(), R = right(t), W = R - LEFT, cx = (R + LEFT) / 2, H = 3;
-  k.box(cx, 0, -0.16, W + 0.5, 6.5, 0.16, '#cfc7dc', { bev: 0.05 });
+  k.box(cx, 0, -0.2, W + 0.5, 6.5, 0.16, '#cfc7dc', { bev: 0.05 }); // the ground slab stays well under the floor, or both would flicker
   ground(k, t.deco.ground, t.floor, W);
   if (t.parts.walls) {
     k.box(cx, 3.1, 0, W + 0.4, 0.18, H, t.wall).box(LEFT - 0.1, 0, 0, 0.18, 6.2, H, shade(t.wall, 0.93)).box(cx, 2.99, 0.01, W, 0.05, 0.17, '#ffffff', { bev: 0.015 }).box(LEFT + 0.02, 0, 0.01, 0.05, 6, 0.17, '#ffffff', { bev: 0.015 });

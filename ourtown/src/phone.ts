@@ -8,6 +8,7 @@ import { Person } from './three/person.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import { NAMES, type Walk } from './walk.ts';
 import { COINS_OUT, delivered, errand, errandNote, hint, say, settle, way, type Errand, type ErrandKind } from './world/errands.ts';
+import { canGuard, UNIFORMS, type Uniform } from './world/rich.ts';
 import { calls, card, decide, left, level, news, note, pay, rise, waiting, type Card } from './world/fate.ts';
 import { DOORS, landAt, near, open } from './world/streets.ts';
 
@@ -38,7 +39,8 @@ export class Phone {
     if (t.fate.low) list.push(this.up(() => this.home()));
     const grid = el('apps'), app = (name: string, colour: string, icon: string, f: () => void) => { const b = button('', name, () => { sfx.lift(); f(); }, 'app'), i = el('icon'); i.innerHTML = icon; i.style.background = colour; b.append(i, name); grid.append(b); };
     app('Errands', '#ff7a1f', ICON.map, () => this.errands()); app('Radio', '#7b61e0', ICON.music, () => this.radio()); app('Town talk', '#ff4fa3', ICON.who, () => this.talk()); app('Ups and downs', '#1fae9b', ICON.dream, () => this.path());
-    app('My fans', '#e2466e', ICON.star, () => this.w.fame.page()); app('Help in town', '#62a83c', ICON.who, () => this.w.fame.events());
+    app('My fans', '#e2466e', ICON.star, () => this.w.fame.page()); app('Big questions', '#5b46c9', ICON.hint, () => this.w.brains.page()); app('My animals', '#3fae7a', ICON.star, () => this.w.zoo.page()); if (canGuard(t)) app('My guards', '#1d2350', ICON.who, () => this.guards());
+    app('Help in town', '#62a83c', ICON.who, () => this.w.fame.events());
     this.show('My phone', null, ...list, ...(l.debt || t.fate.low || ring ? [] : [el('', 'Nobody is calling. Go out and live your day!', 'p')]), grid);
   }
   /** What is still to do on the way up. */
@@ -85,14 +87,20 @@ export class Phone {
     if (t.trust >= 10) l.push(['#62c76b', 'Mina', 'I left my door open for our friend. I trust nobody else with Pip.']); if (t.runs) l.push(['#e2466e', 'Coach Kipa', '42 kilometres, and still waving at the end!']); l.push(['#4fb0f0', 'Town hall', t.night ? 'The street lamps are on. Look up, the stars are out as well.' : 'The sea is warm and the boats are ready.']);
     this.show('Town talk', () => this.home(), el('', 'What people say changes with what you do. Not everything on a phone is true, and not everything matters.', 'p'), ...l.map((x) => this.row(...x)));
   }
+  /** Two people who look out for you, in clothes you choose. */
+  private guards(): void {
+    const t = this.t, pair = el('me wide'), two = new Group(); this.w.villa.dressed().forEach((d, i) => { const a = new Person(d); for (let n = 0; n < 6; n++) a.tick(0.05); a.position.x = i ? 0.42 : -0.42; two.add(a); }); pair.append(this.g.stage.thumb(two, '#dff0fb', 300)); const grid = el('pair');
+    for (const u of Object.keys(UNIFORMS) as Uniform[]) grid.append(wide(UNIFORMS[u], () => { t.guards = u; sfx.dress(); this.g.keep(true); this.guards(); }, t.guards === u ? 'chosen sun' : ''));
+    this.show('My guards', () => this.home(), pair, el('', t.crew ? 'Bea and Gus walk with you. They keep a little space around you, and they are always polite.' : 'Bea and Gus have a break. Tell them when you need them.', 'p'), wide(t.crew ? 'Take a break, please' : 'Come with me, please', () => { t.crew = !t.crew; sfx.lift(); this.g.keep(true); this.guards(); }), el('', 'What do they wear?', 'h2'), grid);
+  }
   private radio() {
     this.show('Radio', () => this.home(), el('', 'The radio plays in your car. Turn on the music button to hear it.', 'p'), ...RADIO.map(([m, name, about]) => { const r = this.row(this.station === m ? '#ff4fa3' : '#d9d0f2', name, about, wide(this.station === m ? 'Playing' : 'Play', () => { this.station = m; sfx.lift(); setMood(m); this.radio(); }, this.station === m ? 'sun' : '')); return r; }));
   }
 
   // ---- errands
   private errands() {
-    const t = this.t, out = this.g.place === 'walk', land = landAt(this.w.x, this.w.z), car = this.w.bag.driving, go = (k: ErrandKind) => () => this.start(k);
-    this.show('Errands', () => this.home(), el('', this.job ? 'One errand after the other! You can stop this one.' : !out ? 'Go outside first. Errands happen in the streets.' : land === 'north' ? 'Nobody orders anything up here. The reindeer do it all.' : 'Bring something to somebody. Follow the pink light. There is no hurry.', 'p'), ...(this.job ? [wide('Stop the errand', () => { this.leave(); sfx.land(); })] : out && land !== 'north' ? [this.row('#ff7a1f', land === 'hills' ? 'Bring a parcel' : 'Bring warm food', 'On foot, by bike or by car. 5 coins.', wide('Start', go('food'), 'sun')), this.row('#ff4fa3', 'Drive somebody', car ? 'They wait at a door. 5 coins.' : 'For this you sit in a car first. The key is in your bag, if you have one.', ...(car ? [wide('Start', go('drive'), 'sun')] : []))] : []), ...(t.drops ? [el('said', `${t.drops} ${t.drops === 1 ? 'errand' : 'errands'} done`)] : []));
+    const t = this.t, out = this.g.place === 'walk', land = landAt(this.w.x, this.w.z), errands = land === 'town' || land === 'city' || land === 'hills', car = this.w.bag.driving, go = (k: ErrandKind) => () => this.start(k);
+    this.show('Errands', () => this.home(), el('', this.job ? 'One errand after the other! You can stop this one.' : !out ? 'Go outside first. Errands happen in the streets.' : !errands ? 'Nobody orders anything here. Try it in town, in the big city or in Sunset Hills.' : 'Bring something to somebody. Follow the pink light. There is no hurry.', 'p'), ...(this.job ? [wide('Stop the errand', () => { this.leave(); sfx.land(); })] : out && errands ? [this.row('#ff7a1f', land === 'hills' ? 'Bring a parcel' : 'Bring warm food', 'On foot, by bike or by car. 5 coins.', wide('Start', go('food'), 'sun')), this.row('#ff4fa3', 'Drive somebody', car ? 'They wait at a door. 5 coins.' : 'For this you sit in a car first. The key is in your bag, if you have one.', ...(car ? [wide('Start', go('drive'), 'sun')] : []))] : []), ...(t.drops ? [el('said', `${t.drops} ${t.drops === 1 ? 'errand' : 'errands'} done`)] : []));
   }
   private start(k: ErrandKind) {
     const e = errand(k, this.g.player.mode, landAt(this.w.x, this.w.z), this.t.drops); if (!e) return; this.close(); this.job = e; this.began = performance.now(); sfx.whistle(); this.aim();

@@ -1,8 +1,8 @@
 // Fans come and go with what you do. A good show or a kind day brings them, a broken promise sends them away. No drawing here.
 import type { Mode, Note } from './bakery.ts';
 import type { Town } from './town.ts';
-export interface Fans { n: number; /** Fame and trust when we last counted. */ fame: number; trust: number; meets: number; parties: number; helps: number; /** The day of the last event of each kind. */ last: Record<string, number>; log: { d: number; why: string }[]; /** The poster with your face, and whether people know the truth about it. */ ad: string; told: boolean; /** Those who do not like you, yet. */ hearts: Record<string, { step: number; from: number }> }
-export const newFans = (): Fans => ({ n: 0, fame: 0, trust: 0, meets: 0, parties: 0, helps: 0, last: {}, log: [], ad: '', told: false, hearts: {} });
+export interface Fans { n: number; /** Fame and trust when we last counted. */ fame: number; trust: number; meets: number; parties: number; helps: number; /** The day of the last event of each kind. */ last: Record<string, number>; log: { d: number; why: string }[]; /** The poster with your face, and whether people know the truth about it. */ ad: string; told: boolean; /** Time for yourself: nobody waits for you anywhere. */ quiet: boolean; /** Those who do not like you, yet. */ hearts: Record<string, { step: number; from: number }> }
+export const newFans = (): Fans => ({ n: 0, fame: 0, trust: 0, meets: 0, parties: 0, helps: 0, last: {}, log: [], ad: '', told: false, quiet: false, hearts: {} });
 export function change(t: Town, d: number, why: string) { const f = t.fans, was = f.n; f.n = Math.max(0, Math.min(9_999_999, Math.round(f.n + d))); const real = f.n - was; if (real) f.log = [...f.log, { d: real, why }].slice(-12); return real; }
 /** Whatever happened in the town: shows, jobs, promises kept or broken. */
 export function follow(t: Town) {
@@ -69,7 +69,7 @@ export function helped(t: Town, pick: number) { const fresh = counts(t, 'help'),
 export const shareNote = (s: Share, seconds: number): Note => ({ at: Date.now(), topic: s.steps.length > 1 ? 'Ratio and per cent' : 'Adding', theme: 'Sharing the planet', concept: 'Responsibility', atl: 'Social skills', level: s.level, tries: s.tries, hints: s.hints, seconds });
 export function mendFans(t: Town, s: unknown) {
   const f = newFans(), x = (s && typeof s === 'object' ? s : null) as Partial<Fans> | null, n = (v: unknown) => Math.max(0, Math.min(9_999_999, Math.round(Number(v)) || 0)); if (!x) { t.fans = f; follow(t); f.log = []; return; } // an old save: the fans of all the shows so far are there at once
-  for (const k of ['n', 'fame', 'trust', 'meets', 'parties', 'helps'] as const) f[k] = n(x[k]); for (const k of ['meet', 'party', 'help', 'ad', ...DOUBTER_IDS.map((d) => `mean-${d}`)]) if (Number.isFinite(x.last?.[k])) f.last[k] = Number(x.last![k]); if (Object.hasOwn(ADS, x.ad ?? '')) f.ad = x.ad!; f.told = !!x.told; for (const d of DOUBTER_IDS) { const h = x.hearts?.[d]; if (h && (h.step === 1 || h.step === 2)) f.hearts[d] = { step: h.step, from: n(h.from) }; } f.log = (Array.isArray(x.log) ? x.log : []).filter((l) => l && Number.isFinite(l.d) && typeof l.why === 'string').slice(-12).map((l) => ({ d: l.d, why: l.why })); t.fans = f;
+  for (const k of ['n', 'fame', 'trust', 'meets', 'parties', 'helps'] as const) f[k] = n(x[k]); for (const k of ['meet', 'party', 'help', 'ad', ...DOUBTER_IDS.map((d) => `mean-${d}`)]) if (Number.isFinite(x.last?.[k])) f.last[k] = Number(x.last![k]); if (Object.hasOwn(ADS, x.ad ?? '')) f.ad = x.ad!; f.told = !!x.told; f.quiet = !!x.quiet; for (const d of DOUBTER_IDS) { const h = x.hearts?.[d]; if (h && (h.step === 1 || h.step === 2)) f.hearts[d] = { step: h.step, from: n(h.from) }; } f.log = (Array.isArray(x.log) ? x.log : []).filter((l) => l && Number.isFinite(l.d) && typeof l.why === 'string').slice(-12).map((l) => ({ d: l.d, why: l.why })); t.fans = f;
 }
 
 // ---- posters, and who puts them up

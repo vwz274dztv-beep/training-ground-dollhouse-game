@@ -8,7 +8,11 @@ import type { Town } from './town.ts';
 /** From here on people know your face: security walks with you, and the villa is a present. Or you save for it. */
 export const STAR = 20, VILLA_PRICE = 80, CARE = 10;
 export const starry = (t: Town) => t.fame >= STAR;
-export const guarded = (t: Town) => starry(t) && t.crew && !t.fate.low;
+/** Two people keep you safe as soon as a small crowd knows you. What they wear is up to you. */
+export const GUARD_FANS = 40, canGuard = (t: Town) => (starry(t) || t.fans.n >= GUARD_FANS) && !t.fate.low;
+export const guarded = (t: Town) => canGuard(t) && t.crew;
+export const UNIFORMS = { suit: 'Dark suits', team: 'Team tracksuits', blue: 'Blue uniforms', gala: 'Gala in gold', vest: 'Bright vests', holiday: 'Holiday shirts' } as const;
+export type Uniform = keyof typeof UNIFORMS;
 export function moveIn(t: Town): 'have' | 'gift' | 'paid' | 'no' {
   if (t.villa) return 'have'; if (t.fate.low) return 'no'; const free = starry(t); if (!free && t.coins < VILLA_PRICE) return 'no';
   if (!free) t.coins -= VILLA_PRICE; t.villa = true; t.bag.car = 1; t.stars++; return free ? 'gift' : 'paid';

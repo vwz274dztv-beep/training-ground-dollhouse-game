@@ -8,10 +8,11 @@ import { AT } from './three/places.ts';
 import { Person, type Dress } from './three/person.ts';
 import { arena, club, Crowd, musicHall, school, station, studio, thing, trophyBall, type One } from './three/venues.ts';
 import { button, el, fly, ICON, wide } from './ui.ts';
-import { adjustPath, audition, DREAM_IDS, DREAMS, FIELDS, help, known, makeTask, noteOf, people, perform, practise, progress, rank, stage, take, tall, toNext, WORK, workRank, YEARS, years, isJob, type Dream, type Path, type Field, type Task, type Thing } from './world/career.ts';
+import { adjustPath, audition, DREAM_IDS, DREAMS, FIELDS, harder, help, known, makeTask, noteOf, people, perform, practise, progress, rank, stage, take, tall, toNext, WORK, workRank, YEARS, years, isJob, type Dream, type Path, type Field, type Task, type Thing } from './world/career.ts';
 import { payday } from './world/deals.ts';
 import type { WareId } from './world/goods.ts';
 import { JOBS, onTheWay, type JobId } from './world/study.ts';
+import { landAt, onDeck } from './world/streets.ts';
 import type { KindId, Town } from './world/town.ts';
 
 export const HOMES: Record<Field, Place> = { school: 'school', sport: 'sport', film: 'film', music: 'music', law: 'law', fight: 'fight' };
@@ -23,6 +24,8 @@ const BOSS: Record<Field, { at: [number, number, number]; d: Dress }> = {
 };
 const WORKWEAR: Record<JobId, Partial<Dress>> = { doctor: { coat: '#ffffff', top: '#4fb0f0' }, vet: { coat: '#ffffff', top: '#3fae7a' }, coder: { top: '#2d2350', legs: '#7b61e0', shades: true }, chef: { top: '#ffffff', hat: 'chef', apron: '#c23b34' }, engineer: { top: '#ff9d2e', legs: '#3a55b8', hat: 'hard' }, pilot: { top: '#ffffff', legs: '#2d2350', hat: 'police' }, fire: { top: '#2d2350', legs: '#2d2350', hat: 'hard' }, reporter: { coat: '#c98d5a', top: '#ffffff' } };
 const BELT = ['#ffffff', '#ffc83d', '#62c76b', '#4fb0f0', '#2d2350'];
+/** On the Moon and outside the station nobody goes without a suit. */
+export const suited = (t: Town) => { const l = landAt(...t.walk); return l === 'moon' || (l === 'station' && !onDeck(t.walk[1])); };
 /** What you wear once you live your dream, or for your job. What you put on yourself comes on top. */
 export function outfit(t: Town): Dress {
   const d = { ...living(t) }, on = (w: WareId) => t.wear.includes(w), hat = (['helmet', 'beanie', 'cap', 'crown'] as const).find(on) ?? (on('fedora') ? 'brim' as const : undefined);
@@ -30,6 +33,7 @@ export function outfit(t: Town): Dress {
   if (on('kit') || on('raincoat') || on('suit') || on('gown') || on('tux')) { delete d.coat; delete d.apron; d.glow = false; }
   if (on('kit')) { d.top = '#ffffff'; d.legs = '#2d2350'; d.num = true; } if (on('raincoat')) { d.coat = '#ffc83d'; d.num = false; } if (on('suit')) { d.coat = '#2d3f8f'; d.top = '#ffffff'; d.legs = '#1d2350'; d.num = false; }
   if (on('gown')) { d.gown = d.top = t.dye.gown ?? '#8f1f4a'; d.num = false; } if (on('tux')) { d.coat = t.dye.tux ?? '#5b1834'; d.top = '#ffffff'; d.legs = '#1d1a24'; d.trim = true; d.num = false; }
+  if (suited(t)) return { skin: d.skin, hair: d.hair, style: ['bun', 'pony', 'afro', 'curly', 'spiky', 'long', 'waves', 'braids'].includes(d.style) ? 'bob' : d.style, ...(d.form ? { form: d.form } : {}), top: '#f4f6fb', legs: '#e3e8f2', hat: 'space', shoes: '#c9d2e3', cut: 'hoodie' };
   if (on('sneakers')) d.shoes = '#e8b33c'; if (on('chain')) d.chain = true; if (on('watch')) d.watch = true; if (on('handbag')) d.bag = t.dye.handbag ?? '#e8b33c';
   return d;
 }
@@ -59,7 +63,7 @@ export class Careers {
   /** Whose rules count now, and how the things lie: cards to order, numbers to add, pads to follow, or as the place does it. */
   private get f(): Field | 'study' { return this.extra ? 'study' : this.field; }
   private get style() { const k = this.task, f = this.f; return f === 'study' ? (k?.kind === 'order' ? 'film' : 'sport') : f === 'fight' ? (k?.show ? 'music' : 'film') : f; }
-  lead(e: Lead) { this.clear(); this.extra = e; this.round = 0; this.topics = []; this.left = e.n; this.mode = 'practise'; this.g.did = []; this.next(); this.g.frameView(); }
+  lead(e: Lead) { this.clear(); this.extra = e; this.round = 0; this.topics = []; this.left = e.n + (this.g.player.mode === 'tricky' ? 1 : 0); this.mode = 'practise'; this.g.did = []; this.next(); this.g.frameView(); }
 
   constructor(private g: Play) {
     for (const [p, m] of [['school', school()], ['film', studio()], ['law', station()], ['music', musicHall()], ['sport', club()], ['arena', arena()]] as const) { m.position.set(AT[p][0], 0, AT[p][1]); g.world.add(m); }
@@ -104,7 +108,7 @@ export class Careers {
     this.joy = 1.5;
   }
   private next() {
-    this.clear(); this.busy = false; this.task = this.extra ? this.extra.make(this.round++) : makeTask(this.field, this.g.player.mode, this.t.paths[this.field].level); this.began = performance.now(); this.lay(); this.ask(this.task.line);
+    this.clear(); this.busy = false; this.task = this.extra ? this.extra.make(this.round++) : makeTask(this.field, this.g.player.mode, harder(this.g.player.mode, this.t.paths[this.field].level)); this.began = performance.now(); this.lay(); this.ask(this.task.line);
     if (this.style === 'music') this.g.later(0.7, () => this.tune());
   }
   private lay() {
@@ -183,7 +187,7 @@ export class Careers {
   private grown(up: string, then: () => void, words: string) {
     if (up) this.lapse(up, then); else if (words) this.say(words, { choices: [wide('Go on', then, 'sun')] }); else then();
   }
-  /** Four years in a few seconds: sun and moon run, seasons change, and you grow. */
+  /** One year in a few seconds: sun and moon run, seasons change, and you grow a little. */
   lapse(up: string, then: () => void) {
     const t = this.t, { from, to } = years(t), page = el('page lapse'), sky = el('sky'), box = el('sheet'), row = el('pair'), big = el('', `${from} years old`, 'h1');
     const pic = (age: number) => { const was = t.age; t.age = age; const d = outfit(t); t.age = was; return this.g.stage.thumb(new Person(d), '#fff6da', 300); };
@@ -205,7 +209,8 @@ export class Careers {
       i.style.width = `${Math.min(100, Math.round((p.done / p.all) * 100))}%`; bar.append(i); b.append(this.g.stage.thumb(who(d), '#f1edff', 220), DREAMS[d].name, el('', p.there ? 'You did it!' : p.now, 'small'), bar); grid.append(b);
     }
     const foot = el('pair'), info = el('task', `${known(t.fame)} · fame ${t.fame} · trust ${t.trust} · ${t.age} years old`, 'p');
-    if (t.age > 8) foot.append(wide('Be a child again', () => { t.age = 8; this.g.dress(); this.g.keep(true); close(); }));
+    const age = (n: number) => { const { to } = years(t, n); this.g.dress(); this.g.sync(true); this.g.keep(true); sfx.count(1 + (to % 7)); info.textContent = `${known(t.fame)} · fame ${t.fame} · trust ${t.trust} · ${t.age} years old`; };
+    foot.append(wide('One year younger', () => age(-1)), wide('One year older', () => age(1))); if (t.age > 12) foot.append(wide('Be a child again', () => { t.age = 8; this.g.dress(); this.g.keep(true); close(); }));
     foot.append(wide(t.dream ? 'Back' : 'I do not know yet', close)); sheet.append(grid, info, foot); page.append(sheet); this.g.layer.append(page);
   }
   /** Says the next step to the dream, with a way to get there. */

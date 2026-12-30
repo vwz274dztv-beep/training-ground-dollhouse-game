@@ -27,7 +27,7 @@ export const POSES = ['stand', 'up', 'sit', 'hold', 'wave', 'lie'] as const;
 export const RIDES = ['', 'scooter', 'deer', 'kayak', 'sail', 'board', 'bike', 'skate', 'skis', 'car', 'sport', 'classic'] as const;
 export const DEEDS = ['wave', 'jump', 'cheer'] as const;
 export type Pose = (typeof POSES)[number]; export type Ride = (typeof RIDES)[number]; export type Deed = (typeof DEEDS)[number];
-export const HATS = ['hard', 'top', 'chef', 'santa', 'police', 'cap', 'helmet', 'beanie', 'crown', 'brim'] as const; export type Hat = (typeof HATS)[number];
+export const HATS = ['hard', 'top', 'chef', 'santa', 'police', 'cap', 'helmet', 'beanie', 'crown', 'brim', 'space'] as const; export type Hat = (typeof HATS)[number];
 /** Only how the avatar looks. The nickname is the only word that ever travels. */
 export interface Guise extends Look { legs?: string; num?: boolean; hat?: Hat; shades?: boolean; apron?: string; coat?: string; glow?: boolean; gown?: string; trim?: boolean; chain?: boolean; watch?: boolean; shoes?: string; bag?: string }
 export interface At { x: number; y: number; z: number; r: number; pose: Pose; walk: boolean; ride: Ride }
@@ -75,7 +75,7 @@ function message(m: Record<string, unknown>): Msg | null {
   if (m.k === 'do') return DEEDS.includes(m.deed as Deed) ? { k: 'do', deed: m.deed as Deed } : null;
   if (m.k === 'town') return m.town && typeof m.town === 'object' ? { k: 'town', town: m.town as Partial<Town> } : null;
   if (m.k !== 'at') return null;
-  const x = within(m.x, -120, 460), y = within(m.y, -4, 12), z = within(m.z, -40, 500), r = within(m.r, -100, 100);
+  const x = within(m.x, -120, 1000), y = within(m.y, -4, 12), z = within(m.z, -40, 500), r = within(m.r, -100, 100);
   if (x === null || y === null || z === null || r === null) return null;
   return { k: 'at', x, y, z, r, pose: POSES.includes(m.pose as Pose) ? (m.pose as Pose) : 'stand', walk: !!m.walk, ride: RIDES.includes(m.ride as Ride) ? (m.ride as Ride) : '' };
 }

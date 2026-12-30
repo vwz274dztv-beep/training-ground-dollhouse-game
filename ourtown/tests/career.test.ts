@@ -45,7 +45,7 @@ test('you can walk everywhere in the other lands', () => {
 });
 test('you can become everything you choose, and years go by', () => {
   for (const d of DREAM_IDS) { const t = newTown(), at = DREAMS[d].at; if (isJob(at)) continue; t.dream = d; let n = 0; while (!progress(t, d).there && n++ < 40) { if (at === 'bakery' || at === 'market') shift(t, at); else practise(t, at); assert.ok(progress(t, d).left >= 0); } assert.ok(progress(t, d).there && n <= 20, `${d} ${n}`); }
-  const t = newTown(); assert.deepEqual(years(t), { from: 8, to: 12 }); assert.ok(tall(12) > tall(8)); for (let i = 0; i < 30; i++) years(t); assert.equal(t.age, 72); assert.equal(mend(JSON.parse(JSON.stringify(t))).age, 72);
+  const t = newTown(); assert.deepEqual(years(t), { from: 8, to: 9 }); assert.deepEqual(years(t, -1), { from: 9, to: 8 }); assert.equal(years(t, -5).to, 8); assert.ok(tall(12) > tall(8)); for (let i = 0; i < 80; i++) years(t); assert.equal(t.age, 72); assert.equal(mend(JSON.parse(JSON.stringify(t))).age, 72);
 });
 test('boats stay on the water, and the wind matters', () => {
   let p: [number, number] = [39, 47]; for (let i = 0; i < 4000; i++) { p = float(p[0], p[1], Math.sin(i / 40) * 0.12 + 0.02, Math.cos(i / 23) * 0.12); assert.ok(p[0] >= WATER.x0 && p[0] <= WATER.x1 && p[1] >= WATER.z0 && p[1] <= WATER.z1 && Math.hypot(p[0] - ROCK[0], p[1] - ROCK[1]) > 3.39); }

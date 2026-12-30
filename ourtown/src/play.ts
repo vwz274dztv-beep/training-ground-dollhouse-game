@@ -32,7 +32,10 @@ export class Puppet {
   x = 0; y = 0; z = 0; ry = 0; rx = 0; hop = 0; vy = 0; squash = 0; vs = 0; held = false; size = 1; want = 1;
   constructor(public g: Object3D) { g.rotation.order = 'YXZ'; }
   to(x: number, y: number, z: number, ry = 0, now = false) { this.x = x; this.y = y; this.z = z; this.ry = ry; if (now) { this.g.position.set(x, y, z); this.g.rotation.y = ry; } return this; }
-  jump(v = 3) { this.vy = v; }
+  /** Nobody jumps again in the air, however often a finger taps. Balls may be kicked there. */
+  jump(v = 3) { if (this.g instanceof Person && this.hop > 0.12) return; this.vy = v; }
+  /** How strongly the ground pulls: less on the Moon. */
+  pull = 22;
   boing(v = 4) { this.vs = -v; }
   /** Says true at the moment it lands. */
   tick(dt: number) {
@@ -40,7 +43,7 @@ export class Puppet {
     let turnBy = this.ry - this.g.rotation.y; turnBy = Math.atan2(Math.sin(turnBy), Math.cos(turnBy));
     p.x += (this.x - p.x) * k; p.z += (this.z - p.z) * k; this.g.rotation.y += turnBy * k; this.g.rotation.x += (this.rx - this.g.rotation.x) * k;
     let hit = false;
-    this.vy -= 22 * dt; this.hop += this.vy * dt;
+    this.vy -= this.pull * dt; this.hop += this.vy * dt;
     if (this.held || this.hop < 0) { if (this.vy < -3 && !this.held) { hit = true; this.vs = this.vy * 0.45; this.vy *= -0.3; } else this.vy = 0; this.hop = 0; }
     if (this.held) p.y += (this.y - p.y) * k;
     else { const gap = p.y - this.hop - this.y; p.y = this.y + this.hop + gap * (1 - k); }
@@ -62,6 +65,8 @@ const FOLK: Dress[] = [
 export { WALLS } from './world/style.ts';
 const PAINTS = ['#7b61e0', '#3b82f6', '#1fae9b', '#62c76b', '#ffc83d', '#ff7a59', '#ff7da0', '#ffffff', '#d28f48', '#4b3a86'];
 
+/** Where a sign may go when its own place is full, in widths and heights of the sign, nearest first. */
+const SHIFTS: [number, number][] = [[0, 0], [0, 0.5], [0, -0.5], [0.35, 0], [-0.35, 0], [0, 1], [0, -1], [0.7, 0], [-0.7, 0], [0.5, 0.8], [-0.5, 0.8], [0.5, -0.8], [-0.5, -0.8], [0, 1.6], [0, -1.6], [1.1, 0], [-1.1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2.4], [0, -2.4], [1.6, 0], [1.6, 1]];
 export class Play {
   place: Place = 'town';
   t: Town;
@@ -85,7 +90,7 @@ export class Play {
   layer = el('layer');
   bubble: Bubble; second: Bubble; tools: Bubble;
   purse = el('purse'); left = el('bar left'); bar = el('bar right');
-  panel = el('panel'); pins: { e: HTMLElement; at: Vector3 }[] = [];
+  panel = el('panel'); pins: { e: HTMLElement; at: Vector3; w?: number; h?: number; spot?: number }[] = [];
   tab: 'build' | 'things' | 'colours' | 'look' = 'build'; private part: 'me' | 'face' | 'hair' | 'clothes' = 'me'; private before: Before | null = null;
   chosen: string | null = null;
   thumbs = new Map<string, HTMLCanvasElement>();
@@ -662,7 +667,21 @@ export class Play {
   after() {
     const { w, h } = this.stage, end = w - this.stage.inset.right, top = 92;
     this.bubble.follow(end, h - this.stage.inset.bottom, top); this.second.follow(end, h, top); this.tools.follow(end, h - this.stage.inset.bottom, top);
-    for (const p of this.pins) { const s = this.stage.point(p.at); p.e.style.visibility = s.x < -30 || s.x > w + 30 || s.y < 40 || s.y > h + 50 ? 'hidden' : ''; p.e.style.left = `${Math.max(6, Math.min(w - p.e.offsetWidth - 6, s.x - p.e.offsetWidth / 2))}px`; p.e.style.top = `${Math.max(top, s.y - p.e.offsetHeight)}px`; }
+    this.signs(w, h, top);
+  }
+  /** The name signs on the map never cover a button or each other: a sign that has no room moves a little to the side. */
+  private taken: DOMRect[] = []; private measured = 0;
+  private signs(w: number, h: number, top: number) {
+    if (!this.pins.length) return; const now = performance.now();
+    if (now - this.measured > 400 || this.pins.some((p) => p.w === undefined)) { this.measured = now; this.taken = [...document.querySelectorAll('.bar .btn, .purse, .visits .btn, .arrow, .act .btn, .chap')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0); for (const p of this.pins) { p.w = p.e.offsetWidth; p.h = p.e.offsetHeight + 6; } }
+    const put: [number, number, number, number][] = [];
+    for (const p of this.pins) {
+      const s = this.stage.point(p.at), gone = s.x < -30 || s.x > w + 30 || s.y < 40 || s.y > h + 50; p.e.style.visibility = gone ? 'hidden' : ''; if (gone) continue; const pw = p.w ?? 0, ph = p.h ?? 0, spot = p.spot ?? 0;
+      if (p.e.classList.contains('you')) { p.e.style.left = `${s.x - pw / 2}px`; p.e.style.top = `${s.y - ph}px`; continue; }
+      const at = (n: number): [number, number, number] => { const [a, b] = SHIFTS[n], x = Math.max(6, Math.min(w - pw - 6, s.x - pw / 2 + a * pw)), y = Math.max(top, Math.min(h - ph - 6, s.y - ph + b * ph)); let bad = 0; const hit = (l: number, t: number, r: number, u: number) => { bad += Math.max(0, Math.min(x + pw, r) - Math.max(x, l) + 4) * Math.max(0, Math.min(y + ph, u) - Math.max(y, t) + 2); }; for (const r of this.taken) hit(r.left, r.top, r.right, r.bottom); for (const r of put) hit(...r); return [x, y, bad]; };
+      let best = at(spot); if (best[2] || spot) for (let n = 0; n < SHIFTS.length; n++) { const c = at(n); if (c[2] < best[2] || (!c[2] && n < spot)) { best = c; p.spot = n; } if (!best[2]) break; }
+      const [x, y] = best; put.push([x, y, x + pw, y + ph]); p.e.style.left = `${x}px`; p.e.style.top = `${y}px`;
+    }
   }
   /** Where things are on the screen. Only the tests use this. */
   where(what: string) {
