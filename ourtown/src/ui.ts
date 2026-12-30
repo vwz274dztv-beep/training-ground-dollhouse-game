@@ -70,7 +70,9 @@ export class Bubble {
   follow(w: number, h: number, top: number) {
     if (!this.at) return;
     const p = this.at(), b = this.e, bw = b.offsetWidth, bh = b.offsetHeight;
-    const x = Math.max(10, Math.min(w - bw - 10, p.x - bw / 2)), y = Math.max(top, Math.min(h - bh - 16, p.y - bh - 16));
+    const y = Math.max(top, Math.min(h - bh - 16, p.y - bh - 16)), v = document.querySelector('.visits')?.getBoundingClientRect();
+    // The visit buttons on the left stay free, when there is room beside them.
+    const min = v && v.width && y < v.bottom && y + bh > v.top && v.right + 10 + bw < w ? v.right + 10 : 10, x = Math.max(min, Math.min(w - bw - 10, p.x - bw / 2));
     b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     b.style.setProperty('--tail', `${Math.max(26, Math.min(bw - 26, p.x - x))}px`);
   }
