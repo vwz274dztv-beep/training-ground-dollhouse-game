@@ -27,7 +27,7 @@ class Pad {
     p.page.on('pageerror', (e) => bad.push(`${name}: ${e}`)); p.page.on('console', (m) => { if (m.type() === 'error' && !/WebSocket/.test(m.text())) bad.push(`${name}: ${m.text()}`); });
     p.ctx.on('request', (r) => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) bad.push(`outside: ${r.url()}`); });
     await p.page.goto(`${url}#test`); await p.page.waitForSelector('.sheet');
-    await p.page.evaluate(([n, t, v]) => new Promise((done) => { const o = indexedDB.open('ourtown', 1); o.onsuccess = () => { const s = o.result.transaction('kv', 'readwrite').objectStore('kv'); s.put({ players: [{ id: 'p1', name: n, mode: 'easy' }], last: 'p1', visits: v }, 'family'); s.put({ town: { ...window.town.newTown(), ...t }, skill: { level: 0, smooth: 0 }, shift: null }, 'town:p1').onsuccess = () => { o.result.close(); done(); }; }; }), [name, town, visits]);
+    await p.page.evaluate(([n, t, v]) => new Promise((done) => { const o = indexedDB.open('ourtown', 1); o.onsuccess = () => { const s = o.result.transaction('kv', 'readwrite').objectStore('kv'); s.put({ players: [{ id: 'p1', name: n, mode: 'easy' }], last: 'p1', visits: v }, 'family'); s.put({ town: { ...window.town.newTown(), chap: 6, ...t }, skill: { level: 0, smooth: 0 }, shift: null }, 'town:p1').onsuccess = () => { o.result.close(); done(); }; }; }), [name, town, visits]);
     await p.page.reload(); await until(() => p.page.evaluate(() => !!window.town?.place()), `${name}'s town`); return p;
   }
   press(n) { return this.page.getByRole('button', { name: n, exact: true }).first().click(); }

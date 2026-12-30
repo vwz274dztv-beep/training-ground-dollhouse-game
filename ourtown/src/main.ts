@@ -102,7 +102,7 @@ const end = (lost: boolean) => (e: PointerEvent) => {
 };
 canvas.addEventListener('pointerup', end(false)); canvas.addEventListener('pointercancel', end(true));
 for (const n of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, (e) => e.preventDefault());
-document.addEventListener('touchmove', (e) => { if (e.target === canvas) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.target === canvas && e.cancelable) e.preventDefault(); }, { passive: false });
 addEventListener('resize', () => { if (play) play.resize(); else stage.size(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { spend(); play?.keep(true); } });
 addEventListener('pagehide', () => { spend(); play?.keep(true); });

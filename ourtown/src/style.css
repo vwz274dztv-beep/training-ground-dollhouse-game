@@ -2,7 +2,7 @@
 [hidden] { display: none !important; }
 html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; background: #b9e3fb; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; color: #3b2a4a; font: 800 24px/1.2 ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; }
 #game, #ui { position: absolute; inset: 0; } #game canvas { display: block; touch-action: none; }
-#ui, #ui > .layer { pointer-events: none; } #ui > .layer { position: absolute; inset: 0; }
+#ui, #ui > .layer { pointer-events: none; } #ui > .layer { position: absolute; inset: 0; isolation: isolate; }
 .btn { --face: #fff; --edge: #c9bfe6; pointer-events: auto; touch-action: manipulation; flex: none; width: 70px; height: 70px; padding: 14px; border: 0; border-radius: 24px; background: var(--face); box-shadow: 0 6px 0 var(--edge); color: inherit; font: inherit; }
 .btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--edge); }
 .btn:focus-visible { outline: 4px solid #3d8bf2; outline-offset: 3px; }
