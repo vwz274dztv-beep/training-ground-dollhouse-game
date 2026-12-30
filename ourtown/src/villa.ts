@@ -1,0 +1,138 @@
+// Life in Sunset Hills: the villa and its rooms, the pool, the kitchen, parties, the neighbours, and the two people who keep a famous child safe.
+import { gear } from './three/metro.ts';
+import { Group, type Object3D } from 'three';
+import { Puppet, type Play } from './play.ts';
+import { keepNote } from './save/family.ts';
+import { sfx, speak } from './sound/sound.ts';
+import { Person, type Dress } from './three/person.ts';
+import { Crowd } from './three/venues.ts';
+import { actor, bowl, food, hills, lamp, light, pin } from './three/villa.ts';
+import { button, el, ICON, wide } from './ui.ts';
+import type { Walk } from './walk.ts';
+import { add, CARE, DISH_IDS, DISHES, FOODS, give, guarded, meal, mealNote, moveIn, served, starry, taste, VILLA_PRICE, wild, type DishId, type FoodId, type Meal } from './world/rich.ts';
+import { HILLS, landAt, near, POOL, ROOMS6, step, VILLA, wet, type Spot2 } from './world/streets.ts';
+
+const SUIT: Dress = { skin: '#8a5636', hair: '#2d1b3d', style: 'short', top: '#ffffff', legs: '#1d2350', coat: '#1d2350', shades: true };
+const TINT = ['#ff5d5d', '#ffc83d', '#62c76b', '#4fb0f0', '#7b61e0', '#ff7da0'], LANE = VILLA.x0 + 33;
+type Act = { name: string; f: () => void } | null;
+export class Villa {
+  group = new Group();
+  on: { kind: 'sleep' | 'bath' | 'film' | 'slide'; t: number; n: number } | null = null;
+  private crew = [SUIT, { ...SUIT, skin: '#f0c39a', hair: '#c25b2d', style: 'bun' }].map((d) => { const a = new Person(d); return { a, p: new Puppet(a), x: 0, z: 0 }; });
+  private hosts = ([['marlow', HILLS.gate, 'Marlow', { ...SUIT, skin: '#a86b43', hair: '#e8e4ee', beard: '#e8e4ee' }], ['vivi', HILLS.vivi, 'Dame Vivi', { skin: '#8a5636', hair: '#e8e4ee', style: 'bun', top: '#e2466e', legs: '#7b2a5c', shades: true }], ['rio', HILLS.rio, 'Rio', { skin: '#e0a272', hair: '#2d1b3d', style: 'long', top: '#ffc83d', legs: '#2d2350' }]] as [string, Spot2, string, Dress][]).map(([id, at, name, d]) => { const a = new Person(d); a.position.set(at[0] + (id === 'marlow' ? 1.9 : 0), -0.1, at[1]); a.rotation.y = 0.1; this.group.add(a); return { id, at, name, a }; });
+  private tiles = Array.from({ length: 15 }, (_, i) => ({ i, g: new Group(), c: -1 })); private ball = new Puppet(lamp()); private party = 0; private beat = 0; private guests = new Crowd(14);
+  private pins = [0, 1, 2, 3, 4, 5].map((i) => ({ x: LANE + [-0.5, 0, 0.5, -0.25, 0.25, 0][i], z: [404.4, 404.4, 404.4, 404.9, 404.9, 405.4][i], p: new Puppet(pin()), down: false })); private roll: { t: number; x: number } | null = null; private bowl = new Puppet(bowl('#4fb0f0')); private rest = 0;
+  private cast: Object3D[] = []; private film = -1; private clock = 0; private wasWet = false; /** Eyes on the sky, for some seconds. */ gaze = 0;
+
+  constructor(private g: Play, private w: Walk) {
+    this.group.add(hills(), this.ball.g, this.guests, this.bowl.g, ...this.crew.map((c) => c.a)); this.guests.visible = false;
+    for (const t of this.tiles) { t.g.position.set(VILLA.x0 + 25 + (t.i % 5), -0.1, 406.2 + Math.floor(t.i / 5) * 1.05); this.group.add(t.g); } this.shine(0);
+    this.ball.to(VILLA.x0 + 27, 2.7, 407, 0, true); for (const q of this.pins) { q.p.to(q.x, -0.04, q.z, 0, true); this.group.add(q.p.g); } this.bowl.to(LANE + 1.7, 0.14, 408.6, 0, true);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const m = actor(i); m.visible = false; m.userData.film = i; m.userData.n = j; this.cast.push(m); this.group.add(m); }
+  }
+  private get t() { return this.g.t; }
+  private get here() { return landAt(this.w.x, this.w.z) === 'hills'; }
+  private at = (p: readonly [number, number], r: number) => Math.hypot(p[0] - this.w.x, p[1] - this.w.z) < r;
+  private shine(n: number) { for (const t of this.tiles) { const c = (t.i * 5 + Math.floor(t.i / 5) + n) % 6; if (c === t.c) continue; t.c = c; t.g.clear(); t.g.add(light(TINT[c])); } }
+  /** Which room the child stands in. */
+  private get room() { const { x, z } = this.w; return this.t.villa && x > VILLA.x0 && x < VILLA.x1 && z < VILLA.front + 0.6 ? ROOMS6[Math.min(5, Math.floor((x - VILLA.x0) / 6))] : ''; }
+  get swims() { return this.here && wet(this.w.x, this.w.z); }
+  get y() { return this.swims ? -0.62 : -0.1; }
+  get speed() { return this.swims ? 0.62 : 1; }
+  off() { if (!this.on) return; this.on = null; this.film = -1; const { a, p } = this.g.folk.me; a.pose = 'stand'; p.rx = 0; [this.w.x, this.w.z] = near(this.t, this.w.x, Math.max(406.4, this.w.z)); p.to(this.w.x, this.y, this.w.z, 0, true); p.jump(3); }
+  leave() { this.off(); }
+
+  action(): Act {
+    const { g, t } = this, me = g.folk.me;
+    if (this.on) return this.on.kind === 'slide' ? null : { name: this.on.kind === 'sleep' ? 'Get up' : this.on.kind === 'bath' ? 'Climb out' : 'Stop the film', f: () => this.off() };
+    for (const h of this.hosts) if (this.at(h.at, 1.9)) return { name: `Talk to ${h.name}`, f: () => this.talk(h.id) };
+    if (this.at(HILLS.fountain, 3.2)) return { name: 'Dip your hands in', f: () => { sfx.drip(); me.p.jump(2.6); } };
+    if (this.at(HILLS.view, 2)) return { name: 'Watch the sunset', f: () => { sfx.lift(); this.gaze = 7; this.w.think(['The sun does not go away. We turn away from it, and tomorrow we turn back.', 'So quiet here. What was the best moment of my day?', 'The same sun shines on the villa and on the small houses.'][Math.floor(this.clock) % 3]); } };
+    if (!t.villa) return null;
+    switch (this.room) {
+      case 'bed': return { name: 'Lie down', f: () => { this.on = { kind: 'sleep', t: 0, n: 0 }; sfx.lift(); } };
+      case 'bath': return { name: 'Take a bubble bath', f: () => { this.on = { kind: 'bath', t: 0, n: 0 }; sfx.drip(); } };
+      case 'kitchen': return { name: 'Cook something', f: () => this.cook() };
+      case 'cinema': return { name: 'Watch a film', f: () => this.w.talk2(me.a, 'What do I want to watch?', (['Rockets', 'The deep sea', 'Birds'] as const).map((n, i) => [n, () => { g.bubble.hide(); this.on = { kind: 'film', t: 0, n: i }; this.film = i; sfx.tune(); }]), '') };
+      case 'dance': return this.party > 0 ? { name: 'Dance!', f: () => { me.p.jump(5); me.a.pose = 'up'; g.later(0.6, () => { me.a.pose = 'stand'; }); sfx.count(1 + Math.floor(Math.random() * 7)); } } : { name: 'Give a party', f: () => { this.party = 24; this.beat = 0; sfx.cheer(); this.w.think('Music on, doors open! Everybody may come: the neighbours, the gardener and the driver, too.'); const key = `party${Math.floor(t.jobs / 3)}`; if (!t.told.includes(key)) { t.told = [...t.told.filter((x) => !x.startsWith('party')), key]; t.trust++; g.money(true); g.keep(true); } } };
+      case 'bowl': return this.roll || this.rest ? null : { name: 'Roll the ball', f: () => { this.roll = { t: 0, x: Math.max(LANE - 0.85, Math.min(LANE + 0.85, this.w.x)) }; me.a.pose = 'hold'; g.later(0.4, () => { me.a.pose = 'stand'; }); sfx.whee(); } };
+    }
+    const mid = (POOL.z0 + POOL.z1) / 2;
+    if (this.at([POOL.x1 + 1.8, mid], 2.3)) return { name: 'Down the slide', f: () => { this.on = { kind: 'slide', t: 0, n: 0 }; sfx.lift(); } };
+    if (this.at([POOL.x0 - 1, mid], 1.7)) return { name: 'Jump in', f: () => { me.a.pose = 'up'; me.p.jump(7); sfx.whee(); [this.w.x, this.w.z] = [POOL.x0 + 1.6, mid]; me.p.to(this.w.x, this.y, mid, Math.PI / 2); g.later(0.8, () => { me.a.pose = 'stand'; sfx.drip(); }); } };
+    if (this.swims) return { name: 'Splash!', f: () => { sfx.drip(); me.p.jump(4.5); sfx.giggle(); } };
+    return null;
+  }
+  private say(id: string, words: string, r: [string, () => void][] = [], small = '') { const h = this.hosts.find((q) => q.id === id)!; this.w.talk2(h.a, words, r, h.name, small); }
+  private talk(id: string) {
+    const { t, g } = this;
+    if (id === 'marlow') {
+      if (g.visiting) { this.say('marlow', t.villa ? `Any friend is welcome here. The pool is open!` : 'This villa is still empty. Maybe your friend will live here one day.'); return; }
+      if (t.villa) { this.say('marlow', 'Welcome home! The pool is warm and the kitchen is full. Anything I can do?', [...(starry(t) ? [[t.crew ? 'Security may rest' : 'Security, come with me', () => { t.crew = !t.crew; g.keep(true); this.say('marlow', t.crew ? 'Bea and Gus are on their way. They stay close, and you stay you.' : 'They take a break. Then please look out for yourself, and for others.'); }] as [string, () => void]] : []), ['Where is my car?', () => this.say('marlow', 'The key is in your bag. Seat belt first, always.')]]); return; }
+      if (t.fate.low) { this.say('marlow', 'I water your flowers, and I keep the key warm. Work, pay back, come home. I have seen many stars fall, and the best ones got up.', [['Thank you, Marlow', () => g.bubble.hide()]]); return; }
+      const free = starry(t);
+      this.say('marlow', free ? 'I know your face! You worked hard, and this whole town is proud of you. The key is a present. Would you like to come in?' : `This villa waits for its owner. It goes to somebody whom everybody knows, or to somebody who saves ${VILLA_PRICE} coins.`, free || t.coins >= VILLA_PRICE ? [[free ? 'Yes, please!' : `Buy it for ${VILLA_PRICE} coins`, () => { const how = moveIn(t); if (how === 'no' || how === 'have') return; sfx.cheer(); g.folk.me.p.jump(6); g.money(true); g.keep(true); this.w.lands.air(); this.say('marlow', 'Here is the key, and one more for the red car. A big house is only big. Friends make it a home.', [['Thank you!', () => g.bubble.hide()]], 'The villa is yours · the car is in your bag'); }], ['Not today', () => this.say('marlow', 'Good things can wait. So can I.')]] : [['How do I get there?', () => this.say('marlow', 'Practise, go on stage, study, work and save. Nobody here got it in one day. Whoever says so is selling something.')]], free ? '' : `You have ${t.coins} coins and ${t.fame} fame.`); return;
+    }
+    const help: [string, () => void] = [`Give ${CARE} coins`, () => { if (g.visiting) { this.say(id, 'That is kind. Do it with your own purse at home.'); return; } if (!give(t)) { this.say(id, 'Your purse is too light today. Coming to visit the children costs nothing, and they love it.'); return; } sfx.cheer(); g.money(true); g.keep(true); this.say(id, 'Ten coins buy crayons, books and a game for the children in hospital. They will never know your name. That is the best kind of present.', [], '3 more trust · 1 more fame'); }];
+    if (id === 'vivi') this.say('vivi', 'Forty films, darling! People see the red carpet. They do not see the four hundred times I heard no. I collect for the children\'s hospital now.', [help, ['Are you happy?', () => this.say('vivi', 'On most days. The pool never made me happy. The friends in it did.')], ['Not now', () => this.say('vivi', 'Of course. Come for tea any time.')]]);
+    else this.say('rio', 'My songs are everywhere, and I cannot buy bread without a photo. Some days that is lovely. Some days I want to be nobody.', [['What do you do then?', () => this.say('rio', 'I say: "Not now, please." Even famous people may say no. You, too!')], ['Would you change it?', () => this.say('rio', 'No. But I kept my old friends. They tell me when my new song is bad.')]]);
+  }
+
+  // ---- the kitchen
+  private cook() {
+    const { g, t } = this, page = el('page dreams kitchen'), sheet = el('sheet wide'), close = () => page.remove(), grid = el('grid');
+    sheet.append(el('', 'What shall we cook?', 'h1')); page.append(sheet); g.layer.append(page);
+    const pic = (d: DishId) => g.picture(`dish${d}`, () => { const o = new Group(); (Object.keys(DISHES[d].two) as FoodId[]).forEach((f, i) => { const m = food(f); m.position.set((i - 1) * 0.55, i === 1 ? 0.3 : 0, i === 1 ? -0.3 : 0); o.add(m); }); return o; });
+    for (const d of DISH_IDS) { const b = button('', DISHES[d].name, () => this.pot(page, meal(g.player.mode, d, t.chef.level)), 'card'); b.append(pic(d), DISHES[d].name); grid.append(b); }
+    const foot = el('pair'); foot.append(wide('My own idea', () => this.pot(page, null)), wide('Close', close)); sheet.append(grid, foot);
+  }
+  /** One card, one pot. Without a card, everything is allowed. */
+  private pot(page: HTMLElement, m: Meal | null) {
+    const { g, t } = this, began = performance.now(), list = m ? (Object.keys(m.need) as FoodId[]) : (Object.keys(FOODS) as FoodId[]), bowl_: Meal = m ?? { dish: 'soup', people: 2, level: 0, need: {}, pot: {}, tries: 0, hints: 0, topic: '' }, two = m ? (DISHES[m.dish].two as Partial<Record<FoodId, number>>) : null;
+    const easy = g.player.mode === 'easy', sheet = el('sheet wide'), says = m ? (easy ? 'Put in what the card says.' : `The card is for 2 people. ${m.people} people are hungry!`) : 'No card, no rules. What goes in?', line = el('task', says, 'p'), rows = el('grid pots');
+    const cells = new Map<FoodId, HTMLElement>();
+    for (const f of list) {
+      const c = el('potcell'), n = el('num', '0'), put = (by: number) => { add(bowl_, f, by); n.textContent = String(bowl_.pot[f] ?? 0); if (by > 0) sfx.count(1 + ((bowl_.pot[f] ?? 1) - 1) % 7); else sfx.land(); };
+      const plus = button('', `More ${FOODS[f].name.toLowerCase()}`, () => put(1), 'card'); plus.append(g.picture(`food${f}`, () => food(f)), FOODS[f].name); const less = button('', `Less ${FOODS[f].name.toLowerCase()}`, () => put(-1), 'less'); less.textContent = '–'; const row = el('row'); row.append(less, n); c.append(plus, row); if (two) c.append(el('small', easy ? `Card: ${m!.need[f]}` : `For 2: ${two[f]}`)); cells.set(f, c); rows.append(c);
+    }
+    const foot = el('pair'), done = (words: string, got: boolean) => { if (got) { if (m && !g.visiting) void keepNote(g.player, mealNote(m, Math.min(600, Math.round((performance.now() - began) / 1000)))); served(t, bowl_); g.keep(true); sfx.cheer(); } else sfx.burp(); const box = el('sheet'); box.append(m ? g.picture(`gear${DISHES[m.dish].gives}`, () => gear(DISHES[m.dish].gives)) : el(''), el('', words, 'h1'), el('task', got ? `${m!.people} people say thank you. Two more are in your bag, to eat or to share.` : 'Great cooks try strange things first.', 'p'), wide('Cook again', () => { page.remove(); this.cook(); }, 'sun'), wide('Close', () => page.remove())); page.replaceChildren(box); };
+    foot.append(wide(m ? 'Cook it' : 'Taste it', () => {
+      if (!m) { done(wild(bowl_.pot), false); return; } const r = taste(m); for (const c of cells.values()) c.classList.remove('look'); line.textContent = r.line; if (r.ok) { done(r.line, true); return; } sfx.bounce(); cells.get(r.food!)!.classList.add('look'); if (!easy && m.tries > 1) line.textContent += ` For 1 person the card means ${two![r.food!]! / 2}.`;
+    }, 'sun'), ...(m ? [button(ICON.hint, 'Help me', () => { m.hints++; const f = list.find((x) => (m.pot[x] ?? 0) !== m.need[x]); for (const c of cells.values()) c.classList.remove('look'); if (f) { cells.get(f)!.classList.add('look'); line.textContent = easy ? `${FOODS[f].name}: count to ${m.need[f]}.` : `${FOODS[f].name}: ${two![f]! / 2} for each person, and ${m.people} people come.`; } }), ] : []), button(ICON.read, 'Read it to me', () => speak(line.textContent!)), wide('Close', () => page.remove()));
+    sheet.append(el('', m ? DISHES[m.dish].name : 'My own idea', 'h1'), line, rows, foot); page.replaceChildren(sheet);
+  }
+
+  carry(dt: number) {
+    const o = this.on, { a, p } = this.g.folk.me, { w } = this; if (!o) return false; o.t += dt; a.walking = false; w.ry = 0;
+    if (o.kind === 'sleep') { a.pose = 'lie'; p.rx = -1.45; w.x = VILLA.x0 + 3; w.z = 405.9; p.to(w.x, 0.72, w.z, 0); if (o.t > 9) { this.off(); this.w.think('Good morning! I slept like a stone.'); } return true; }
+    if (o.kind === 'bath') { a.pose = 'sit'; w.x = VILLA.x0 + 8.6; w.z = 404.6; p.to(w.x, 0.2, w.z, 0); return true; }
+    if (o.kind === 'film') { a.pose = 'sit'; w.x = VILLA.x0 + 21; w.z = 407.7; w.ry = Math.PI; p.to(w.x, -0.02, w.z, Math.PI); return true; }
+    const mid = (POOL.z0 + POOL.z1) / 2, top = POOL.x1 + 1.8, k = Math.max(0, (o.t - 0.7) / 0.9); if (o.t < 0.7) { a.pose = 'stand'; w.x = top; w.z = mid; p.to(top, 2.3, mid, -Math.PI / 2); return true; }
+    a.pose = 'sit'; w.ry = -Math.PI / 2; const q = Math.min(1, k * k); w.x = top - 0.6 - q * 4.4; p.to(w.x, 2.1 - q * 2.6, mid, w.ry, true); if (q >= 1) { this.on = null; a.pose = 'up'; p.to(w.x, this.y, mid, w.ry, true); p.jump(5); sfx.drip(); sfx.giggle(); this.g.later(0.7, () => { if (!this.on) a.pose = 'stand'; }); } return true;
+  }
+  tick(dt: number, here: boolean) {
+    this.clock += dt; this.gaze = this.g.folk.me.a.walking ? 0 : Math.max(0, this.gaze - dt); const { g, t, w } = this, me = g.folk.me, land = this.here;
+    // Security runs along, everywhere outside.
+    const out = here && guarded(t) && !w.lands.water.boat && !g.visiting; for (const [i, c] of this.crew.entries()) {
+      c.a.visible = out; if (!out) continue; const s = i ? 1 : -1, sin = Math.sin(w.ry), cos = Math.cos(w.ry), tx = w.x + cos * s * 1.5 - sin * 1.1, tz = w.z - sin * s * 1.5 - cos * 1.1, d = Math.hypot(tx - c.x, tz - c.z);
+      if (d > 9 || !c.x) [c.x, c.z] = near(t, tx, tz); else if (d > 0.35) { const v = Math.min(d, (3 + d * 2.6) * dt); [c.x, c.z] = step(t, c.x, c.z, ((tx - c.x) / d) * v, ((tz - c.z) / d) * v); }
+      c.a.walking = d > 0.4; c.p.to(c.x, -0.1, c.z, d > 0.4 ? Math.atan2(tx - c.x, tz - c.z) : w.ry + s * 0.9, d > 9); c.p.tick(dt); c.a.tick(dt);
+    }
+    if (here && !g.visiting && starry(t) && !t.told.includes('star') && g.bubble.e.hidden && !document.querySelector('.page') && !w.sits) { t.told.push('star'); g.keep(true); sfx.cheer(); w.talk2(this.crew[0].a, 'Everybody knows your name now! I am Bea, this is Gus, and we keep you safe. And here is a letter: a villa in Sunset Hills waits for you.', [['Take me there!', () => w.lands.visitHills()], ['Later', () => g.bubble.hide()]], 'Bea', 'You find us, and the villa, with every plane.'); }
+    this.guests.visible = land && this.party > 0; if (!land) return;
+    if (this.swims !== this.wasWet) { this.wasWet = this.swims; if (here) { sfx.drip(); me.p.boing(5); } }
+    for (const h of this.hosts) { const [x, z] = [h.a.position.x, h.a.position.z], d = Math.hypot(x - w.x, z - w.z), want = d < 3.4 ? Math.atan2(w.x - x, w.z - z) : 0.1; h.a.rotation.y += Math.atan2(Math.sin(want - h.a.rotation.y), Math.cos(want - h.a.rotation.y)) * Math.min(1, dt * 7); if (d < 24) h.a.tick(dt); }
+    this.ball.g.rotation.y += dt * (this.party > 0 ? 2.4 : 0.4);
+    if (this.party > 0) {
+      this.party -= dt; if ((this.beat -= dt) < 0) { this.beat = 0.48; this.shine(Math.floor(this.clock * 2)); } if (Math.floor((this.party + dt) / 5) !== Math.floor(this.party / 5)) sfx.tune();
+      this.guests.put(Array.from({ length: 14 }, (_, i) => { const a = i * 0.449, x = VILLA.x0 + 27 + Math.sin(a) * (i % 2 ? 3 : 4.4), z = 411 + Math.cos(a) * 2.6; return { x, y: -0.1, z, ry: Math.sin(this.clock * 3 + i) * 0.8, hop: Math.abs(Math.sin(this.clock * 6.5 + i)) * 0.3 }; }));
+      if (this.party <= 0) { this.party = 0; if (here && this.room) this.w.think('What a party! Now we tidy up together. With so many hands it is quick.'); }
+    }
+    for (const m of this.cast) { const n = m.userData.n as number, f = m.userData.film as number; m.visible = this.film === f; if (!m.visible) continue; const u = ((this.clock * 0.7 + n * 1.1) % 4.4) - 2.2, x = VILLA.x0 + 21; if (f) { m.position.set(x + (f === 1 ? u : -u) * 0.9, 1.35 + n * 0.33 + Math.sin(this.clock * 3 + n) * 0.1, 403.45); m.rotation.y = f === 1 ? 0 : Math.PI; } else m.position.set(x - 1.6 + n * 1.05, 0.95 + (u + 2.2) * 0.34, 403.45); m.scale.setScalar(0.85); }
+    if (this.roll) { const r = this.roll; r.t = Math.min(1, r.t + dt * 1.15); const z = 409 - r.t * 5; this.bowl.to(r.x, 0.16, z, 0, true); this.bowl.g.rotation.x -= dt * 14; for (const q of this.pins) if (!q.down && z < q.z + 0.3 && Math.abs(q.x - r.x) < 0.42) this.fall(q); if (r.t >= 1) { this.roll = null; this.rest = 2.4; const n = this.pins.filter((q) => q.down).length; if (n === 6) { sfx.cheer(); me.p.jump(6); } else sfx.giggle(); const s = el('shout', n === 6 ? 'All six!' : n ? `${n} down!` : 'Whoosh!'); g.layer.append(s); setTimeout(() => s.remove(), 1500); } }
+    if (this.rest > 0 && (this.rest -= dt) <= 0) { this.rest = 0; this.bowl.to(LANE + 1.7, 0.14, 408.6, 0, true); if (this.pins.filter((q) => q.down).length) for (const q of this.pins) { q.down = false; q.p.to(q.x, -0.04, q.z, 0, true); q.p.rx = 0; q.p.jump(2); } }
+    for (const q of this.pins) q.p.tick(dt); this.bowl.tick(dt);
+  }
+  /** One pin takes its neighbours along, sometimes. */
+  private fall(q: Villa['pins'][number]) { q.down = true; q.p.rx = -1.5; q.p.jump(2.5 + Math.random() * 2); sfx.bounce(); for (const o of this.pins) if (!o.down && Math.abs(o.x - q.x) < 0.4 && o.z < q.z && Math.random() < 0.65) this.fall(o); }
+}

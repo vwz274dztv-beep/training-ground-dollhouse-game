@@ -1,0 +1,28 @@
+# Our Town
+
+An original, offline 3D town for the iPad. Children earn coins by working, then build and decorate their own house, save or borrow at the bank, walk and play in the streets, choose a dream and grow up into it, travel to a winter land and a big city, sail and fish, shop, vote for what the town builds, swap things, and meet neighbours who make good and bad choices.
+
+- `src/world` the rules: building, furniture, people, bakery orders, coins at the till, parcels and litter, the bank, votes and swaps. No drawing, which is why two iPads can share it.
+- `src/society.ts` the market, post office, bank, town hall and park
+- `src/walk.ts` walking, meeting people and the map; `src/fun.ts` the playground, farm and beach; `src/water.ts` boats and fishing; `src/lands.ts` weather, night, bus, plane, crowds, winter land and city
+- `src/careers.ts` school, sports, film, music, police and the years going by; rules in `src/world/career.ts` and `src/world/choices.ts`
+- `src/grown.ts` the grown-up page: report, reminder, backup and reset. `src/world/report.ts` holds its rules
+- `src/trade.ts` shops, college, job centre and workplaces; `src/bag.ts` what you own and ride; `src/guard.ts` thieves and helpers; `src/sights.ts` wheel, ramp, sledge hill and more. Rules in `goods.ts`, `study.ts`, `safe.ts`
+- `src/villa.ts` Sunset Hills: villa, pool, kitchen, party, security; `src/games.ts` marathon, hide and seek, hoop, treasure. Rules in `src/world/rich.ts`
+- `src/desk.ts` the computer at home: strengths, what to learn next, who am I, my story. Rules in `src/world/self.ts`
+- `src/phone.ts` the phone: calls with real decisions, results that come days later, falling and climbing back up, town talk, radio, errands. Rules in `src/world/fate.ts` and `src/world/errands.ts`
+- `src/fame.ts` being known: posters and banners, fans, people who are no fans, parties, autographs, helping in town. Rules in `src/world/fans.ts`
+- `src/world/style.ts` how a child looks (build, face, hair, clothes) and how the house is painted (wallpaper, floors, whole themes)
+- `src/three` every 3D model, person and the camera, made in code (three.js, MIT licence, free)
+- `src/play.ts` one child's town: fingers, stories, the job. `src/main.ts` who is playing, and offline use.
+- `src/sound` sounds and music made in code, silent until switched on
+- `src/save` everything is kept on the iPad only
+- `src/visit.ts` visits between two iPads: the picture code, the knock, the friend in the streets; rules in `src/world/visit.ts`
+- `server/room.ts` the little room on Cloudflare (free plan) that passes messages between two iPads and stores no names, looks or towns
+- `tests` rule tests, and a robot player that plays by touch
+
+`npm install`, then `npm run dev` to play.
+To check: `npm test`, then `npm run build` and `node tests/browser.mjs` (add `job`, `big`, `till`, `post`, `bank`, `hall`, `house`, `room`, `people`, `mash`, `mash2`, `grown`, `files`, `walk`, `meet`, `fun`, `career`, `school`, `law`, `fly`, `choice`, `water`, `keep`, `shops`, `study`, `fight`, `rob`, `hero`, `wide`, `desk`, `rich`, `villa`, `run`, `play`, `fate`, `fine`, `drive` or `taxi`, `makeover`, `fans`, `known`, `doubt` for one part).
+To try visits on one computer: `npm run build`, `npm run room`, then open http://localhost:8787 in two different browsers and switch visits on in the grown-up area of both. `node tests/visit.mjs` plays two iPads (parts `door`, `walk`, `home`, `drop`).
+Visits need the room, so the site must be put online with `wrangler.jsonc` (a Worker with a Durable Object, both FREE on the free plan). The `dist` folder alone still works, but without visits.
+The finished site is the `dist` folder. It holds no names, no keys and no trackers.

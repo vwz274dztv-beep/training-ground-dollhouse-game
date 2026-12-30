@@ -1,0 +1,332 @@
+// Out in the streets: running about, meeting neighbours, football, and small stories. Play lends the world and the fingers.
+import { Games } from './games.ts';
+import { Villa } from './villa.ts';
+import { Group, Plane, Vector3 } from 'three';
+import { Fun } from './fun.ts';
+import { Lands } from './lands.ts';
+import { Bag } from './bag.ts';
+import { Guard } from './guard.ts';
+import { Phone } from './phone.ts';
+import { Fame } from './fame.ts';
+import { Sights } from './sights.ts';
+import { Puppet, type Place, type Play } from './play.ts';
+import { sfx } from './sound/sound.ts';
+import { SWAPPERS } from './society.ts';
+import { item, sign } from './three/models.ts';
+import { duck, green, purse } from './three/places.ts';
+import { Person, type Dress } from './three/person.ts';
+import { el, fly, ICON, button, wide } from './ui.ts';
+import { bringCat, FOLK_IDS, givePurse, hiding, meet, NEIGHBOURS, pick, PURSE, purseLies, seek, strangerComes, takePurse, tell, wish, type FolkId } from './world/neighbours.ts';
+import { tall } from './world/career.ts';
+import type { Ride } from './world/visit.ts';
+import { DOORS, FAR_TRIPS, float, near, open, PITCH, POND, roomAt, landAt, route, step, TRIPS, type Door, type Spot2 } from './world/streets.ts';
+
+const DRESS: Record<FolkId, Dress> = {
+  kit: SWAPPERS[0], lou: SWAPPERS[1], sami: SWAPPERS[2], rosa: SWAPPERS[3],
+  omar: { skin: '#8a5636', hair: '#2d1b3d', style: 'short', top: '#3a55b8', legs: '#2d2350' }, mina: { skin: '#f0c39a', hair: '#f0b429', style: 'long', top: '#b79bff', legs: '#ff7da0' },
+  theo: { skin: '#e0a272', hair: '#4a2c1d', style: 'curly', top: '#8ccf58', legs: '#2d2350' }, joy: { skin: '#c98a5b', hair: '#e8e4ee', style: 'bun', top: '#ff9d4d', legs: '#8a5636' },
+};
+// The stranger looks like anybody else. It is what somebody asks that counts, not how they look.
+const STRANGER: Dress = { skin: '#f0c39a', hair: '#7b4a2a', style: 'short', top: '#4fb0f0', legs: '#4b3a86' };
+export const NAMES: Record<Door, string> = { home: 'My house', bakery: 'Bakery', market: 'Market', post: 'Post office', bank: 'Bank', hall: 'Town hall', park: 'Help in the park', school: 'School', film: 'Film studio', law: 'Police station', music: 'Music hall', sport: 'Sports club', arena: 'Arena', fight: 'Fight school', ski: 'Snow shop', books: 'Book shop', college: 'College', jobs: 'Job centre', clothes: 'Clothes shop', food: 'Supermarket', gadgets: 'Gadget shop', hospital: 'Hospital', tower: 'Airport tower', toys: 'Toy shop', office: 'Design office', eat: 'Restaurant', fire: 'Fire station', bikes: 'Bike shop', pets: 'Pets and vet', news: 'Town paper', lux: 'Maison Lumi', jewel: 'Golden Hour', cars: 'Velvet Motors' };
+const GROUND = new Plane(new Vector3(0, 1, 0), 0), RUN = 5.2, STROLL = 1.5;
+interface Walker { id: FolkId; a: Person; p: Puppet; x: number; z: number; path: Spot2[]; wait: number; said: number; mark: Group }
+
+export class Walk {
+  x: number; z: number; ry = 0.3;
+  private fun: Fun; lands: Lands; sights: Sights; villa: Villa; games: Games; bag: Bag; guard: Guard; phone: Phone; fame: Fame; private map_ = { x: 17, z: 9.4 };
+  private group = new Group();
+  private folk: Walker[] = [];
+  private cat = new Puppet(item('cat', '#ff9d4d')); private purse = new Puppet(purse());
+  private stranger = { a: new Person(STRANGER), p: null as unknown as Puppet, on: false };
+  private ball = { p: new Puppet(item('ball')), x: PITCH.x, z: PITCH.z, vx: 0, vz: 0, rest: 0 };
+  private ducks = [0, 2.4, 4.2].map((a) => ({ p: new Puppet(duck()), a }));
+  private path: Spot2[] = []; private goal: (() => void) | null = null;
+  private stick: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
+  private pad = el('pad'); private knob = el('knob'); private act = el('act'); private doing = '';
+  private keys = new Set<string>(); private talking: { x: number; z: number; w: Walker | null; soft?: boolean } | null = null; private hint = true;
+
+  constructor(private g: Play) {
+    [this.x, this.z] = open(g.t, ...g.t.walk) ? g.t.walk : near(g.t, ...g.t.walk);
+    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.group.add(this.phone.group, this.fame.group, green(), this.fun.group, this.lands.group, this.sights.group, this.villa.group, this.games.group, this.bag.group, this.guard.group);
+    for (const a of [-1, 1]) { const m = item('goal'); m.scale.setScalar(1.7); m.position.set(PITCH.x + a * PITCH.w, -0.12, PITCH.z); m.rotation.y = -a * Math.PI / 2; this.group.add(m); }
+    for (const id of FOLK_IDS) {
+      const a = new Person(DRESS[id]), [x, z] = NEIGHBOURS[id].haunts[0], mark = new Group(), s = sign('!', 0.42, 0.5, '#ffc83d', '#3b2a4a'); mark.add(s); mark.position.y = 2.25; mark.visible = false; a.add(mark);
+      this.folk.push({ id, a, p: new Puppet(a).to(x, -0.1, z, 0, true), x, z, path: [], wait: 1 + Math.random() * 4, said: 0, mark }); this.group.add(a);
+    }
+    this.stranger.p = new Puppet(this.stranger.a); this.stranger.a.visible = false;
+    this.ball.p.g.scale.setScalar(1.3); this.ball.p.size = this.ball.p.want = 1.3;
+    this.group.add(this.cat.g, this.purse.g, this.stranger.a, this.ball.p.g, ...this.ducks.map((d) => d.p.g));
+    this.purse.to(PURSE[0], -0.06, PURSE[1], 0.4, true);
+    this.pad.append(this.knob); this.pad.hidden = true; g.layer.append(this.pad, this.act);
+    g.world.add(this.group);
+    addEventListener('keydown', this.key); addEventListener('keyup', this.key);
+  }
+  dispose() { removeEventListener('keydown', this.key); removeEventListener('keyup', this.key); }
+  private get t() { return this.g.t; }
+  private get me() { return this.g.folk.me; }
+  private get here() { return this.g.place === 'walk'; }
+  private key = (e: KeyboardEvent) => {
+    if (!this.here || document.querySelector('.page') || e.metaKey || e.ctrlKey) return;
+    const k = { ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r' }[e.key];
+    if (k) { e.preventDefault(); if (e.type === 'keydown') this.keys.add(k); else this.keys.delete(k); }
+    else if (e.type === 'keydown' && !e.repeat && (e.key === ' ' || e.key === 'Enter') && !(document.activeElement instanceof HTMLButtonElement)) (this.act.firstChild as HTMLElement | null)?.click();
+  };
+
+  // ---- coming and going
+  view() { if (landAt(this.x, this.z) === 'hills' && this.villa.gaze > 0) return { x: this.x, y: 5.5, z: this.z, w: 24, h: 15, pitch: 0.02 }; if (landAt(this.x, this.z) === 'hills') return { x: this.x, y: this.villa.on?.kind === 'slide' ? 1.6 : 1.4, z: this.z, w: 16, h: 9.6, pitch: this.z > 411 && this.z < 426 ? 0.42 : 0.34 }; if (this.away) { const back = this.z > 422.5 && this.z < 430.6 && !!roomAt(this.t, this.x, 434); return { x: this.x, y: this.sights.y, z: this.z, w: this.sights.on?.kind === 'wheel' ? 21 : 17, h: this.sights.on?.kind === 'wheel' ? 13 : 10.5, pitch: back ? 1.02 : 0.3 }; } const back = this.z < 12.2 && this.z > 7.6 && !!roomAt(this.t, this.x, 15); return { x: this.x, y: 0.7, z: this.z, w: 15, h: 10, pitch: back ? 1.02 : 0.62 }; }
+  leave(to: Place) {
+    this.fun.leave(); this.lands.leave(); this.sights.leave(); this.villa.leave(); this.games.leave(); this.bag.leave(); this.guard.leave(); this.phone.leave(); for (const e of this.arrows) e.remove(); this.arrows = [];
+    this.stick = null; this.keys.clear(); this.path = []; this.goal = null; this.talking = null; this.pad.hidden = true; this.act.replaceChildren(); this.doing = '';
+    const from = this.g.place;
+    if (to === 'walk' && from !== 'walk' && from !== 'town') [this.x, this.z] = DOORS[from];
+    else if (this.here) this.save();
+    this.me.a.walking = false; if (to === 'walk') this.ry = 0.3;
+  }
+  private mark() { this.t.walk = [Math.round(this.x * 100) / 100, Math.round(this.z * 100) / 100]; }
+  /** In another land. */
+  get away() { return landAt(this.x, this.z) !== 'town'; }
+  arrive() { this.path = []; this.goal = null; this.talking = null; this.save(); (this.g.bar.children[1] as HTMLElement).hidden = (this.g.bar.children[3] as HTMLElement).hidden = (this.g.bar.children[4] as HTMLElement).hidden = this.away || !!this.g.visiting; }
+  busyWith(a: Person) { return !this.g.bubble.e.hidden && this.speaker === a; }
+  private speaker: Person | null = null;
+  /** Anybody can say something here, with answers. */
+  talk2(a: Person, words: string, r: [string, () => void][], name: string, small = '') { this.say(a, words, r, name, small); this.speaker = a; const { x, z } = a.position; if (a !== this.me.a) this.ry = Math.atan2(x - this.x, z - this.z); }
+  /** The child says something to themself. The big button stays. */
+  think(words: string) { this.say(this.me.a, words, [], '').soft = true; }
+  private save() { this.mark(); this.g.keep(); }
+  /** Gets off whatever carries the child, before something new. */
+  free() { this.fun.leave(); this.sights.leave(); this.villa.leave(); this.path = []; }
+  /** Somebody close, to share with. */
+  friend(): { name: string; a: Person } | null { const f = this.folk.find((q) => Math.hypot(q.x - this.x, q.z - this.z) < 3); return f ? { name: NEIGHBOURS[f.id].name, a: f.a } : this.lands.friend(); }
+  /** What the map shows at once, and how far it goes. */
+  private get edge() { const l = landAt(this.x, this.z); return l === 'north' ? { x: [-37, 23], z: [413, 432], s: 34 } : l === 'city' ? { x: [107, 197], z: [413, 434], s: 34 } : l === 'hills' ? { x: [327, 420], z: [413, 432], s: 34 } : { x: [17, 114], z: [9.4, 33], s: 34 }; }
+  /** On the map you see yourself, a little bigger. */
+  map() {
+    const land = landAt(this.x, this.z), e = this.edge, low = (e.z[0] + e.z[1]) / 2;
+    if (land !== 'town') for (const d of Object.keys(DOORS) as Door[]) if (landAt(...DOORS[d]) === land) { const p = wide(NAMES[d], () => this.g.enter(d), 'place'); this.g.layer.append(p); this.g.pins.push({ e: p, at: new Vector3(DOORS[d][0], 3.9, DOORS[d][1] - 4.4) }); }
+    for (const [name, at] of Object.entries(land === 'town' ? TRIPS : FAR_TRIPS[land])) { const e = wide(name, () => { [this.x, this.z] = at; this.g.go('walk'); this.g.frameView(true); }, 'place'); this.g.layer.append(e); this.g.pins.push({ e, at: new Vector3(at[0], 1.6, at[1]) }); }
+    for (const [name, way, side] of [['Look left', -1, 'west'], ['Look right', 1, 'east'], [land === 'town' ? 'Look at the sea' : 'Look down', 0, 'south']] as const) { const b = button(ICON.next, name, () => { if (way) this.map_.x += way * e.s; else this.map_.z = this.map_.z > low ? e.z[0] + (land === 'town' ? 4.6 : 0) : e.z[1]; this.pan(0, 0); this.g.stage.follow(this.map_.x, this.map_.z, 0.8); this.turns(); sfx.lift(); }, `arrow sun ${side}`); this.act.parentElement!.append(b); this.arrows.push(b); } this.turns();
+    const b = wide('Walk around', () => this.g.go('walk'), 'sun'); this.act.replaceChildren(b); this.g.pins.push({ e: this.tag(), at: this.me.p.g.position });
+  }
+  private arrows: HTMLElement[] = [];
+  private turns() { const q = this.edge; this.arrows.forEach((e, i) => { if (i < 2) e.hidden = i ? this.map_.x > q.x[1] - 1 : this.map_.x < q.x[0] + 1; else e.classList.toggle('up', this.map_.z > (q.z[0] + q.z[1]) / 2); }); }
+  /** The map starts where you are, and a finger moves it. */
+  mapView(fresh: boolean) { if (fresh) this.map_ = { x: this.x, z: this.away ? (this.z > 429 ? 432 : 415) : this.z > 36 ? 33 : 14 }; this.pan(0, 0); return { ...this.map_, y: 0, w: 54, h: 35, pitch: 0.8 }; }
+  pan(dx: number, dy: number) {
+    const q = this.edge, k = 54 / Math.max(300, this.g.stage.w), m = this.map_; m.x = Math.max(q.x[0], Math.min(q.x[1], m.x - dx * k)); m.z = Math.max(q.z[0], Math.min(q.z[1], m.z - dy * k * 1.4)); if (dx || dy) { this.turns(); this.g.stage.follow(m.x, m.z, 0.8); } }
+  private tag() { const e = el('you', 'You'); this.g.layer.append(e); return e; }
+  /** Puts the child down somewhere in the streets, for example next to a friend. */
+  stand(x: number, z: number) { if (this.here) this.leave('walk'); [this.x, this.z] = near(this.t, x + 1.1, z > 42 && z < 200 ? 42 : z + 0.4); this.g.go('walk'); this.g.frameView(true); this.arrive(); }
+  get ride(): Ride { return this.lands.water.boat ?? (this.lands.riding ? 'deer' : this.fun.riding ? 'scooter' : this.bag.ride); }
+  enter() {
+    if (!this.lands.water.boat && !open(this.t, this.x, this.z)) [this.x, this.z] = near(this.t, this.x, this.z);
+    this.pad.hidden = false; this.rest();
+    if (this.g.visiting) this.hint = false;
+    if (this.hint && !this.t.met.length) this.g.later(0.8, () => { if (this.here && !this.t.met.length && this.g.bubble.e.hidden) this.say(this.me.a, 'Drag to run. Tap to walk there. Go and say hi to somebody!', [], '').soft = true; });
+    else if (this.hint && !this.t.dream) this.g.later(1, () => { if (this.here && !document.querySelector('.page')) this.g.careers.dreams(); });
+    this.hint = false;
+  }
+  /** How high the feet are: on grass, in the pool, or in the sea. */
+  private get level() { return landAt(this.x, this.z) === 'hills' ? this.villa.y : this.fun.y; }
+  get sits() { return this.lands.sits || this.lands.busy || !!this.villa.on || !!this.sights.on || !!this.fun.on; }
+  /** True when the streets decide where the child stands. */
+  sync(now: boolean) {
+    if (!this.here && this.g.place !== 'town') return false;
+    if (this.fun.on || (this.here && (this.sights.on || this.villa.on))) return true;
+    const { p, a } = this.me; a.visible = true; p.rx = 0; p.want = tall(this.t.age) * (this.here ? 1 : 1.9); if (a.pose === 'sit' || a.pose === 'lie') a.pose = 'stand';
+    p.to(this.x, this.lands.sits ? this.lands.y : this.bag.riding ? this.bag.y : this.level, this.z, this.ry, now || Math.hypot(p.g.position.x - this.x, p.g.position.z - this.z) > 3);
+    return true;
+  }
+
+  // ---- fingers
+  down(id: number, x: number, y: number) { if (!this.stick) this.stick = { id, x, y, dx: 0, dy: 0 }; }
+  move(id: number, x: number, y: number) {
+    const s = this.stick;
+    if (!s || s.id !== id) return false;
+    const dx = x - s.x, dy = y - s.y, l = Math.hypot(dx, dy);
+    if (l < 12 && !s.dx && !s.dy) return true;
+    this.path = []; this.goal = null;
+    const k = Math.min(1, l / 58) / Math.max(1, l); s.dx = dx * k; s.dy = dy * k;
+    if (l > 90) { s.x = x - (dx / l) * 90; s.y = y - (dy / l) * 90; } // the ring comes along
+    return true;
+  }
+  up(id: number) { if (this.stick?.id === id) { this.stick = null; this.rest(); this.save(); } }
+  private rest() { this.pad.style.transform = ''; this.pad.classList.remove('on'); this.knob.style.transform = ''; }
+  tap(x: number, y: number) {
+    const who = this.folk.find((f) => f.a === this.g.stage.pick(this.folk.map((q) => q.a), x, y, 30));
+    if (who) { this.go2([who.x, who.z], () => this.talk(who)); return; }
+    if (this.g.stage.pick([this.me.a], x, y, 0)) { this.me.p.jump(4); this.me.a.pose = 'wave'; sfx.giggle(); this.g.later(1.4, () => { this.me.a.pose = 'stand'; }); return; }
+    const at = this.g.stage.on(GROUND, x, y);
+    if (!at) return;
+    // A wall or a roof was tapped: walk to that door.
+    const up = [0, 1, 2, 3].map((h) => this.g.stage.on(new Plane(new Vector3(0, 1, 0), -h), x, y)).find((q) => q && roomAt(this.t, q.x, q.z)), door = up && roomAt(this.t, up.x, up.z);
+    this.go2(door ? DOORS[door] : [at.x, at.z], null);
+  }
+  private go2(to: Spot2, then: (() => void) | null) { this.path = this.lands.water.boat ? [float(to[0], to[1], 0, 0)] : route(this.t, [this.x, this.z], to); this.goal = then; if (!this.path.length && then) then(); }
+
+  // ---- every frame
+  tick(dt: number) {
+    const out = this.here || this.g.place === 'town';
+    this.group.visible = out;
+    if (!out) return;
+    const t = this.t, still = !this.g.bubble.e.hidden && !!this.talking;
+    if (this.here) this.stroll(dt);
+    for (const f of this.folk) {
+      const d = Math.hypot(this.x - f.x, this.z - f.z), mine = this.talking?.w === f && still;
+      f.mark.visible = wish(t, f.id) && !mine; f.mark.rotation.y = -f.a.rotation.y;
+      if (f.id === 'theo' && !mine) this.keeper(f, dt);
+      else if (mine || (this.here && d < 2.4)) { f.a.walking = false; f.p.ry = Math.atan2(this.x - f.x, this.z - f.z); }
+      else this.wander(f, dt);
+      f.p.to(f.x, -0.1, f.z, f.p.ry); f.p.tick(dt); f.a.tick(dt);
+    }
+    if (this.here) this.kick(dt);
+    if (!this.away) this.fun.tick(dt, this.here); this.lands.tick(dt, this.here);
+    if (this.bag.riding && (this.lands.sits || this.fun.riding || this.fun.on || this.sights.on)) this.bag.stop();
+    const land = landAt(this.x, this.z); if (land === 'north' || land === 'city') this.sights.tick(dt, land); this.villa.tick(dt, this.here); this.games.tick(dt, this.here); this.bag.tick(dt, this.here); this.guard.tick(dt, this.here, !this.g.visiting && this.g.hooks.thieves() && !this.lands.sits && !this.lands.busy && !this.lands.chasing && !this.fun.on && !this.sights.on && !this.villa.on && land !== 'hills' && !this.games.busy && !this.phone.busy && !this.stranger.on); this.phone.tick(dt, this.here); this.fame.tick(dt, this.here);
+    for (const d of this.ducks) { d.a += dt * 0.22; d.p.to(POND.x + Math.sin(d.a) * 1.9, -0.08, POND.z + Math.cos(d.a) * 1.7, d.a + Math.PI / 2); d.p.tick(dt); }
+    // Pip hides, or comes along behind you.
+    const h = hiding(t), along = t.told.includes('cat+'), mina = this.folk.find((f) => f.id === 'mina')!;
+    this.cat.g.visible = !!h || along || t.told.includes('cat');
+    if (h) this.cat.to(h[0], -0.1, h[1], 0.4, Math.hypot(this.cat.x - h[0], this.cat.z - h[1]) > 1);
+    else { const [x, z, r] = along ? [this.x, this.z, this.ry] : [mina.x, mina.z, mina.p.ry], tx = x - Math.sin(r) * 0.95 + Math.cos(r) * 0.3, tz = z - Math.cos(r) * 0.95 - Math.sin(r) * 0.3; this.cat.to(tx, -0.1, tz, r); if (along && this.me.a.walking && this.cat.hop < 0.01) this.cat.jump(1.8); }
+    this.cat.tick(dt); this.purse.g.visible = purseLies(t); this.purse.tick(dt);
+    const s = this.stranger; s.a.visible = s.on; if (s.on) { s.p.tick(dt); s.a.tick(dt); }
+    if (this.here) { this.look(); const v = this.view(); this.g.stage.follow(this.x, this.z - (still ? 2.3 : 0), v.pitch, v); } // while talking, the bubble needs room above
+  }
+  private stroll(dt: number) {
+    if (this.villa.swims && this.bag.riding) this.bag.stop(); const pull = this.keys.size || (this.stick && Math.hypot(this.stick.dx, this.stick.dy) > 0.5) || this.path.length;
+    if (this.fun.on && pull && this.fun.on.kind !== 'slide') this.fun.off(); if (this.sights.on && pull && this.sights.on.kind === 'spring') this.sights.off(); if (this.villa.on && pull && this.villa.on.kind !== 'slide') this.villa.off();
+    if (this.fun.carry(dt) || this.sights.carry(dt) || this.villa.carry(dt)) { this.path = []; this.mark(); return; }
+    const s = this.stick, { a, p } = this.me; let dx = s?.dx ?? 0, dz = s?.dy ?? 0;
+    if (s && (dx || dz)) { const r = this.pad.offsetWidth / 2; this.pad.classList.add('on'); this.pad.style.transform = `translate(${s.x - r - this.pad.offsetLeft}px,${s.y - r - this.pad.offsetTop}px)`; this.knob.style.transform = `translate(${dx * 42}px,${dz * 42}px)`; }
+    if (this.keys.size) { const k = (n: string) => Number(this.keys.has(n)); dx = k('r') - k('l'); dz = k('d') - k('u'); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; this.path = []; this.goal = null; }
+    let speed = RUN * this.fun.speed * this.lands.speed * this.bag.speed * this.villa.speed * this.games.speed;
+    if (!dx && !dz && this.path.length) {
+      const [tx, tz] = this.path[0], d = Math.hypot(tx - this.x, tz - this.z);
+      if (d < 0.14 || (this.goal && this.path.length === 1 && d < 1.3)) { this.path.shift(); if (!this.path.length) { const f = this.goal; this.goal = null; this.save(); f?.(); } }
+      else { dx = (tx - this.x) / d; dz = (tz - this.z) / d; speed = Math.min(speed, d / Math.max(dt, 0.01)); }
+    }
+    const go = Math.hypot(dx, dz); let moved = 0;
+    if (go > 0.08) {
+      // Small steps, so that a slow moment never jumps through a wall.
+      const n = Math.ceil((go * speed * dt) / 0.12); for (let i = 0; i < n; i++) { const [x, z] = this.lands.water.boat ? float(this.x, this.z, (dx * speed * dt) / n, (dz * speed * dt) / n) : step(this.t, this.x, this.z, (dx * speed * dt) / n, (dz * speed * dt) / n); moved += Math.hypot(x - this.x, z - this.z); this.x = x; this.z = z; }
+      // Neighbours step aside.
+      for (const f of this.folk) { const ax = f.x - this.x, az = f.z - this.z, d = Math.hypot(ax, az); if (d < 0.75 && d > 0.01) [f.x, f.z] = step(this.t, f.x, f.z, (ax / d) * (0.75 - d), (az / d) * (0.75 - d)); }
+      this.ry = Math.atan2(dx, dz); if (!moved && this.path.length) this.path = [];
+    }
+    if (moved) this.mark();
+    a.walking = moved > 0 && !this.fun.riding && !this.bag.riding && !this.lands.water.boat; if (a.walking && a.pose !== 'stand' && p.hop < 0.05) a.pose = 'stand';
+    p.to(this.x, this.lands.sits ? this.lands.y : this.bag.riding ? this.bag.y : this.level, this.z, this.ry); if (this.lands.sits) a.pose = this.lands.water.boat === 'board' ? 'stand' : 'sit'; else if (this.bag.riding === 'bike') a.pose = 'sit';
+    if (this.talking && Math.hypot(this.talking.x - this.x, this.talking.z - this.z) > 3.2) { this.g.bubble.hide(); this.talking = null; }
+    if (strangerComes(this.t) && this.g.bubble.e.hidden && !this.stranger.on && !this.guard.busy && !this.games.busy && a.walking && this.z > 4.5 && this.z < 12 && Math.random() < dt / 5) this.strange();
+  }
+  private wander(f: Walker, dt: number) {
+    if (!f.path.length) { f.a.walking = false; if ((f.wait -= dt) < 0) { const h = NEIGHBOURS[f.id].haunts, q = h[Math.floor(Math.random() * h.length)]; f.path = route(this.t, [f.x, f.z], [q[0] + Math.random() - 0.5, q[1] + Math.random() - 0.5]); f.wait = 3 + Math.random() * 6; } return; }
+    const [x, z] = f.path[0], d = Math.hypot(x - f.x, z - f.z), s = Math.min(d, STROLL * dt);
+    if (d < 0.1) { f.path.shift(); return; }
+    const [a, b] = step(this.t, f.x, f.z, ((x - f.x) / d) * s, ((z - f.z) / d) * s); if (a === f.x && b === f.z) f.path = [];
+    f.a.walking = true; f.p.ry = Math.atan2(x - f.x, z - f.z); f.x = a; f.z = b;
+  }
+  /** Theo stays in the goal and follows the ball, not too fast. */
+  private keeper(f: Walker, dt: number) {
+    const x = PITCH.x + PITCH.w - 0.6, z = Math.max(PITCH.z - 1.2, Math.min(PITCH.z + 1.2, this.ball.z)), d = z - f.z;
+    f.x += (x - f.x) * Math.min(1, dt * 3); f.a.walking = Math.abs(d) > 0.08; if (f.a.walking) f.z += Math.sign(d) * Math.min(Math.abs(d), 1.5 * dt); f.p.ry = -Math.PI / 2;
+  }
+  private kick(dt: number) {
+    const b = this.ball, { x, z, w, d } = PITCH;
+    if (b.rest > 0) { if ((b.rest -= dt) <= 0) { b.x = x; b.z = z; b.vx = b.vz = 0; b.p.hop = 1.6; b.p.to(x, -0.1, z, 0, true); } b.p.tick(dt); return; }
+    const hit = (px: number, pz: number, near_: number, power: number) => { const dx = b.x - px, dz = b.z - pz, l = Math.hypot(dx, dz); if (l > near_ || l < 0.001) return false; b.vx = (dx / l) * power; b.vz = (dz / l) * power; b.x = px + (dx / l) * near_; b.z = pz + (dz / l) * near_; b.p.jump(2.4); sfx.bounce(); return true; };
+    hit(this.x, this.z, 0.62, this.me.a.walking ? 8.5 : 2.5);
+    const theo = this.folk.find((f) => f.id === 'theo')!; if (b.vx > 0 && hit(theo.x, theo.z, 0.55, 5)) { theo.a.pose = 'up'; this.g.later(0.8, () => { theo.a.pose = 'stand'; }); }
+    const f = Math.exp(-1.1 * dt); b.x += b.vx * dt; b.z += b.vz * dt; b.vx *= f; b.vz *= f;
+    if (Math.abs(b.x - x) > w && Math.abs(b.z - z) < 1.6) { b.rest = 1.6; sfx.whistle(); sfx.cheer(); this.me.p.jump(5); const p = el('shout', 'Goal!'); this.g.layer.append(p); setTimeout(() => p.remove(), 1500); return; }
+    if (Math.abs(b.x - x) > w) { b.x = x + Math.sign(b.x - x) * w; b.vx *= -0.6; }
+    if (Math.abs(b.z - z) > d) { b.z = z + Math.sign(b.z - z) * d; b.vz *= -0.6; }
+    b.p.to(b.x, -0.1, b.z, 0); b.p.g.rotation.z -= b.vx * dt * 3; b.p.tick(dt);
+  }
+
+  // ---- one big button for what is close
+  private look() {
+    let name = '', f = () => {}; const at = (p: Spot2, r: number) => Math.hypot(p[0] - this.x, p[1] - this.z) < r, t = this.t;
+    if (this.g.bubble.e.hidden || !this.talking || this.talking.soft) {
+      const h = hiding(t), who = this.folk.map((w) => ({ w, d: Math.hypot(w.x - this.x, w.z - this.z) })).sort((a, b) => a.d - b.d)[0];
+      const door = (Object.keys(DOORS) as Door[]).find((d) => (!this.g.visiting || d === 'home') && at(DOORS[d], d === 'park' ? 2 : 1.7));
+      const drop = this.phone.action(), help = this.guard.action(), hill = landAt(this.x, this.z) === 'hills', play = this.games.action() ?? (hill ? this.villa.action() : this.away ? this.sights.action() : this.lands.water.boat ? null : this.fun.action()), life = this.lands.action(), pond = Math.hypot(this.x - POND.x, this.z - POND.z) < POND.r + 1.3;
+      const hearts = this.g.visiting ? null : this.fame.action(), game = this.games.busy ? this.games.action() : null;
+      if (help) { name = help.name; f = help.f; }
+      else if (drop) { name = drop.name; f = drop.f; }
+      else if (game) { name = game.name; f = game.f; }
+      else if (this.fun.on || this.sights.on || this.villa.on) { name = play?.name ?? ''; f = play?.f ?? f; }
+      else if (life && (this.lands.sits || life.name.startsWith('Stop'))) { name = life.name; f = life.f; }
+      else if (hearts) { name = hearts.name; f = hearts.f; }
+      else if (h && at(h, 2.4)) { name = 'Pick up Pip'; f = () => { pick(t); sfx.cheer(); this.g.keep(true); this.say(this.me.a, 'Meow! Pip comes with you. Mina will be so happy.', [], ''); }; }
+      else if (purseLies(t) && at(PURSE, 1.9)) { name = 'Look at the purse'; f = () => this.found(); }
+      else if (who.d < (life && !life.name.startsWith('Meet the fans') ? 0.9 : play || pond ? 1.3 : 2.2)) { name = t.met.includes(who.w.id) ? `Talk to ${NEIGHBOURS[who.w.id].name}` : 'Say hi'; f = () => this.talk(who.w); }
+      else if (life && !life.name.startsWith('Meet the fans') && !(door && !life.name.startsWith('Take'))) { name = life.name; f = life.f; }
+      else if (play && !(door && this.fun.riding)) { name = play.name; f = play.f; }
+      else if (door) { name = door === 'park' ? NAMES.park : `Go in: ${this.g.visiting ? `${this.g.visiting}'s house` : door === 'home' && !t.jobs ? 'My land' : NAMES[door]}`; f = () => this.g.go(door); }
+      else if (life) { name = life.name; f = life.f; }
+      else if (pond) { name = 'Feed the ducks'; f = () => { sfx.quack(); for (const d of this.ducks) { d.p.jump(3 + Math.random()); d.p.boing(4); } }; }
+    }
+    if (name === this.doing) return;
+    this.doing = name; this.act.replaceChildren(...(name ? [wide(name, () => { this.path = []; f(); }, 'sun')] : []));
+  }
+
+  // ---- talking
+  private say(who: Person, words: string, replies: [string, () => void][], name: string, small = '') {
+    const now: NonNullable<Walk['talking']> = this.talking = { x: this.x, z: this.z, w: this.folk.find((f) => f.a === who) ?? null }; this.path = []; this.goal = null;
+    this.g.bubble.show(this.g.head(who), words, { who: name, small, tools: replies.length ? [] : [button(ICON.close, 'Okay', () => this.end(), 'plain')], choices: replies.length ? replies.map(([a, f]) => wide(a, f)) : undefined });
+    return now;
+  }
+  private end() { this.g.bubble.hide(); this.talking = null; }
+  private star() { sfx.cheer(); this.g.money(true); this.g.keep(true); }
+  private talk(w: Walker) {
+    const t = this.t, n = NEIGHBOURS[w.id], first = meet(t, w.id), say = (words: string, r: [string, () => void][] = [], small = '') => this.say(w.a, words, r, n.name, small);
+    w.path = []; w.a.pose = 'wave'; this.g.later(1.3, () => { w.a.pose = 'stand'; }); sfx.giggle();
+    this.ry = Math.atan2(w.x - this.x, w.z - this.z);
+    const next = () => this.tale(w, say);
+    if (first) { this.g.keep(true); say(n.hello, [['Nice to meet you!', next]], `You know ${t.met.length} of ${FOLK_IDS.length} neighbours now.`); } else next();
+  }
+  private tale(w: Walker, say: (words: string, r?: [string, () => void][], small?: string) => void) {
+    const t = this.t, has = (s: string) => t.told.includes(s), n = NEIGHBOURS[w.id];
+    if (w.id === 'mina' && has('cat+')) { bringCat(t); this.star(); say('Pip! There you are! You looked everywhere for us. Thank you, my friend.'); return; }
+    if (w.id === 'mina' && has('cat?')) { say('Did you see Pip? An orange cat. Pip likes quiet corners at the edge of the town.'); return; }
+    if (w.id === 'mina' && !has('cat')) { say('My cat Pip ran away, and I looked all morning. Can you help me?', [['Yes, I will look', () => { seek(t); this.g.keep(true); say('Thank you! Pip is orange, and likes quiet corners at the edge of the town.'); }], ['Not now', () => say('That is okay. Come back if you have time.')]]); return; }
+    if (w.id === 'omar' && has('purse?')) { say('I lost my purse! It is red. The money is for food for my family.', [['Here it is!', () => { givePurse(t); this.star(); fly(this.g.layer, this.g.stage.point(w.a.position.clone().add(new Vector3(0, 1, 0))), this.g.purse, 2); say('You kept it safe for me! Not everybody does that. Please take 2 coins as a thank you.'); }]]); return; }
+    if (w.id === 'omar' && has('purse-')) { say('I lost my purse. It is red. Now I cannot buy food for my family today.', [['I found it. I am sorry', () => { const { back } = givePurse(t); this.star(); say(back < 5 ? `You give me ${back} back, and you tell the truth. That was hard, and I am proud of you.` : 'You tell the truth, and that is hard. Thank you! Everybody can put a mistake right.'); }], ['Say nothing', () => say('Well, I will keep looking. Tell me if you hear something.')]]); return; }
+    if (w.id === 'sami' && !has('alone')) { say('Some children play football over there. They said I cannot play, because I am new.', [['Play with me!', () => { tell(t, 'alone', true); this.star(); this.ball.rest = 0.01; say('Really? Let us go! You are my first friend here.'); w.path = route(t, [w.x, w.z], [PITCH.x - 2, PITCH.z]); w.wait = 30; }], ['How do you feel?', () => say('Sad. And a bit angry. But it is better now, because you asked.', [['Come, play with me!', () => { tell(t, 'alone', true); this.star(); say('Thank you! You are my first friend here.'); w.path = route(t, [w.x, w.z], [PITCH.x - 2, PITCH.z]); w.wait = 30; }]])]]); return; }
+    const c = n.chats[w.said++ % n.chats.length];
+    say(c.line, c.replies.map(([a, b]) => [a, () => { sfx.lift(); say(b); }]));
+  }
+  private found() {
+    const t = this.t, after = (words: string) => { this.g.money(true); this.g.keep(true); this.say(this.me.a, words, [], ''); };
+    this.say(this.me.a, 'A red purse with 5 coins in it! Nobody is looking. What do you do?', [
+      ['Find the owner', () => { takePurse(t, false); sfx.lift(); after('Somebody misses it. Ask the neighbours. Look for the yellow sign!'); }],
+      ['Keep the coins', () => { takePurse(t, true); sfx.dress(); after('5 coins more. But somebody in this town has 5 coins less now.'); }],
+    ], '');
+  }
+  /** Nobody can be taken away in this game. Every answer ends safe, with a grown-up you know. */
+  private strange() {
+    const s = this.stranger, t = this.t, side = open(t, this.x + 1.5, this.z) ? 1.5 : -1.5; s.on = true; s.p.to(this.x + side * 2.6, -0.1, this.z, 0, true); s.p.to(this.x + side, -0.1, this.z, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+    const known = this.folk.find((f) => f.id !== 'theo' && t.met.includes(f.id) && f.id !== 'sami' && f.id !== 'mina') ?? this.folk.find((f) => f.id === 'omar')!, name = NEIGHBOURS[known.id].name;
+    const end = (words: string, star: boolean) => { tell(t, 'stranger', star); s.on = false; [known.x, known.z] = near(t, this.x + side, this.z); known.path = []; known.p.to(known.x, -0.1, known.z, 0, true); if (star) this.star(); else { sfx.land(); this.g.keep(true); } this.say(known.a, words, [], name); };
+    this.say(s.a, 'Hello! I have sweets in my car. Come with me, and tell nobody.', [
+      ['No! I stay here', () => end('I heard you say no. Very good! You can always say no, walk away and tell a grown-up you trust.', true)],
+      ['I ask a grown-up first', () => end('Asking first is very smart. Somebody who says "tell nobody" is not safe.', true)],
+      ['Go along', () => end('Stop! I am here, and you are safe. Never go with somebody you do not know. Always ask your grown-up first.', false)],
+    ], 'Somebody you do not know');
+  }
+  /** Only the tests use this. */
+  where(what: string) {
+    if (!what) return null; const [k, v] = what.split(':'), f = this.folk.find((q) => q.id === v);
+    if (k === 'folk') return { x: f!.x, z: f!.z };
+    if (v === 'thief') return this.lands.robber;
+    if (v === 'rob' || v === 'help') { this.guard.start(v === 'rob' ? 'me' : 'other'); return this.guard.where; }
+    if (v === 'guard') return { ...this.guard.where, busy: this.guard.busy };
+    if (v === 'gate' || v === 'dig' || v === 'seek') return this.games.where(v);
+    if (v === 'drop') return this.phone.goal(); if (this.fame.where(v)) return this.fame.where(v);
+    if (v === 'me') return { x: this.x, z: this.z };
+    if (v === 'ball') return { x: this.ball.x, z: this.ball.z };
+    const [x, z] = v.split(',').map(Number); if (this.here) { this.x = x; this.z = z; this.path = []; this.goal = null; this.lands.air(); } return { x, z };
+  }
+}

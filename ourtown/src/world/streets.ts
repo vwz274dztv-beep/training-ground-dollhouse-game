@@ -1,0 +1,141 @@
+// Where feet can go in the town. No drawing here.
+import type { ProjectId } from './deals.ts';
+import { LEFT, right, type Town } from './town.ts';
+
+export type Spot2 = [number, number];
+type Rect = [number, number, number, number];
+/** Houses that came with the bigger world: shops, the college, the job centre and places to work. Each is the middle of a room. */
+export const HOUSES = {
+  fight: [104, 31], ski: [25, 408],
+  books: [88, 408], college: [104, 408], jobs: [136, 408], clothes: [152, 408], food: [168, 408], gadgets: [184, 408], hospital: [200, 408], tower: [216, 408],
+  toys: [88, 434], office: [136, 434], eat: [152, 434], fire: [168, 434], bikes: [184, 434], pets: [200, 434], news: [216, 434],
+  lux: [400, 408], jewel: [416, 408], cars: [432, 408],
+} as const satisfies Record<string, Spot2>;
+export type House = keyof typeof HOUSES;
+export const HOUSE_IDS = Object.keys(HOUSES) as House[];
+export type Door = House | 'home' | 'bakery' | 'market' | 'post' | 'bank' | 'hall' | 'park' | 'school' | 'film' | 'law' | 'music' | 'sport' | 'arena';
+export const DOORS: Record<Door, Spot2> = { home: [0, 4.8], bakery: [17, 4.4], market: [34, 4.4], post: [0, 19.6], bank: [17, 19.6], hall: [34, 19.6], park: [8.5, 17.2], school: [88, 4.4], film: [104, 4.4], law: [88, 19.6], music: [104, 19.6], sport: [88, 35.1], arena: [120, 412.6], ...(Object.fromEntries(HOUSE_IDS.map((h) => [h, [HOUSES[h][0], HOUSES[h][1] + (h === 'fight' ? 4.1 : 4.4)]])) as Record<House, Spot2>) };
+export type Land = 'town' | 'north' | 'city' | 'hills';
+type Edge = { x0: number; x1: number; z0: number; z1: number };
+/** The home town, a winter land in the north and a big city. Each is an island for feet: you fly between them. */
+export const LANDS: Record<Land, Edge> = { town: { x0: -13.5, x1: 141, z0: -2.6, z1: 45.2 }, north: { x0: -64, x1: 48, z0: 401.5, z1: 446 }, city: { x0: 80, x1: 224, z0: 401.5, z1: 448 }, hills: { x0: 304, x1: 446, z0: 401.5, z1: 446 } };
+export const landAt = (x: number, z: number): Land => (z < 200 ? 'town' : x < 60 ? 'north' : x < 260 ? 'city' : 'hills');
+/** Where the plane puts you down. */
+export const GATES: Record<Land, Spot2> = { town: [126, 4.4], north: [0, 425], city: [120, 425], hills: [357, 431] };
+export const PLANE: Record<Land, Spot2> = { town: [127, 20], north: [-11, 425.6], city: [109, 425.6], hills: [366, 440] };
+/** The bus in the big city. */
+export const CITY_STOPS: Record<string, Spot2> = { 'Big square': [120, 420.2], 'Shop street': [160, 420.2], Hospital: [196, 420.2], 'Book corner': [92, 420.2], 'Wheel park': [118, 433.4] };
+export const STOPS: Record<string, Spot2> = { 'Home street': [7.6, 5.2], Playground: [57, 5.2], 'School street': [96, 5.2], Airport: [118, 5.2] };
+/** The winter land: the tree, the ice, the workshop, the snowman and the reindeer. */
+export const NORTH = { tree: [0, 412.5], ice: [-11.5, 414], shop: [11, 404.6], man: [6.4, 419.6], deer: [13, 416.6], cocoa: [-6.4, 405.4] } as const satisfies Record<string, Spot2>;
+/** More to do in the snow: a sledge hill, a hot spring, igloos, a hole in the ice with a seal, snowball tins, an ice castle and huskies. */
+export const SNOW = { hill: [-50, 419.2], spring: [-41, 432], igloo: [-34, 407], hole: [-18, 437], tins: [34, 424], castle: [39, 412.4], dogs: [12, 436] } as const satisfies Record<string, Spot2>;
+/** And in the city: a big wheel, a skate ramp, a wall to paint, a food truck and a pond. */
+export const PARK = { wheel: [112, 440.6], ramp: [125, 441], wall: [102, 432.2], truck: [124.5, 433.6], pond: [101, 441.5] } as const satisfies Record<string, Spot2>;
+/** Sunset Hills: the villa is one long open floor of six rooms, with a terrace and a pool. */
+export const VILLA = { x0: 307, x1: 343, back: 403.2, front: 410.6 }, POOL = { x0: 314, x1: 330, z0: 416.4, z1: 423 };
+export const HILLS = { gate: [340, 427.8], vivi: [355, 413], rio: [375, 413], fountain: [366, 420], view: [330, 442], plane: [366, 440] } as const satisfies Record<string, Spot2>;
+export const HILL_TREES: Spot2[] = [[306, 424.4], [345, 412.4], [345, 421], [349, 415], [383.6, 414.4], [388, 422], [360, 421.6], [372.4, 424.6], [312, 437], [320, 444], [342, 438], [352, 444], [381, 438], [389, 436], [308, 444], [392, 415], [408, 416], [424, 416], [440, 416], [400, 425.4], [416, 425.4], [432, 425.4], [443, 437], [404, 438], [418, 440], [430, 437]];
+export const ROOMS6 = ['bed', 'bath', 'kitchen', 'cinema', 'dance', 'bowl'] as const;
+export const wet = (x: number, z: number) => x > POOL.x0 && x < POOL.x1 && z > POOL.z0 && z < POOL.z1;
+export const FAR_TRIPS: Record<'north' | 'city' | 'hills', Record<string, Spot2>> = {
+  hills: { 'The villa': [340, 428.6], 'Vivi': [357, 414.4], 'Rio': [373.6, 414.4], 'Fountain': [366, 423.2], 'Sunset view': [330, 440.6], 'Boulevard': [408, 421] },
+  north: { 'Big tree': [0, 417], 'Santa': [9.3, 407], 'Sledge hill': SNOW.hill, 'Hot spring': [-41, 435.4], Igloos: [-34, 410], 'Ice castle': [39, 413], Huskies: [12, 438], 'Seal hole': [-18, 439] },
+  city: { 'Big wheel': [112, 443], 'Skate ramp': [125, 443.4], 'Paint wall': [102, 433], 'Food truck': [124.5, 434.6], Marathon: [131, 428.2] },
+};
+export const CITY_TREES: Spot2[] = [[97, 436.6], [106, 434.4], [117.6, 435], [106.6, 445], [118.4, 445.6], [131, 446], [95.6, 445.6], [144, 445.4], [160, 445.6], [176, 445.4], [192, 445.6], [208, 445.4], [82, 416], [146, 416.4], [162, 416.4], [178, 416.4], [208, 416.4], [221, 417]];
+export const SNOW_TREES: Spot2[] = [[-60, 408], [-58, 424], [-61, 438], [-52, 441], [-44, 412], [-41, 418], [-28, 424], [-27, 434], [-34, 441], [-8, 440], [2, 434], [20, 430], [26, 440], [45, 420], [44, 436], [36, 434], [32, 415.6], [-3, 443.6]];
+export const ICE = 3.8;
+const FAR: Record<'north' | 'city' | 'hills', { round: [number, number, number][]; box: Rect[] }> = {
+  north: { round: [[...NORTH.tree, 1.5], [...NORTH.man, 0.55], [-17.5, 406, 0.4], [17.6, 411, 0.4], [-17, 421, 0.4], [17.4, 423, 0.4], [3.6, 403, 0.4], [-21, 426, 0.4], [21, 418, 0.4], [SNOW.igloo[0], 404.4, 1.9], [-39.6, 405, 1.6], [...SNOW.spring, 2.3], [...SNOW.hole, 0.9], ...SNOW_TREES.map(([a, b]): [number, number, number] => [a, b, 0.4])], box: [[-26.4, -19.6, 405.8, 410.2], [-26.4, -19.6, 415.8, 420.2], [-55, -45, 400, 417.4], [33.6, 44.4, 400, 411], [9, 15, 432.6, 434.6], [31, 37, 420.6, 421.6], [8, 14, 400, 403.4], [-8.4, -4.4, 402.4, 404.3], [-16.6, -11.4, 400, 403.4], [-16, -6, 424.4, 427]] },
+  hills: { round: [[...HILLS.fountain, 2], ...HILL_TREES.map(([a, b]): [number, number, number] => [a, b, 0.3])], box: [[303, 344, 400, 403.4], [351, 363, 400, 410.4], [371, 383, 400, 410.4], [357.4, 374.6, 438.4, 441.6], [328.8, 331.2, 441.4, 442.2], [349.7, 350.3, 428, 428.4], [349.7, 350.3, 433.6, 434],
+    [VILLA.x0 + 1.5, VILLA.x0 + 4.5, 403, 406.1], [313.6, 317.4, 403, 405.4], [320, 326, 403, 404.4], [326.9, 332.3, 407.2, 408.2], [331, 337, 403, 404.3], [339, 341, 403, 405], [331.2, 332.6, 419, 420.4], [312, 313, 419.4, 420.1], ...[1, 2, 3, 4, 5].map((i): Rect => [VILLA.x0 + i * 6 - 0.1, VILLA.x0 + i * 6 + 0.1, 403, 405.5]), [306.8, 307, 403, 408.6], [343, 343.2, 403, 408.6], [304.9, 337.9, 425.8, 426.6], [342.1, 347.7, 425.8, 426.6], [346.9, 347.7, 402, 426]] },
+  city: { round: [[111, 418.5, 1.7], [129, 418.5, 1.7], [...PARK.pond, 2.7], ...CITY_TREES.map(([a, b]): [number, number, number] => [a, b, 0.4])], box: [[113, 127, 400, 411.9], [104, 114, 424.4, 427], [106.6, 117.4, 437.6, 439.4], [98.8, 105.2, 430, 431], [122.4, 126.6, 430, 432.4]] },
+};
+/** Free play, east and south of the houses. */
+export const FUN = { slide: [54, 1], swing: [60.5, 1], tramp: [67, 1.6], music: [57, 12], scooter: [71, 11.6], balloon: [66.5, 12.4], barn: [56, 19.6], beds: [55, 26.5], sheep: [63.5, 27.5], fire: [75, 27.5] } as const satisfies Record<string, Spot2>;
+export const TRAMP = 1.9, SAND = 37.6, SEA = 43.2;
+export const BEDS: Spot2[] = [0, 1, 2, 3, 4, 5].map((i) => [53.4 + (i % 3) * 1.6, 25.4 + Math.floor(i / 3) * 2.2]);
+/** Quick ways from the map. */
+export const TRIPS: Record<string, Spot2> = { Playground: [60.5, 5], Farm: [59.6, 24], Campfire: [75, 30.6], Beach: [22, 39.5], Harbour: [39, 40.6], Airport: [126, 5], Lake: [118.6, 28.6] };
+/** Boats wait at the harbour. The lighthouse stands on a rock in the sea. */
+export const BOATS = { kayak: [34, 42], sail: [39, 42], board: [44, 42] } as const satisfies Record<string, Spot2>;
+export type Boat = keyof typeof BOATS;
+export const LAKE = { x: 124, z: 30.6, r: 4.4 }, ROCK: Spot2 = [58, 55], WATER: Edge = { x0: -14, x1: 141, z0: 44.4, z1: 66 };
+export const FAR_TREES: Spot2[] = [[96, 1.4], [113, 1.6], [81.8, 12.6], [112.6, 14.4], [96.2, 31], [97.6, 24.6], [111.6, 30], [116, 34.4], [112.4, 25], [135, 32], [132, 35.2]];
+/** One stroke on the water. The beach and the rock stop a boat softly. */
+export function float(x: number, z: number, dx: number, dz: number): Spot2 {
+  let a = Math.max(WATER.x0, Math.min(WATER.x1, x + dx)), b = Math.max(WATER.z0, Math.min(WATER.z1, z + dz)); const d = Math.hypot(a - ROCK[0], b - ROCK[1]), r = 3.4;
+  if (d < r) { const k = r / Math.max(d, 0.01); a = ROCK[0] + (a - ROCK[0]) * k; b = ROCK[1] + (b - ROCK[1]) * k; }
+  return [a, b];
+}
+/** The wind blows to the east: with it you fly, against it you crawl, across it is good. */
+export const wind = (ry: number) => 1.05 + Math.sin(ry) * 0.6;
+export const PITCH = { x: 25, z: 28, w: 7, d: 4 }, POND = { x: 8, z: 28, r: 3.2 };
+export const TREES: Spot2[] = [[-12.4, 3.6], [42, 3.4], [10.6, 3.6], [-10.5, 12], [44.5, 13], [-8.4, 19], [43, 20.4], [5.8, 12.6], [11.2, 12.6], [-6, 26], [-10, 31], [14.6, 32], [1, 32.6], [38, 25.5], [41.5, 30.5], [35.5, 32.5], [49.4, 3.2], [73.5, 1.2], [79.5, 3.6], [49.6, 14.4], [79.6, 13], [49.4, 27], [51, 34], [66, 34.6], [70, 22], [74.4, 20.4], [79.4, 22.4], [80.4, 29], [78.6, 34], [70.4, 33.4], [-9, 39.4], [9, 40], [36, 39.2], [50, 40.2], [68, 39.4]];
+const BODY = 0.35, SITES: Record<ProjectId, Spot2> = { play: [25.5, 0.4], fountain: [25.5, 15], bees: [8.3, 0.4] };
+const ROOMS: [Door, Rect][] = [['bakery', [12.2, 21.8, -9, 3.4]], ['market', [29.2, 38.8, -9, 3.4]], ['post', [-4.8, 4.8, 12.1, 18.9]], ['bank', [12.2, 21.8, 12.1, 18.9]], ['hall', [29.2, 38.8, 12.1, 18.9]], ['school', [83.2, 92.8, -9, 3.4]], ['film', [99.2, 108.8, -9, 3.4]], ['law', [83.2, 92.8, 12.1, 18.9]], ['music', [99.2, 108.8, 12.1, 18.9]], ['sport', [83.2, 92.8, 27.6, 34.4]], ['arena', [113, 127, 400, 411.9]], ...HOUSE_IDS.map((h): [Door, Rect] => { const [x, z] = HOUSES[h]; return [h, [x - 4.8, x + 4.8, z > 400 && z < 410 ? 400 : z - 3.4, z + 3.4]]; })];
+const inside = (r: Rect, x: number, z: number, b = 0) => x > r[0] - b && x < r[1] + b && z > r[2] - b && z < r[3] + b;
+const house = (t: Town): Rect => [LEFT - 0.6, right(t) + 0.5, -9, 4];
+/** The building that stands here, if any. */
+export const roomAt = (t: Town, x: number, z: number): Door | null => (inside(house(t), x, z) ? 'home' : ROOMS.find(([, r]) => inside(r, x, z))?.[0] ?? null);
+
+export function open(t: Town, x: number, z: number) {
+  const land = landAt(x, z), e = LANDS[land];
+  if (!(x >= e.x0 && x <= e.x1 && z >= e.z0 && z <= e.z1)) return false;
+  if (land === 'hills' && !t.villa && inside([300, 347.7, 400, 426.2], x, z, BODY)) return false; // somebody else's garden
+  if (land !== 'town') return !FAR[land].round.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + BODY) && !FAR[land].box.some((r) => inside(r, x, z, BODY)) && !ROOMS.some(([, r]) => r[2] > 200 && inside(r, x, z, BODY));
+  if (inside([120, 132, -9, 2.6], x, z, BODY) || inside([121.5, 132.5, 18.2, 21.8], x, z, BODY)) return false; // the airport and its plane
+  if (inside(house(t), x, z, BODY) || ROOMS.some(([, r]) => inside(r, x, z, BODY))) return false;
+  if (inside([7.6, 9.4, 12.3, 12.9], x, z, 0.25)) return false; // the park bench
+  if (TREES.some(([a, b]) => Math.hypot(x - a, z - b) < 0.3 + BODY)) return false;
+  if (Math.hypot(x - 45.5, z - 27.5) < 0.5 || inside([26.4, 28, 38.4, 39], x, z, 0.2)) return false; // hoop, chest
+  for (let i = 0; i < 4; i++) if (Math.hypot(x - (5.7 + i * 1.65), z - 13.8) < 0.55) return false;
+  if (inside([53.4, 54.6, -1, 4], x, z, 0.25) || inside([52.6, 59.4, 17.8, 21.4], x, z, BODY) || Math.hypot(x - FUN.fire[0], z - FUN.fire[1]) < 0.95) return false; // slide, barn, fire
+  if (Math.hypot(x - POND.x, z - POND.z) < POND.r + BODY || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + BODY) return false;
+  if (FAR_TREES.some(([a, b]) => Math.hypot(x - a, z - b) < 0.3 + BODY)) return false;
+  if (t.hall.built.includes('fountain') && Math.hypot(x - SITES.fountain[0], z - SITES.fountain[1]) < 1.55 + BODY) return false;
+  if (t.hall.now) { const [a, b] = SITES[t.hall.now]; if (inside([a - 2.5, a + 2.5, b - 2, b + 2], x, z, BODY)) return false; }
+  return true;
+}
+/** One step. Walls are slid along, never stuck to. */
+export function step(t: Town, x: number, z: number, dx: number, dz: number): Spot2 {
+  if (open(t, x + dx, z + dz)) return [x + dx, z + dz];
+  const l = Math.hypot(dx, dz);
+  if (Math.abs(dx) > l * 0.3 && open(t, x + dx, z)) return [x + dx, z];
+  if (Math.abs(dz) > l * 0.3 && open(t, x, z + dz)) return [x, z + dz];
+  // Round things, like trees: turn a little to one side.
+  for (const a of [0.5, -0.5, 0.95, -0.95, 1.35, -1.35]) { const c = Math.cos(a), s = Math.sin(a), p: Spot2 = [x + (dx * c - dz * s) * c, z + (dx * s + dz * c) * c]; if (open(t, ...p)) return p; }
+  return [x, z];
+}
+/** The closest place where somebody can stand. */
+export function near(t: Town, x: number, z: number): Spot2 {
+  for (let r = 0; r < 14; r += 0.4) for (let i = 0; i < 16; i++) { const p: Spot2 = [x + Math.sin(i * 0.3927) * r, z + Math.cos(i * 0.3927) * r]; if (open(t, ...p)) return p; }
+  return landAt(x, z) === 'town' ? DOORS.home : GATES[landAt(x, z)];
+}
+const clear = (t: Town, [a, b]: Spot2, [c, d]: Spot2) => { const n = Math.ceil(Math.hypot(c - a, d - b) / 0.1); for (let i = 1; i < n; i++) { const x = a + ((c - a) * i) / n, z = b + ((d - b) * i) / n; if (!open(t, x, z) || (i > 3 && i < n - 3 && !(open(t, x + 0.1, z) && open(t, x - 0.1, z) && open(t, x, z + 0.1) && open(t, x, z - 0.1)))) return false; } return true; };
+const G = 0.6;
+/** A way around the houses, as corners to walk to. Empty if there is none. */
+export function route(t: Town, from: Spot2, goal: Spot2): Spot2[] {
+  const to = open(t, ...goal) ? goal : near(t, ...goal);
+  const E = LANDS[landAt(...from)];
+  if (landAt(...to) !== landAt(...from)) return [];
+  if (clear(t, from, to)) return [to];
+  const W = Math.ceil((E.x1 - E.x0) / G) + 1, H = Math.ceil((E.z1 - E.z0) / G) + 1;
+  const at = (i: number): Spot2 => [E.x0 + (i % W) * G, E.z0 + Math.floor(i / W) * G];
+  /** The nearest grid point that can be reached in a straight line. */
+  const snap = (p: Spot2) => { const cx = Math.round((p[0] - E.x0) / G), cz = Math.round((p[1] - E.z0) / G); let best = -1, far = 9; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const x = cx + a, z = cz + b; if (x < 0 || z < 0 || x >= W || z >= H) continue; const i = z * W + x, q = at(i), f = Math.hypot(q[0] - p[0], q[1] - p[1]); if (f < far && open(t, ...q) && clear(t, p, q)) { far = f; best = i; } } return best; };
+  const a = snap(from), b = snap(to);
+  if (a < 0 || b < 0) return [];
+  const came = new Int32Array(W * H).fill(-1), line = [b]; came[b] = b;
+  for (let n = 0; n < line.length && came[a] < 0; n++) {
+    const i = line[n], x = i % W;
+    for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < W * H && came[j] < 0 && open(t, ...at(j))) { came[j] = i; line.push(j); }
+  }
+  if (came[a] < 0) return [];
+  const all: Spot2[] = []; for (let i = a; i !== b; i = came[i]) all.push(at(i)); all.push(at(b), to);
+  // Pull the string tight, so that nobody walks in stairs.
+  const out: Spot2[] = []; let p = from;
+  for (let i = 0; i < all.length;) { let j = i; for (let k = Math.min(all.length - 1, i + 24); k > i; k--) if (clear(t, p, all[k])) { j = k; break; } out.push(all[j]); p = all[j]; i = j + 1; }
+  return out;
+}
