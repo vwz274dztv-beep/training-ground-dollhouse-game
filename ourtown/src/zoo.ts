@@ -12,7 +12,7 @@ export class Zoo {
   group = new Group(); private key = ''; private all: { id: PetId; p: Puppet; m: Group; fly: boolean }[] = []; private clock = 0; private still = 0; private n = 0;
   constructor(private g: Play, private w: Walk) {}
   private get t() { return this.g.t; }
-  private pic(id: PetId) { return this.g.picture(`pet${id}`, () => { const o = animal(id); o.rotation.y = 0.55; flap(o, 0.35); return o; }); }
+  private pic(id: PetId) { return this.g.picture(`pet${id}`, () => { const o = animal(id); o.rotation.y = 0.95; flap(o, 0.35); return o; }); }
 
   /** The big book of animals: by group, with a picture and a price. */
   book(kind: Group_ = 'home', done?: () => void) {

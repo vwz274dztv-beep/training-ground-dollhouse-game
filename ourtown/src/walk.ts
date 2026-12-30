@@ -334,7 +334,7 @@ export class Walk {
     if (v === 'rob' || v === 'help') { this.guard.start(v === 'rob' ? 'me' : 'other'); return this.guard.where; }
     if (v === 'guard') return { ...this.guard.where, busy: this.guard.busy };
     if (v === 'gate' || v === 'dig' || v === 'seek') return this.games.where(v);
-    if (v === 'world') return this.worlds.where(); if (v === 'drop') return this.phone.goal(); if (this.fame.where(v)) return this.fame.where(v);
+    if (v === 'world') return this.worlds.where(); if (v === 'up') return { y: this.g.folk.me.p.g.position.y, fans: this.lands.stand.length }; if (v === 'drop') return this.phone.goal(); if (this.fame.where(v)) return this.fame.where(v);
     if (v === 'me') return { x: this.x, z: this.z };
     if (v === 'ball') return { x: this.ball.x, z: this.ball.z };
     const [x, z] = v.split(',').map(Number); if (this.here) { this.x = x; this.z = z; this.path = []; this.goal = null; this.lands.air(); } return { x, z };

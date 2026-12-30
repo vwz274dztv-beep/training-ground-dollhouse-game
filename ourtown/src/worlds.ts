@@ -151,7 +151,7 @@ export class Worlds {
   private attack() { const m = this.match!, r = Math.random; m.state = 'run'; m.kz = FIELD.z; m.far = this.backs.map((_, i) => ({ x: FIELD.x + 1.5 + i * 4 + r() * 1.5, z: FIELD.z + (i ? 1 : -1) * (1 + r() * 2.4) })); [this.w.x, this.w.z] = [FIELD.x - 9, FIELD.z + (r() - 0.5) * 5]; this.w.ry = Math.PI / 2; this.g.folk.me.p.to(this.w.x, -0.1, this.w.z, this.w.ry, true); this.shout(`Attack ${m.shot + 1} of ${SHOTS}`); }
   private shout(s: string) { document.querySelector('.shout')?.remove(); const e = el('shout', s); this.g.layer.append(e); setTimeout(() => e.remove(), 1300); }
   private shoot() {
-    const m = this.match; if (!m || m.state !== 'run') return; const gx = FIELD.x + FIELD.w, dx = Math.max(0.6, gx - m.x), s = Math.sin(this.w.ry), c = Math.cos(this.w.ry); let z = s > 0.35 ? m.z + (c / s) * dx : FIELD.z; if (Math.abs(z - m.kz) < 0.5) z = m.kz + (z >= m.kz ? 1 : -1) * 0.95; z = Math.max(FIELD.z - 1.35, Math.min(FIELD.z + 1.35, z)); const l = Math.hypot(dx, z - m.z); m.aim = z; m.vx = (dx / l) * 13; m.vz = ((z - m.z) / l) * 13; m.state = 'fly'; this.ball.jump(2.6); this.g.folk.me.p.boing(6); sfx.bounce();
+    const m = this.match; if (!m || m.state !== 'run') return; const gx = FIELD.x + FIELD.w, dx = Math.max(0.6, gx - m.x), s = Math.sin(this.w.ry), c = Math.cos(this.w.ry); let z = s > 0.35 && Math.abs(c) > 0.12 ? m.z + (c / s) * dx : FIELD.z + (m.kz > FIELD.z ? -1.2 : 1.2); if (Math.abs(z - m.kz) < 0.5) z = m.kz + (z >= m.kz ? 1 : -1) * 0.95; z = Math.max(FIELD.z - 1.35, Math.min(FIELD.z + 1.35, z)); const l = Math.hypot(dx, z - m.z); m.aim = z; m.vx = (dx / l) * 13; m.vz = ((z - m.z) / l) * 13; m.state = 'fly'; this.ball.jump(2.6); this.g.folk.me.p.boing(6); sfx.bounce();
   }
   private done(words: string, goal: boolean) { const m = this.match!; m.state = 'rest'; m.rest = 1.5; m.shot++; if (goal) { m.goals++; this.cheer = 3; sfx.whistle(); sfx.cheer(); this.g.folk.me.a.pose = 'up'; this.g.folk.me.p.jump(6); } else sfx.drip(); this.shout(words); }
   private play(dt: number) {
@@ -161,7 +161,7 @@ export class Worlds {
       m.x = w.x + Math.sin(w.ry) * 0.5; m.z = w.z + Math.cos(w.ry) * 0.5; m.kz = goto(m.kz, Math.max(FIELD.z - 1.1, Math.min(FIELD.z + 1.1, m.z)), kv);
       m.far.forEach((b, i) => { const v = (easy ? 0.9 : 2) + up * 0.18, d = Math.hypot(m.x - b.x, m.z - b.z); if (d < (easy ? 4 : 7)) { b.x += ((m.x - b.x) / d) * v * dt; b.z += ((m.z - b.z) / d) * v * dt; } if (d < 0.5 && m.state === 'run') { this.backs[i].jump(3); this.done('Oh! They have the ball', false); } }); if (m.state === 'run' && m.x > gx - 0.1 && Math.abs(m.z - FIELD.z) < 1.5) this.done('Goal!', true);
     } else if (m.state === 'fly') {
-      m.x += m.vx * dt; m.z += m.vz * dt; m.kz = goto(m.kz, m.aim, kv * 1.5); if (m.x > gx - 0.8 && m.x < gx + 0.1 && Math.abs(m.z - m.kz) < 0.5) { m.vx = -4; m.vz = (m.z - m.kz) * 6; this.keeper.jump(3.4); (this.keeper.g as Person).pose = 'up'; this.g.later(1, () => { (this.keeper.g as Person).pose = 'stand'; }); this.done('Saved!', false); } else if (m.x > gx + 0.2) { m.vx = m.vz = 0; this.done('Goal!', true); }
+      m.x += m.vx * dt; m.z += m.vz * dt; m.kz = goto(m.kz, m.aim, kv * 1.5); if (m.x > gx - 0.8 && m.x < gx + 0.1 && Math.abs(m.z - m.kz) < (easy ? 0.42 : 0.5)) { m.vx = -4; m.vz = (m.z - m.kz) * 6; this.keeper.jump(3.4); (this.keeper.g as Person).pose = 'up'; this.g.later(1, () => { (this.keeper.g as Person).pose = 'stand'; }); this.done('Saved!', false); } else if (m.x > gx + 0.2) { m.vx = m.vz = 0; this.done('Goal!', true); }
     } else { m.x += m.vx * dt; m.z += m.vz * dt; m.vx *= 1 - 2 * dt; m.vz *= 1 - 2 * dt; if ((m.rest -= dt) <= 0) { me.a.pose = 'stand'; if (m.shot >= SHOTS) { this.end(); return; } this.attack(); } }
   }
   private end() {
@@ -191,7 +191,7 @@ export class Worlds {
   }
   tick(dt: number, here: boolean) {
     const l = this.land, { w, t, g } = this, me = g.folk.me; this.clock += dt; if (l !== this.last) { if (isNew(this.last)) this.leave(); this.last = l; } if (isNew(l)) this.build(l); for (const [k, m] of Object.entries(this.lands)) m.visible = k === l || (k === 'base' && this.rocket.position.y > 0 && l === 'base');
-    const suit = here && suited(t); if (this.wasSuit !== suit && here) { const first = this.wasSuit === null && !suit; this.wasSuit = suit; if (!first) g.dress(); } me.p.pull = here && l === 'moon' ? 4.4 : here && l === 'station' ? 7 : 22;
+    if (here && isNew(l)) t.walk = [w.x, w.z]; const suit = here && suited(t); if (this.wasSuit !== suit && here) { const first = this.wasSuit === null && !suit; this.wasSuit = suit; if (!first) g.dress(); } me.p.pull = here && l === 'moon' ? 4.4 : here && l === 'station' ? 7 : 22;
     const up = l === 'moon' || l === 'station'; this.sky.visible = up; if (up) this.sky.position.set(w.x, 0, w.z); if (!isNew(l)) return; this.gaze = me.a.walking ? 0 : Math.max(0, this.gaze - dt); this.cheer = Math.max(0, this.cheer - dt);
     for (const [id, f] of Object.entries(FOLK)) if (f.land === l) { const a = this.folk.get(id)!, d = Math.hypot(f.at[0] - w.x, f.at[1] - w.z), want = here && d < 3.4 ? Math.atan2(w.x - f.at[0], w.z - f.at[1]) : 0.12; a.rotation.y += Math.atan2(Math.sin(want - a.rotation.y), Math.cos(want - a.rotation.y)) * Math.min(1, dt * 7); if (id === 'juno') a.position.y = 0.4 + Math.sin(this.clock) * 0.12; if (d < 26) a.tick(dt); }
     if (l === 'stadium') {
@@ -208,5 +208,5 @@ export class Worlds {
     else for (const f of [...this.food]) { f.t += dt; if (f.t < 0) { f.m.visible = false; continue; } f.m.visible = true; const head = new Vector3(w.x, this.y + 1.45, w.z + 0.2), from = new Vector3(DECK.food[0] + Math.sin(f.a * 2) * 0.9, 1.3 + (f.a % 3) * 0.4, 406.2), k = Math.min(1, f.t / 1.6); f.m.position.lerpVectors(from, head, k * k); f.m.position.y += Math.sin(f.t * 4 + f.a) * 0.12; if (k >= 1) { f.m.removeFromParent(); this.food.splice(this.food.indexOf(f), 1); if (f.a % 2) sfx.munch(); } }
   }
   /** Only the tests use this. */
-  where() { const m = this.match; return m ? { x: m.x, z: m.z, kz: m.kz, state: m.state, shot: m.shot, goals: m.goals } : { x: this.w.x, z: this.w.z, ride: this.on?.kind ?? '' }; }
+  where() { const m = this.match; return m ? { x: m.x, z: m.z, kz: m.kz, state: m.state, shot: m.shot, goals: m.goals } : { x: this.w.x, z: this.w.z, ride: this.on?.kind ?? '', suit: !!this.wasSuit }; }
 }
