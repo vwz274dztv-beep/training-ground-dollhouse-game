@@ -7,6 +7,7 @@ import { Lands } from './lands.ts';
 import { Bag } from './bag.ts';
 import { Guard } from './guard.ts';
 import { Phone } from './phone.ts';
+import { Chapters } from './chapters.ts';
 import { Fame } from './fame.ts';
 import { Sights } from './sights.ts';
 import { Puppet, type Place, type Play } from './play.ts';
@@ -34,7 +35,7 @@ interface Walker { id: FolkId; a: Person; p: Puppet; x: number; z: number; path:
 
 export class Walk {
   x: number; z: number; ry = 0.3;
-  private fun: Fun; lands: Lands; sights: Sights; villa: Villa; games: Games; bag: Bag; guard: Guard; phone: Phone; fame: Fame; private map_ = { x: 17, z: 9.4 };
+  private fun: Fun; lands: Lands; sights: Sights; villa: Villa; games: Games; bag: Bag; guard: Guard; phone: Phone; fame: Fame; chapters: Chapters; private map_ = { x: 17, z: 9.4 };
   private group = new Group();
   private folk: Walker[] = [];
   private cat = new Puppet(item('cat', '#ff9d4d')); private purse = new Puppet(purse());
@@ -48,7 +49,7 @@ export class Walk {
 
   constructor(private g: Play) {
     [this.x, this.z] = open(g.t, ...g.t.walk) ? g.t.walk : near(g.t, ...g.t.walk);
-    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.group.add(this.phone.group, this.fame.group, green(), this.fun.group, this.lands.group, this.sights.group, this.villa.group, this.games.group, this.bag.group, this.guard.group);
+    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.chapters = new Chapters(g, this); this.group.add(this.phone.group, this.fame.group, this.chapters.group, green(), this.fun.group, this.lands.group, this.sights.group, this.villa.group, this.games.group, this.bag.group, this.guard.group);
     for (const a of [-1, 1]) { const m = item('goal'); m.scale.setScalar(1.7); m.position.set(PITCH.x + a * PITCH.w, -0.12, PITCH.z); m.rotation.y = -a * Math.PI / 2; this.group.add(m); }
     for (const id of FOLK_IDS) {
       const a = new Person(DRESS[id]), [x, z] = NEIGHBOURS[id].haunts[0], mark = new Group(), s = sign('!', 0.42, 0.5, '#ffc83d', '#3b2a4a'); mark.add(s); mark.position.y = 2.25; mark.visible = false; a.add(mark);
@@ -123,7 +124,7 @@ export class Walk {
     this.pad.hidden = false; this.rest();
     if (this.g.visiting) this.hint = false;
     if (this.hint && !this.t.met.length) this.g.later(0.8, () => { if (this.here && !this.t.met.length && this.g.bubble.e.hidden) this.say(this.me.a, 'Drag to run. Tap to walk there. Go and say hi to somebody!', [], '').soft = true; });
-    else if (this.hint && !this.t.dream) this.g.later(1, () => { if (this.here && !document.querySelector('.page')) this.g.careers.dreams(); });
+    else if (this.hint && !this.t.dream && this.chapters.has(3)) this.g.later(1, () => { if (this.here && !document.querySelector('.page')) this.g.careers.dreams(); });
     this.hint = false;
   }
   /** How high the feet are: on grass, in the pool, or in the sea. */
@@ -166,6 +167,7 @@ export class Walk {
 
   // ---- every frame
   tick(dt: number) {
+    this.chapters.tick(dt);
     const out = this.here || this.g.place === 'town';
     this.group.visible = out;
     if (!out) return;
@@ -264,7 +266,7 @@ export class Walk {
       else if (who.d < (life && !life.name.startsWith('Meet the fans') ? 0.9 : play || pond ? 1.3 : 2.2)) { name = t.met.includes(who.w.id) ? `Talk to ${NEIGHBOURS[who.w.id].name}` : 'Say hi'; f = () => this.talk(who.w); }
       else if (life && !life.name.startsWith('Meet the fans') && !(door && !life.name.startsWith('Take'))) { name = life.name; f = life.f; }
       else if (play && !(door && this.fun.riding)) { name = play.name; f = play.f; }
-      else if (door) { name = door === 'park' ? NAMES.park : `Go in: ${this.g.visiting ? `${this.g.visiting}'s house` : door === 'home' && !t.jobs ? 'My land' : NAMES[door]}`; f = () => this.g.go(door); }
+      else if (door) { name = !this.chapters.door(door) ? `Soon: ${NAMES[door]}` : door === 'park' ? NAMES.park : `Go in: ${this.g.visiting ? `${this.g.visiting}'s house` : door === 'home' && !t.jobs ? 'My land' : NAMES[door]}`; f = () => this.g.go(door); }
       else if (life) { name = life.name; f = life.f; }
       else if (pond) { name = 'Feed the ducks'; f = () => { sfx.quack(); for (const d of this.ducks) { d.p.jump(3 + Math.random()); d.p.boing(4); } }; }
     }

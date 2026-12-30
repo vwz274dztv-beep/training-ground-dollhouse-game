@@ -97,7 +97,7 @@ export class Play {
   asking: (() => void) | null = null;
   pointer: { p: Puppet; until: number }[] = [];
 
-  constructor(public stage: Stage, ui: HTMLElement, public player: Player, public game: Game, public hooks: { who: () => void; audio: () => void; thieves: () => boolean }, /** The friend whose town this is. Empty at home. A guest saves nothing. */ public visiting = '') {
+  constructor(public stage: Stage, ui: HTMLElement, public player: Player, public game: Game, public hooks: { who: () => void; audio: () => void; thieves: () => boolean; chapters: () => boolean }, /** The friend whose town this is. Empty at home. A guest saves nothing. */ public visiting = '') {
     this.t = game.town;
     ui.append(this.layer);
     this.bubble = new Bubble(this.layer); this.second = new Bubble(this.layer); this.tools = new Bubble(this.layer);
@@ -151,6 +151,7 @@ export class Play {
 
   // ---- moving between places
   go(to: Place, now = false) {
+    if (to !== 'walk' && to !== 'town' && !this.walk.chapters.door(to)) { this.walk.chapters.wait(to); return; }
     if (this.visiting && to !== 'walk' && to !== 'town' && to !== 'home') return;
     this.dropAll(); this.walk.leave(to);
     this.place = to; this.did = []; this.busy = false; this.waits = []; this.asking = null; this.point(); this.money();
@@ -164,13 +165,15 @@ export class Play {
     (this.left.children[1] as HTMLElement).hidden = to === 'walk'; (this.bar.children[1] as HTMLElement).hidden = to !== 'walk' || this.walk.away; (this.bar.children[2] as HTMLElement).hidden = to !== 'walk' && to !== 'town'; (this.bar.children[3] as HTMLElement).hidden = (this.bar.children[4] as HTMLElement).hidden = to !== 'walk' || this.walk.away;
     (this.bar.firstChild as HTMLElement).hidden = to !== 'home'; (this.bar.children[5] as HTMLElement).hidden = to !== 'walk' && to !== 'home'; (this.bar.children[6] as HTMLElement).hidden = to !== 'home' || !!this.visiting; (this.bar.children[7] as HTMLElement).hidden = (to !== 'walk' && to !== 'home') || !!this.visiting;
     if (this.visiting) { for (let i = 0; i < 6; i++) (this.bar.children[i] as HTMLElement).hidden = true; this.purse.hidden = true; (this.left.firstChild as HTMLElement).hidden = to === 'town'; }
+    this.tools_();
     setMood(to === 'home' ? 'cosy' : to === 'town' || to === 'walk' || to === 'park' ? 'town' : 'island');
     this.frameView(now, true);
     if (to === 'town' && !this.walk.away) {
       const pin = (text: string, at: Vector3, f: () => void, cls = '') => { const e = wide(text, f, `place ${cls}`); this.layer.append(e); this.pins.push({ e, at }); };
       pin(this.visiting ? `${this.visiting}'s house` : this.t.jobs ? 'My house' : 'My land', new Vector3((LEFT + right(this.t)) / 2, this.t.parts.walls ? 3.6 : 1.6, 0), () => this.go('home'));
       pin('Bakery', new Vector3(BX, 3.9, 0), () => this.enter('bakery'), this.t.jobs ? '' : 'sun');
-      for (const [to, name] of [['market', 'Market'], ['post', 'Post office'], ['bank', 'Bank'], ['hall', 'Town hall'], ['park', 'Park'], ['school', 'School'], ['film', 'Film studio'], ['law', 'Police'], ['music', 'Music hall'], ['sport', 'Sports club'], ['fight', 'Fight school']] as const) pin(name, new Vector3(AT[to][0], to === 'park' ? 1.6 : 3.9, AT[to][1]), () => this.enter(to));
+      const ch = this.walk.chapters;
+      for (const [to, name] of [['market', 'Market'], ['post', 'Post office'], ['bank', 'Bank'], ['hall', 'Town hall'], ['park', 'Park'], ['school', 'School'], ['film', 'Film studio'], ['law', 'Police'], ['music', 'Music hall'], ['sport', 'Sports club'], ['fight', 'Fight school']] as const) if (ch.door(to) || ch.soon(to)) pin(name, new Vector3(AT[to][0], to === 'park' ? 1.6 : 3.9, AT[to][1]), () => this.enter(to), ch.door(to) ? '' : 'soon');
     }
     if (to === 'town') this.walk.map();
     if (to === 'walk') this.walk.enter();
@@ -182,6 +185,9 @@ export class Play {
     this.sync();
     this.keep();
   }
+  /** The dream and the phone come with their chapter. */
+  tools_() { const b = this.bar.children, c = this.walk.chapters; if (!c.has(3)) (b[2] as HTMLElement).hidden = true; if (!c.has(2)) (b[7] as HTMLElement).hidden = true; }
+  get asked() { return !!this.asking; }
   /** From the map into a house. A guest stops at the door. */
   enter(to: Exclude<Place, 'town' | 'walk'>) { if (this.visiting) this.walk.stand(...DOORS[to]); else this.go(to); }
   /** Next to a friend, wherever that is. */

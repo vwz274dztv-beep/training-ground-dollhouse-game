@@ -36,7 +36,7 @@ export class Lands {
 
   constructor(private g: Play, private w: Walk) {
     this.group.add(airport(), north(), city(`${g.player.name}!`), this.rain, this.snow, this.cover, this.aurora, this.walkers, this.fans, this.lamps); this.water = new Water(g, w); this.group.add(this.water.group);
-    ['#ff5d5d', '#4fb0f0', '#62c76b', 'bus', '#ff9d2e', '#b79bff', '#ffffff', 'bus', '#e2466e', '#4fb0f0', '#ffc83d', '#1fae9b'].forEach((c, i) => { const land = i > 3 ? 'city' : 'town', p = new Puppet(c === 'bus' ? new Group().add(bus()) : car(c)), way = i % 2 ? -1 : 1; this.rides.push({ p, x: land === 'town' ? i * 38 - 10 : 84 + (i - 3) * 13, way, land, speed: c === 'bus' ? 3.4 : 4 + (i % 3) * 0.6, long: c === 'bus' ? 2.4 : 1.6, rest: 0 }); if (c === 'bus') this.buses.push(p.g); this.group.add(p.g); });
+    ['#ff5d5d', '#4fb0f0', '#62c76b', 'bus', '#ff9d2e', '#b79bff', '#ffffff', 'bus', '#e2466e', '#4fb0f0', '#ffc83d', '#1fae9b'].forEach((c, i) => { const land = i > 3 ? 'city' : 'town', p = new Puppet(c === 'bus' ? new Group().add(bus()) : car(c)), way = i % 2 ? -1 : 1; this.rides.push({ p, x: land === 'town' ? i * 38 - 10 : 84 + (i - 3) * 13, way, land, speed: c === 'bus' ? 3.4 : 4 + (i % 3) * 0.6, long: c === 'bus' ? 2.4 : 1.6, rest: 0 }); p.g.visible = land === 'town'; if (c === 'bus') this.buses.push(p.g); this.group.add(p.g); });
     for (const id of PEOPLE_IDS) { const q = PEOPLE[id], a = this.person(id, q.at, q.dress), m = new Group(); m.add(sign('!', 0.42, 0.5, '#ff7da0', '#ffffff')); m.position.y = q.dress.hat ? 2.5 : 2.25; a.add(m); this.folk.get(id)!.mark = m; }
     for (const [id, h] of Object.entries(HOSTS)) this.person(id, h.at, h.d);
     for (let i = 0; i < 96; i++) { const land = i < 24 ? 'town' : i < 84 ? 'city' : 'north', e = LANDS[land], z = land === 'town' ? [5.55, 9.3][i % 2] : land === 'city' ? [420.05, 423.4, 415.8, 414.2, 440.2, 441.4][i % 6] : 0; this.lines.push({ x: e.x0 + Math.random() * (e.x1 - e.x0), z: z + (i % 3) * 0.12, way: i % 4 > 1 ? 1 : -1, v: 0.9 + (i % 5) * 0.14, land, a: (i - 84) * 0.5236 }); }
@@ -76,7 +76,8 @@ export class Lands {
       const first = land !== 'town' && !t.been.includes(land); if (first) { t.been.push(land); t.stars++; }
       this.travel('plane', GATES[land], `To ${landOf[land]}!`, () => { this.g.money(first); this.g.keep(true); if (first) this.g.say(this.g.folk.me.a, land === 'north' ? 'Snow! And look at the sky! They light a big tree here, because winter days are short.' : land === 'hills' ? 'Palm trees, pools and a golden sky! Who lives in such big houses? I will ask Marlow at the gate.' : 'So many windows! And there is the arena, for the biggest shows.', []); });
     };
-    const list = (['north', 'city', 'hills', 'town'] as Land[]).filter((l) => l !== here), names: Record<Land, string> = { north: 'Winter land', city: 'Big city', hills: 'Sunset Hills', town: 'Home' };
+    const list = (['north', 'city', 'hills', 'town'] as Land[]).filter((l) => l !== here && this.w.chapters.land(l)), names: Record<Land, string> = { north: 'Winter land', city: 'Big city', hills: 'Sunset Hills', town: 'Home' };
+    if (!list.length) { this.w.talk2(this.folk.get('june')!.a, 'Hello! I am still cleaning the plane. Soon it flies far away, and you can come with me!', [], 'Captain June', this.w.chapters.flight()); return; }
     const words = here === 'town' ? (free ? 'Welcome on board! Your first flight is a present. Where to?' : `Where to? A ticket is ${FARE} coins, and the way home is free.`) : 'Where to? The way home is always free.';
     this.w.talk2(here === 'town' ? this.folk.get('june')!.a : this.g.folk.me.a, words, list.map((l) => [names[l], go(l)]), here === 'town' ? 'Captain June' : '');
   }
@@ -157,6 +158,7 @@ export class Lands {
     if (this.aurora.visible) this.aurora.children.forEach((m, i) => { m.position.x = Math.sin(this.clock * 0.16 + i * 2) * 6; });
     // Cars always stop for people.
     for (const c of this.rides) {
+      c.p.g.visible = c.land === land;
       if (c.land !== land && !(c.land === 'town' && land === 'town')) continue;
       const e = LANDS[c.land], z = (c.land === 'town' ? 7.4 : 421.8) + (c.way > 0 ? 0.65 : -0.65), ahead = (w.x - c.x) * c.way, wait = here && Math.abs(w.z - z) < 1.25 && ahead > -c.long && ahead < 4.6, other = this.rides.some((o) => o !== c && o.land === c.land && o.way === c.way && (o.x - c.x) * c.way > 0 && (o.x - c.x) * c.way < c.long + o.long + 0.6);
       c.rest += ((wait || other ? 0 : 1) - c.rest) * Math.min(1, dt * (wait ? 9 : 2)); c.x += c.way * c.speed * c.rest * dt; if (c.x > e.x1 + 14) c.x = e.x0 - 14; if (c.x < e.x0 - 14) c.x = e.x1 + 14;

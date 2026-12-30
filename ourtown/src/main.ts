@@ -24,7 +24,7 @@ async function start(p: Player) {
   time = await openTime(p); run = 0; touched = Date.now();
   play = new Play(stage, ui, p, await openGame(p), hooks);
 }
-const hooks = { who: () => who(), audio: () => { family.sound = soundOn(); family.music = musicOn(); void keepFamily(family); }, thieves: () => family.thieves };
+const hooks = { who: () => who(), audio: () => { family.sound = soundOn(); family.music = musicOn(); void keepFamily(family); }, thieves: () => family.thieves, chapters: () => family.chapters };
 /** A guest plays in a borrowed town. The own town is saved first, and opened again afterwards. */
 const visits = new Visits(ui, {
   play: () => play, on: () => family.visits,

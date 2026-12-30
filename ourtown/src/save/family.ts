@@ -8,12 +8,12 @@ import { load, save } from './store.ts';
 
 export interface Player { id: string; name: string; mode: Mode }
 /** remind is in minutes, 0 is off. code opens the grown-up page. backed is when the last backup was made. */
-export interface Family { players: Player[]; last: string; sound: boolean; music: boolean; remind: number; code: string; backed: number; /** Visits between two iPads. Off until a grown-up says yes. */ visits: boolean; /** Thieves in the streets. A grown-up can switch them off. */ thieves: boolean }
+export interface Family { players: Player[]; last: string; sound: boolean; music: boolean; remind: number; code: string; backed: number; /** Visits between two iPads. Off until a grown-up says yes. */ visits: boolean; /** Thieves in the streets. A grown-up can switch them off. */ thieves: boolean; /** The town opens chapter by chapter. A grown-up can open everything. */ chapters: boolean }
 /** skill and shift belong to the bakery, the first job. */
 export interface Game { town: Town; skill: Skill; shift: Shift | null; till: { skill: Skill; shift: Shift | null }; post: { skill: Skill; round: Round | null }; park: Round | null }
 export async function openFamily(): Promise<Family> {
   const f = await load<Family>('family');
-  return { players: (Array.isArray(f?.players) ? f.players : []).filter((p) => p && p.id).map((p) => ({ id: String(p.id), name: String(p.name).slice(0, 12), mode: p.mode === 'tricky' ? 'tricky' : 'easy' })), last: String(f?.last ?? ''), sound: !!f?.sound, music: !!f?.music, remind: [15, 20, 30, 45, 60].includes(Number(f?.remind)) ? Number(f!.remind) : 0, code: /^\d{4}$/.test(String(f?.code)) ? String(f!.code) : '', backed: Number(f?.backed) || 0, visits: f?.visits === true, thieves: f?.thieves !== false };
+  return { players: (Array.isArray(f?.players) ? f.players : []).filter((p) => p && p.id).map((p) => ({ id: String(p.id), name: String(p.name).slice(0, 12), mode: p.mode === 'tricky' ? 'tricky' : 'easy' })), last: String(f?.last ?? ''), sound: !!f?.sound, music: !!f?.music, remind: [15, 20, 30, 45, 60].includes(Number(f?.remind)) ? Number(f!.remind) : 0, code: /^\d{4}$/.test(String(f?.code)) ? String(f!.code) : '', backed: Number(f?.backed) || 0, visits: f?.visits === true, thieves: f?.thieves !== false, chapters: f?.chapters !== false };
 }
 export async function openGame(p: Player): Promise<Game> {
   const g = await load<Game>(`town:${p.id}`);

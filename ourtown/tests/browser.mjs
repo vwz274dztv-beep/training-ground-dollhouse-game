@@ -5,7 +5,7 @@ import { preview } from 'vite';
 import { step } from '../src/world/bakery.ts';
 import { stepTill } from '../src/world/till.ts';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PARTS = ['job', 'house', 'room', 'people', 'big', 'post', 'till', 'bank', 'hall', 'mash', 'mash2', 'grown', 'files', 'walk', 'meet', 'fun', 'career', 'law', 'fly', 'choice', 'water', 'school', 'keep', 'shops', 'study', 'fight', 'rob', 'hero', 'wide', 'desk', 'rich', 'villa', 'run', 'play', 'fate', 'fine', 'drive', 'taxi', 'makeover', 'fans', 'known', 'doubt'];
+const PARTS = ['job', 'house', 'room', 'people', 'big', 'post', 'till', 'bank', 'hall', 'mash', 'mash2', 'grown', 'files', 'walk', 'meet', 'fun', 'career', 'law', 'fly', 'choice', 'water', 'school', 'keep', 'shops', 'study', 'fight', 'rob', 'hero', 'wide', 'desk', 'rich', 'villa', 'run', 'play', 'fate', 'fine', 'drive', 'taxi', 'makeover', 'fans', 'known', 'doubt', 'chapters', 'chapter2', 'chapter3', 'chapter4', 'oldtown', 'allopen'];
 const part = process.argv[2];
 if (!part) {
   const { spawn } = await import('node:child_process');
@@ -38,7 +38,7 @@ const until = async (f, what, ms = 15000) => { for (const end = Date.now() + ms;
 /** Opens the game with a ready-made save. */
 const begin = async (town, extra = {}) => {
   await attach(); await page.goto(`${url}#test`); await page.waitForSelector('.sheet');
-  await page.evaluate(([t, x]) => new Promise((ok) => { const o = indexedDB.open('ourtown', 1); o.onsuccess = () => { const s = o.result.transaction('kv', 'readwrite').objectStore('kv'); s.put({ players: [{ id: 'p1', name: 'Rocket', mode: x.mode ?? 'easy' }], last: 'p1', sound: false, music: false, thieves: !!x.thieves }, 'family'); s.put({ town: { ...window.town.newTown(), ...t }, skill: { level: x.level ?? 0, smooth: 0 }, shift: null }, 'town:p1').onsuccess = () => { o.result.close(); ok(); }; }; }), [town, extra]);
+  await page.evaluate(([t, x]) => new Promise((ok) => { const o = indexedDB.open('ourtown', 1); o.onsuccess = () => { const s = o.result.transaction('kv', 'readwrite').objectStore('kv'); s.put({ players: [{ id: 'p1', name: 'Rocket', mode: x.mode ?? 'easy' }], last: 'p1', sound: false, music: false, thieves: !!x.thieves }, 'family'); s.put({ town: { ...window.town.newTown(), chap: 6, ...t }, skill: { level: x.level ?? 0, smooth: 0 }, shift: null }, 'town:p1').onsuccess = () => { o.result.close(); ok(); }; }; }), [town, extra]);
   await page.reload(); await until(() => page.evaluate(() => !!window.town?.place()), 'the town'); if (!extra.stay) await press('Town'); await wait(500);
 };
 /** Packs the box like a child, by dragging and tapping. */
@@ -61,7 +61,24 @@ const shift = async () => {
   await until(() => page.getByText('How did it feel?').isVisible(), 'the end of the shift');
 };
 
-if (part === 'job') {
+if (part.startsWith('chapter') || part === 'oldtown' || part === 'allopen') {
+  const chap = async () => (await game()).town.chap, has = (n) => page.getByRole('button', { name: n, exact: true }).count(), put = async (x, z) => { await page.evaluate(([a, b]) => window.town.where(`walk:${a},${b}`), [x, z]); await wait(500); };
+  const opens = async (n, name) => { await until(() => page.getByRole('heading', { name, exact: true }).isVisible(), `chapter ${n}`); assert.equal(await chap(), n); await wait(500); await shot(`ch${n}`); };
+  if (part === 'chapters') { await begin({ chap: 1 }); await shot('ch-map1'); assert.ok(await has('Bakery') && await has('Market') && !(await has('My dream'))); await press('Market'); assert.ok(await page.getByText('not open yet').isVisible()); await wait(400); await shot('ch-page'); await press('Back to the town'); assert.equal(await page.evaluate(() => window.town.place()), 'town'); step_('a door of a later chapter waits, and says what to do now');
+  await press('Walk around'); await put(17, 20.6); await wait(1500); await shot('ch-ribbon'); assert.ok(await has('Soon: Bank')); assert.equal(await has('My phone'), 0); await press('Soon: Bank'); await wait(500); await shot('ch-wait'); await press('What do I do now?'); await press('Back to the town'); await put(126, 5); await press('Take the plane'); assert.ok(await page.getByText('still cleaning the plane').isVisible()); await shot('ch-june'); step_('ribbons at the doors, and the plane is not ready yet');
+  }
+  if (part === 'chapter2') { await begin({ chap: 1, jobs: 1, work: { bakery: 1 }, met: ['kit'], coins: 12 }, { stay: true }); await opens(2, 'Our street'); await press('Show me!'); await wait(1200); await shot('ch-map2'); await press('Bank'); await until(() => page.evaluate(() => window.town.place() === 'bank'), 'the bank'); step_('one job and one hello open the street');
+  }
+  if (part === 'chapter3') { await begin({ chap: 2, jobs: 2, work: { bakery: 1 }, met: ['kit'], parts: { walls: true } }, { stay: true }); await opens(3, 'What do I love?'); await press('Show me!'); assert.ok(await has('My dream')); await page.setViewportSize({ width: 820, height: 1180 }); await wait(1200); await shot('ch-tall'); await page.getByRole('button', { name: /^Chapter 3/ }).click(); await wait(400); await shot('ch-tallpage'); await page.setViewportSize({ width: 1180, height: 820 }); step_('the dream comes in chapter three');
+  }
+  if (part === 'chapter4') { await begin({ chap: 3, jobs: 5, met: ['kit'], dream: 'actor', paths: { ...({ school: { n: 0, shows: 0, in: true, level: 0, smooth: 0 }, music: { n: 0, shows: 0, in: false, level: 0, smooth: 0 }, sport: { n: 0, shows: 0, in: false, level: 0, smooth: 0 }, law: { n: 0, shows: 0, in: true, level: 0, smooth: 0 }, fight: { n: 0, shows: 0, in: true, level: 0, smooth: 0 } }), film: { n: 3, shows: 0, in: true, level: 0, smooth: 0 } } }, { stay: true }); await opens(4, 'Far away'); await press('Show me!'); await press('Walk around'); await put(126, 5); await press('Take the plane'); assert.equal(await has('Big city'), 0); await press('Winter land'); await until(async () => (await page.evaluate(() => window.town.where('at:me')))?.z > 300 || (await game()).town.been.includes('north'), 'the winter land'); await wait(3500); await press('Okay'); await put(0, 415.4); await press('Hang a light'); await opens(5, 'The big city'); await press('Go on'); await put(0, 425); await press('Take the plane'); assert.ok(await has('Big city') && !(await has('Sunset Hills'))); step_('to the winter land, and there the city opens');
+  }
+  if (part === 'oldtown') { await begin({ jobs: 3, chap: undefined, coins: 5 }); assert.equal(await chap(), 6); await press('Bank'); await until(() => page.evaluate(() => window.town.place() === 'bank'), 'the bank'); step_('an old town keeps every door open');
+  }
+  if (part === 'allopen') { await begin({ chap: 1 }); assert.equal(await has('School'), 0); await press('Who is playing?'); await press('Grown-ups'); const [a, b] = (await page.locator('.gate h1').textContent()).split('×').map(Number); await page.getByLabel('Your answer').fill(String(a * b)); await press('Open'); await page.getByLabel('Your answer').fill('2468'); await press('Open');
+    await press('Places all open'); await wait(300); await page.getByLabel('Places all open').scrollIntoViewIfNeeded(); await shot('ch-grown'); await press('Back to the game'); await press('Rocket'); await until(() => page.evaluate(() => !!window.town.place()), 'the town'); await map(); await wait(700); assert.equal(await page.getByRole('button', { name: /^Chapter/ }).count(), 0); await place('School'); await until(() => page.evaluate(() => window.town.place() === 'school'), 'the school'); assert.equal(await chap(), 1); step_('a grown-up opens every place');
+  }
+} else if (part === 'job') {
   await attach(); await page.goto(`${url}#test`); await page.waitForSelector('.sheet'); await shot('1-welcome');
   await page.getByLabel('Your play name').fill('Rocket'); await press('Play');
   await until(() => page.evaluate(() => window.town.place() === 'walk'), 'the street'); await press('Town'); await wait(1200); await shot('2-town');

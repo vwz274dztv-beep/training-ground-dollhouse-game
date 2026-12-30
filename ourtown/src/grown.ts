@@ -127,6 +127,10 @@ export async function grownPage(root: HTMLElement, family: Family): Promise<void
     const turn = () => pair.replaceChildren(...[true, false].map((on) => { const b = wide(on ? 'On' : 'Off', () => { family.thieves = on; void keepFamily(family); turn(); }, family.thieves === on ? 'chosen' : ''); b.setAttribute('aria-pressed', String(family.thieves === on)); b.setAttribute('aria-label', `Thieves ${on ? 'on' : 'off'}`); return b; }));
     turn(); thieves.append(h2('Thieves in the streets'), p('Now and then somebody wants the bag of your child or of a neighbour. Shouting, calling the police, giving the coins and running away always end well, and lost coins come back. Whoever trained at the fight school can also block. There are no weapons, no hits and no injuries.'), p('Please say it at home, too: in real life you give the thing, shout, run to people and tell a grown-up. If your child finds the thieves scary, switch them off here.'), pair);
 
+    const tale = el('box'), ways = el('line');
+    const leaf = () => ways.replaceChildren(...[true, false].map((on) => { const b = wide(on ? 'One by one' : 'All open', () => { family.chapters = on; void keepFamily(family); leaf(); }, family.chapters === on ? 'chosen' : ''); b.setAttribute('aria-pressed', String(family.chapters === on)); b.setAttribute('aria-label', `Places ${on ? 'one by one' : 'all open'}`); return b; }));
+    leaf(); tale.append(h2('Chapters'), p('A new town opens in six chapters, each after two small steps such as one job and one hello. Streets, playground, farm, beach and lake are always open, and there is no clock. Towns from before the chapters keep every door open. If your child wants everything at once, choose All open.'), ways);
+
     const reset = el('box');
     reset.append(h2('Start again'), p('Save a backup first if you may want it back later. You can also undo while this page is open.'));
     for (const c of family.players) {
@@ -135,7 +139,7 @@ export async function grownPage(root: HTMLElement, family: Family): Promise<void
       reset.append(r);
     }
     const small = p(`The tasks in this town cover all six IB PYP themes. “Where we are in place and time” is practised in the maps and flying lessons at school, in the college and in the airport tower. Free play, travel, fishing and real-life decisions are not judged. The report counts finished tasks only, looks at the latest five, and is a hint for you, not a test result. No accounts, no adverts, no tracking. Everything stays on this iPad, except what a visit shows while it lasts.`, 'facts pale');
-    inner.replaceChildren(top, ...(news ? [note] : []), ...cards, files, time, thieves, visits, ...(family.players.length ? [reset] : []), small);
+    inner.replaceChildren(top, ...(news ? [note] : []), ...cards, files, time, tale, thieves, visits, ...(family.players.length ? [reset] : []), small);
     page.scrollTop = news ? 0 : at; news = '';
   }
   await paint();
