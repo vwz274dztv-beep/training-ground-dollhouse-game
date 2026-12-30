@@ -67,7 +67,8 @@ export class Desk {
   }
   private story() {
     const t = this.t, l = story(t), me = el('me'); me.append(this.g.stage.thumb(this.g.careers.portrait(), '#fff6da', 260));
-    this.screen('My story', true, me, el('', `${t.age} years old · ${known(t.fame)} · fame ${t.fame} · trust ${t.trust}`, 'p'), ...(l.length ? l.map((x) => this.row('#7b61e0', x, '')) : [el('', 'Your story starts today. Go outside and say hello to somebody!', 'p')]));
+    const fire = t.ended ? [wide('The evening at the fire', () => { this.close(); this.g.walk.ending.start(); }, 'sun')] : [];
+    this.screen('My story', true, me, ...fire, el('', `${t.age} years old · ${known(t.fame)} · fame ${t.fame} · trust ${t.trust}`, 'p'), ...(l.length ? l.map((x) => this.row('#7b61e0', x, '')) : [el('', 'Your story starts today. Go outside and say hello to somebody!', 'p')]));
   }
   private news() {
     const t = this.t, c = credit(t.trust), sale = (['bikes', 'clothes', 'gadgets'] as ShopId[]).flatMap((s) => { const w = saleOf(t, s); return w ? [`${ware(w).name}: ${cost(t, w)} coins`] : []; });

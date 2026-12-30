@@ -55,11 +55,11 @@ export class Lands {
 
   /** The light and the sky for where you are. */
   air(now = false) {
-    const out = this.g.place === 'walk' || this.g.place === 'town', land = this.land, w = land === 'north' ? 'snow' : land === 'city' ? 'night' : this.t.weather, s = this.g.stage;
-    this.rain.visible = out && w === 'rain'; this.snow.visible = out && w === 'snow'; this.cover.visible = out && land === 'town' && w === 'snow'; this.aurora.visible = out && land === 'north'; this.lamps.visible = out && land === 'town' && this.t.night;
+    const out = this.g.place === 'walk' || this.g.place === 'town', land = this.land, w = land === 'north' ? 'snow' : land === 'city' ? 'night' : this.w.ending?.on ? 'sun' : this.t.weather, s = this.g.stage, dark = this.t.night || !!this.w.ending?.on;
+    this.rain.visible = out && w === 'rain'; this.snow.visible = out && w === 'snow'; this.cover.visible = out && land === 'town' && w === 'snow'; this.aurora.visible = out && land === 'north'; this.lamps.visible = out && land === 'town' && dark;
     if (!out && this.g.place !== 'arena') s.mood('#b9e3fb', '#ffffff', 2.5, 1.75, now);
     else if (land === 'north') s.mood('#3b4a86', '#cfdcff', 1.15, 1.75, now); else if (land === 'hills') s.mood('#ffb894', '#ffe2c4', 2, 1.6, now); else if (land === 'city') s.mood('#5a4a8f', '#e0d2ff', 1.2, 1.75, now);
-    else if (this.t.night) s.mood('#1d2558', '#8f9ff0', 0.4, w === 'snow' ? 1.25 : 1.1, now); else if (w === 'rain') s.mood('#9fb4c8', '#dfe8f5', 0.9, 1.75, now); else if (w === 'snow') s.mood('#d5e4f2', '#ffffff', 1.7, 1.75, now); else s.mood('#b9e3fb', '#ffffff', 2.5, 1.75, now);
+    else if (this.w.ending?.on) s.mood('#1d2558', '#ffd3b0', 0.55, 1.6, now); else if (dark) s.mood('#1d2558', '#8f9ff0', 0.4, w === 'snow' ? 1.25 : 1.1, now); else if (w === 'rain') s.mood('#9fb4c8', '#dfe8f5', 0.9, 1.75, now); else if (w === 'snow') s.mood('#d5e4f2', '#ffffff', 1.7, 1.75, now); else s.mood('#b9e3fb', '#ffffff', 2.5, 1.75, now);
   }
 
   // ---- travel
@@ -170,7 +170,7 @@ export class Lands {
     // Fans come close when you stand still, and leave you room.
     this.cheer = Math.max(0, this.cheer - dt); this.still = here && !me.a.walking ? this.still + dt : 0; const n = here && land !== 'north' && !this.water.boat ? this.fanCount : 0, near_ = this.still > 0.8 ? 1.9 : 4.6;
     this.fans.visible = n > 0; this.stand = []; if (n) this.fans.put(this.stand = Array.from({ length: n }, (_, i) => { const a = Math.PI * 0.62 + (i / Math.max(1, n - 1)) * Math.PI * 0.76, r = near_ + (i % 3) * 0.75; return { x: w.x + Math.sin(a) * r, y: -0.1, z: w.z + Math.cos(a) * r, ry: a + Math.PI, hop: Math.abs(Math.sin(this.clock * (this.cheer ? 9 : 3) + i)) * (this.cheer ? 0.3 : 0.05) }; }).filter((f) => open(t, f.x, f.z)));
-    for (const [id, f] of this.folk) { const d = Math.hypot(f.at[0] - X, f.at[1] - Z); f.a.visible = d < 45; if (d > 24) continue; f.a.tick(dt); if (f.mark) { f.mark.visible = waits(t, id) || newsFrom(t, id); f.mark.rotation.y = -f.a.rotation.y; } const want = here && d < 3.2 ? Math.atan2(X - f.at[0], Z - f.at[1]) : 0.15; f.a.rotation.y += Math.atan2(Math.sin(want - f.a.rotation.y), Math.cos(want - f.a.rotation.y)) * Math.min(1, dt * 7); }
+    for (const [id, f] of this.folk) { const d = Math.hypot(f.at[0] - X, f.at[1] - Z); f.a.visible = d < 45 && !w.ending.on; if (d > 24) continue; f.a.tick(dt); if (f.mark) { f.mark.visible = waits(t, id) || newsFrom(t, id); f.mark.rotation.y = -f.a.rotation.y; } const want = here && d < 3.2 ? Math.atan2(X - f.at[0], Z - f.at[1]) : 0.15; f.a.rotation.y += Math.atan2(Math.sin(want - f.a.rotation.y), Math.cos(want - f.a.rotation.y)) * Math.min(1, dt * 7); }
     if (land === 'north') {
       this.baubles.forEach((p, i) => { p.g.visible = i < t.lights; if (p.g.visible) p.tick(dt); }); this.star.g.visible = t.lights >= 24; this.star.tick(dt); this.star.g.rotation.y += dt;
       if (this.riding) { this.deer.to(w.x, -0.1, w.z, w.ry, true); if (me.a.walking && this.deer.hop < 0.01) this.deer.jump(2.2); } this.deer.tick(dt);

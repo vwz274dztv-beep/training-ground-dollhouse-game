@@ -5,7 +5,7 @@ import { preview } from 'vite';
 import { step } from '../src/world/bakery.ts';
 import { stepTill } from '../src/world/till.ts';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PARTS = ['job', 'house', 'room', 'people', 'big', 'post', 'till', 'bank', 'hall', 'mash', 'mash2', 'grown', 'files', 'walk', 'meet', 'fun', 'career', 'law', 'fly', 'choice', 'water', 'school', 'keep', 'shops', 'study', 'fight', 'rob', 'hero', 'wide', 'desk', 'rich', 'villa', 'run', 'play', 'fate', 'fine', 'drive', 'taxi', 'makeover', 'fans', 'known', 'doubt', 'chapters', 'chapter2', 'chapter3', 'chapter4', 'oldtown', 'allopen'];
+const PARTS = ['job', 'house', 'room', 'people', 'big', 'post', 'till', 'bank', 'hall', 'mash', 'mash2', 'grown', 'files', 'walk', 'meet', 'fun', 'career', 'law', 'fly', 'choice', 'water', 'school', 'keep', 'shops', 'study', 'fight', 'rob', 'hero', 'wide', 'desk', 'rich', 'villa', 'run', 'play', 'fate', 'fine', 'drive', 'taxi', 'makeover', 'fans', 'known', 'doubt', 'chapters', 'chapter2', 'chapter3', 'chapter4', 'oldtown', 'allopen', 'ending'];
 const part = process.argv[2];
 if (!part) {
   const { spawn } = await import('node:child_process');
@@ -38,7 +38,7 @@ const until = async (f, what, ms = 15000) => { for (const end = Date.now() + ms;
 /** Opens the game with a ready-made save. */
 const begin = async (town, extra = {}) => {
   await attach(); await page.goto(`${url}#test`); await page.waitForSelector('.sheet');
-  await page.evaluate(([t, x]) => new Promise((ok) => { const o = indexedDB.open('ourtown', 1); o.onsuccess = () => { const s = o.result.transaction('kv', 'readwrite').objectStore('kv'); s.put({ players: [{ id: 'p1', name: 'Rocket', mode: x.mode ?? 'easy' }], last: 'p1', sound: false, music: false, thieves: !!x.thieves }, 'family'); s.put({ town: { ...window.town.newTown(), chap: 6, ...t }, skill: { level: x.level ?? 0, smooth: 0 }, shift: null }, 'town:p1').onsuccess = () => { o.result.close(); ok(); }; }; }), [town, extra]);
+  await page.evaluate(([t, x]) => new Promise((ok) => { const o = indexedDB.open('ourtown', 1); o.onsuccess = () => { const s = o.result.transaction('kv', 'readwrite').objectStore('kv'); s.put({ players: [{ id: 'p1', name: 'Rocket', mode: x.mode ?? 'easy' }], last: 'p1', sound: false, music: false, thieves: !!x.thieves }, 'family'); s.put({ town: { ...window.town.newTown(), chap: 6, ended: true, ...t }, skill: { level: x.level ?? 0, smooth: 0 }, shift: null }, 'town:p1').onsuccess = () => { o.result.close(); ok(); }; }; }), [town, extra]);
   await page.reload(); await until(() => page.evaluate(() => !!window.town?.place()), 'the town'); if (!extra.stay) await press('Town'); await wait(500);
 };
 /** Packs the box like a child, by dragging and tapping. */
@@ -78,6 +78,13 @@ if (part.startsWith('chapter') || part === 'oldtown' || part === 'allopen') {
   if (part === 'allopen') { await begin({ chap: 1 }); assert.equal(await has('School'), 0); await press('Who is playing?'); await press('Grown-ups'); const [a, b] = (await page.locator('.gate h1').textContent()).split('×').map(Number); await page.getByLabel('Your answer').fill(String(a * b)); await press('Open'); await page.getByLabel('Your answer').fill('2468'); await press('Open');
     await press('Places all open'); await wait(300); await page.getByLabel('Places all open').scrollIntoViewIfNeeded(); await shot('ch-grown'); await press('Back to the game'); await press('Rocket'); await until(() => page.evaluate(() => !!window.town.place()), 'the town'); await map(); await wait(700); assert.equal(await page.getByRole('button', { name: /^Chapter/ }).count(), 0); await place('School'); await until(() => page.evaluate(() => window.town.place() === 'school'), 'the school'); assert.equal(await chap(), 1); step_('a grown-up opens every place');
   }
+} else if (part === 'ending') {
+  const b = (n) => page.getByRole('button', { name: n, exact: true }), see = (t) => until(() => page.getByText(t).first().isVisible(), t, 30000);
+  await begin({ ended: false, jobs: 9, coins: 5, weather: 'rain', dream: 'actor', met: ['kit', 'lou', 'sami', 'mina', 'omar'], told: ['alone', 'cat', 'purse'], life: { ivy: { pick: 1, at: 0, told: true }, ben: { pick: 0, at: 0, told: true } } }, { stay: true });
+  await see('tonight we light a fire'); await wait(500); await shot('e1-letter'); await press('Later'); await press('Come to the fire!'); await press('I am coming!'); await see('There you are!'); await wait(900); await shot('e2-nana'); assert.ok(!(await b('My bag').isVisible())); step_('a letter that can wait, and then the fire');
+  await press('Who is it?'); await see('Last week a new girl came'); await wait(600); await shot('e3-sami'); await press('I am so glad!'); await see('It all began with a hot soup'); await press('You did that!'); await see('Pip sleeps on my bed'); await press('Thank you for coming'); await see('We blamed Sami'); await wait(400); await shot('e4-ivy'); await press('I am sorry'); await see('never too late'); await press('Sit with us'); await see('my family had a warm dinner'); step_('five people tell what really happened, and one of them a mistake');
+  await page.locator('.choices button').first().click(); await see('an empty piece of land'); await wait(500); await shot('e5-bo'); await press('That was me!'); await see('What was the best part'); await wait(400); await shot('e6-ask'); await page.setViewportSize({ width: 820, height: 1180 }); await wait(900); await shot('e6-tall'); await page.setViewportSize({ width: 1180, height: 820 }); await wait(500); await press('Helping somebody'); await press('Look, lights!'); await wait(4200); await shot('e7-lights'); await see('This book is full'); await wait(500); await shot('e8-end');
+  const t = (await game()).town; assert.ok(t.ended && t.stars === 3); await press('Tomorrow is a new day'); await wait(900); await shot('e9-after'); assert.ok(await b('My bag').isVisible()); assert.equal(await b('Come to the fire!').count(), 0); step_('lights go up, the book is full, and the town goes on');
 } else if (part === 'job') {
   await attach(); await page.goto(`${url}#test`); await page.waitForSelector('.sheet'); await shot('1-welcome');
   await page.getByLabel('Your play name').fill('Rocket'); await press('Play');

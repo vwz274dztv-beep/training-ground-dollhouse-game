@@ -20,4 +20,4 @@ test('old towns keep every door, new ones keep their chapter, and odd saves are 
   assert.equal(mend({ ...newTown(), chap: 3, jobs: 9 }).chap, 3); for (const [x, n] of [[99, LAST], [-4, 1], ['x', 1]] as const) assert.equal(mend({ ...newTown(), chap: x as number }).chap, n);
   assert.equal(mend(undefined).chap, 1);
 });
-test('a land you have visited stays open', () => { const t = newTown(); t.been.push('hills'); assert.ok(doorOpen(t, 'lux')); assert.equal(chapterOf('lux'), 6); assert.equal(CHAPTERS.length, 6); });
+test('a land you have visited stays open', () => { const t = newTown(); t.been.push('hills'); assert.ok(doorOpen(t, 'lux')); assert.equal(chapterOf('lux'), 6); assert.equal(CHAPTERS.length, LAST); });

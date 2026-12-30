@@ -8,6 +8,7 @@ import { Bag } from './bag.ts';
 import { Guard } from './guard.ts';
 import { Phone } from './phone.ts';
 import { Chapters } from './chapters.ts';
+import { Ending } from './ending.ts';
 import { Fame } from './fame.ts';
 import { Sights } from './sights.ts';
 import { Puppet, type Place, type Play } from './play.ts';
@@ -22,7 +23,7 @@ import { tall } from './world/career.ts';
 import type { Ride } from './world/visit.ts';
 import { DOORS, FAR_TRIPS, float, near, open, PITCH, POND, roomAt, landAt, route, step, TRIPS, type Door, type Spot2 } from './world/streets.ts';
 
-const DRESS: Record<FolkId, Dress> = {
+export const DRESS: Record<FolkId, Dress> = {
   kit: SWAPPERS[0], lou: SWAPPERS[1], sami: SWAPPERS[2], rosa: SWAPPERS[3],
   omar: { skin: '#8a5636', hair: '#2d1b3d', style: 'short', top: '#3a55b8', legs: '#2d2350' }, mina: { skin: '#f0c39a', hair: '#f0b429', style: 'long', top: '#b79bff', legs: '#ff7da0' },
   theo: { skin: '#e0a272', hair: '#4a2c1d', style: 'curly', top: '#8ccf58', legs: '#2d2350' }, joy: { skin: '#c98a5b', hair: '#e8e4ee', style: 'bun', top: '#ff9d4d', legs: '#8a5636' },
@@ -35,7 +36,7 @@ interface Walker { id: FolkId; a: Person; p: Puppet; x: number; z: number; path:
 
 export class Walk {
   x: number; z: number; ry = 0.3;
-  private fun: Fun; lands: Lands; sights: Sights; villa: Villa; games: Games; bag: Bag; guard: Guard; phone: Phone; fame: Fame; chapters: Chapters; private map_ = { x: 17, z: 9.4 };
+  private fun: Fun; lands: Lands; sights: Sights; villa: Villa; games: Games; bag: Bag; guard: Guard; phone: Phone; fame: Fame; chapters: Chapters; ending: Ending; private map_ = { x: 17, z: 9.4 };
   private group = new Group();
   private folk: Walker[] = [];
   private cat = new Puppet(item('cat', '#ff9d4d')); private purse = new Puppet(purse());
@@ -49,7 +50,7 @@ export class Walk {
 
   constructor(private g: Play) {
     [this.x, this.z] = open(g.t, ...g.t.walk) ? g.t.walk : near(g.t, ...g.t.walk);
-    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.chapters = new Chapters(g, this); this.group.add(this.phone.group, this.fame.group, this.chapters.group, green(), this.fun.group, this.lands.group, this.sights.group, this.villa.group, this.games.group, this.bag.group, this.guard.group);
+    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.chapters = new Chapters(g, this); this.ending = new Ending(g, this); this.group.add(this.phone.group, this.fame.group, this.chapters.group, this.ending.group, green(), this.fun.group, this.lands.group, this.sights.group, this.villa.group, this.games.group, this.bag.group, this.guard.group);
     for (const a of [-1, 1]) { const m = item('goal'); m.scale.setScalar(1.7); m.position.set(PITCH.x + a * PITCH.w, -0.12, PITCH.z); m.rotation.y = -a * Math.PI / 2; this.group.add(m); }
     for (const id of FOLK_IDS) {
       const a = new Person(DRESS[id]), [x, z] = NEIGHBOURS[id].haunts[0], mark = new Group(), s = sign('!', 0.42, 0.5, '#ffc83d', '#3b2a4a'); mark.add(s); mark.position.y = 2.25; mark.visible = false; a.add(mark);
@@ -75,8 +76,9 @@ export class Walk {
   };
 
   // ---- coming and going
-  view() { if (landAt(this.x, this.z) === 'hills' && this.villa.gaze > 0) return { x: this.x, y: 5.5, z: this.z, w: 24, h: 15, pitch: 0.02 }; if (landAt(this.x, this.z) === 'hills') return { x: this.x, y: this.villa.on?.kind === 'slide' ? 1.6 : 1.4, z: this.z, w: 16, h: 9.6, pitch: this.z > 411 && this.z < 426 ? 0.42 : 0.34 }; if (this.away) { const back = this.z > 422.5 && this.z < 430.6 && !!roomAt(this.t, this.x, 434); return { x: this.x, y: this.sights.y, z: this.z, w: this.sights.on?.kind === 'wheel' ? 21 : 17, h: this.sights.on?.kind === 'wheel' ? 13 : 10.5, pitch: back ? 1.02 : 0.3 }; } const back = this.z < 12.2 && this.z > 7.6 && !!roomAt(this.t, this.x, 15); return { x: this.x, y: 0.7, z: this.z, w: 15, h: 10, pitch: back ? 1.02 : 0.62 }; }
+  view() { if (this.ending.on) return this.ending.view(); if (landAt(this.x, this.z) === 'hills' && this.villa.gaze > 0) return { x: this.x, y: 5.5, z: this.z, w: 24, h: 15, pitch: 0.02 }; if (landAt(this.x, this.z) === 'hills') return { x: this.x, y: this.villa.on?.kind === 'slide' ? 1.6 : 1.4, z: this.z, w: 16, h: 9.6, pitch: this.z > 411 && this.z < 426 ? 0.42 : 0.34 }; if (this.away) { const back = this.z > 422.5 && this.z < 430.6 && !!roomAt(this.t, this.x, 434); return { x: this.x, y: this.sights.y, z: this.z, w: this.sights.on?.kind === 'wheel' ? 21 : 17, h: this.sights.on?.kind === 'wheel' ? 13 : 10.5, pitch: back ? 1.02 : 0.3 }; } const back = this.z < 12.2 && this.z > 7.6 && !!roomAt(this.t, this.x, 15); return { x: this.x, y: 0.7, z: this.z, w: 15, h: 10, pitch: back ? 1.02 : 0.62 }; }
   leave(to: Place) {
+    this.ending.leave();
     this.fun.leave(); this.lands.leave(); this.sights.leave(); this.villa.leave(); this.games.leave(); this.bag.leave(); this.guard.leave(); this.phone.leave(); for (const e of this.arrows) e.remove(); this.arrows = [];
     this.stick = null; this.keys.clear(); this.path = []; this.goal = null; this.talking = null; this.pad.hidden = true; this.act.replaceChildren(); this.doing = '';
     const from = this.g.place;
@@ -129,7 +131,7 @@ export class Walk {
   }
   /** How high the feet are: on grass, in the pool, or in the sea. */
   private get level() { return landAt(this.x, this.z) === 'hills' ? this.villa.y : this.fun.y; }
-  get sits() { return this.lands.sits || this.lands.busy || !!this.villa.on || !!this.sights.on || !!this.fun.on; }
+  get sits() { return this.ending.on || this.lands.sits || this.lands.busy || !!this.villa.on || !!this.sights.on || !!this.fun.on; }
   /** True when the streets decide where the child stands. */
   sync(now: boolean) {
     if (!this.here && this.g.place !== 'town') return false;
@@ -175,7 +177,7 @@ export class Walk {
     if (this.here) this.stroll(dt);
     for (const f of this.folk) {
       const d = Math.hypot(this.x - f.x, this.z - f.z), mine = this.talking?.w === f && still;
-      f.mark.visible = wish(t, f.id) && !mine; f.mark.rotation.y = -f.a.rotation.y;
+      f.a.visible = !this.ending.on; f.mark.visible = wish(t, f.id) && !mine; f.mark.rotation.y = -f.a.rotation.y;
       if (f.id === 'theo' && !mine) this.keeper(f, dt);
       else if (mine || (this.here && d < 2.4)) { f.a.walking = false; f.p.ry = Math.atan2(this.x - f.x, this.z - f.z); }
       else this.wander(f, dt);
@@ -193,9 +195,10 @@ export class Walk {
     else { const [x, z, r] = along ? [this.x, this.z, this.ry] : [mina.x, mina.z, mina.p.ry], tx = x - Math.sin(r) * 0.95 + Math.cos(r) * 0.3, tz = z - Math.cos(r) * 0.95 - Math.sin(r) * 0.3; this.cat.to(tx, -0.1, tz, r); if (along && this.me.a.walking && this.cat.hop < 0.01) this.cat.jump(1.8); }
     this.cat.tick(dt); this.purse.g.visible = purseLies(t); this.purse.tick(dt);
     const s = this.stranger; s.a.visible = s.on; if (s.on) { s.p.tick(dt); s.a.tick(dt); }
-    if (this.here) { this.look(); const v = this.view(); this.g.stage.follow(this.x, this.z - (still ? 2.3 : 0), v.pitch, v); } // while talking, the bubble needs room above
+    if (this.here) { this.look(); const v = this.view(); if (this.ending.on) this.g.stage.follow(v.x, v.z, v.pitch, v); else this.g.stage.follow(this.x, this.z - (still ? 2.3 : 0), v.pitch, v); } // while talking, the bubble needs room above
   }
   private stroll(dt: number) {
+    if (this.ending.on) { this.stick = null; this.keys.clear(); this.path = []; this.goal = null; this.ending.tick(dt); return; }
     if (this.villa.swims && this.bag.riding) this.bag.stop(); const pull = this.keys.size || (this.stick && Math.hypot(this.stick.dx, this.stick.dy) > 0.5) || this.path.length;
     if (this.fun.on && pull && this.fun.on.kind !== 'slide') this.fun.off(); if (this.sights.on && pull && this.sights.on.kind === 'spring') this.sights.off(); if (this.villa.on && pull && this.villa.on.kind !== 'slide') this.villa.off();
     if (this.fun.carry(dt) || this.sights.carry(dt) || this.villa.carry(dt)) { this.path = []; this.mark(); return; }

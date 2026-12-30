@@ -1,6 +1,5 @@
 // The child's house and purse: plain data and rules, with no drawing. This part can be shared between iPads later.
 
-import { mendChapter } from './chapters.ts';
 import { mendFans, newFans, type Fans } from './fans.ts';
 import { mendDeco, mendLook, newDeco, type Clip, type Cut, type Deco, type Form, type Low } from './style.ts';
 import { mendFate, newFate, type Fate } from './fate.ts';
@@ -132,7 +131,7 @@ export interface Town {
   /** Rich and famous: the villa, whether security walks along, marathons run, and meals cooked. */
   villa: boolean; crew: boolean; runs: number; chef: { n: number; level: number };
   /** Decisions that come back later, debts, and the way up again. The colours of fine clothes. */
-  fate: Fate; /** Who follows you, and why they came or left. */ fans: Fans; /** Errands done. */ drops: number; /** How far the story is. Each chapter opens more doors. */ chap: number; dye: Partial<Record<WareId, string>>;
+  fate: Fate; /** Who follows you, and why they came or left. */ fans: Fans; /** Errands done. */ drops: number; /** How far the story is. Each chapter opens more doors. */ chap: number; /** The evening at the fire has been. */ ended: boolean; dye: Partial<Record<WareId, string>>;
 }
 /** What bites: name, colour, and what to know about it. */
 export const CATCH: Record<string, { name: string; colour: string; say: string; where: 'sea' | 'lake' | 'both' }> = {
@@ -147,7 +146,7 @@ export const newTown = (): Town => ({
   people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], jobs: 0,
   look: { skin: '#c98a5b', hair: '#4a2c1d', style: 'curly', top: '#ffffff' },
   bank: { saved: 0, owe: 0, grew: 0, visits: 0 }, hall: { built: [], now: null, fund: 0, deal: null, dealAt: -1 }, clean: -1, walk: [0, 4.8], met: [], garden: [0, 0, 0, 0, 0, 0], castles: [],
-  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), fans: newFans(), drops: 0, chap: 1, dye: {},
+  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), fans: newFans(), drops: 0, chap: 1, ended: false, dye: {},
 });
 
 export const Z = 3, LEFT = -4, WINDOW = 1; // the window is two wide around x = 1
@@ -325,6 +324,12 @@ export function stand(t: Town, who: PersonId, x: number, z: number) {
 
 const num = (n: unknown, or = 0) => (Number.isFinite(Number(n)) ? Number(n) : or);
 const hex = (c: unknown, or: string) => (/^#[0-9a-f]{6}$/i.test(String(c)) ? String(c) : or);
+/** How many chapters the story has. */
+export const LAST = 6;
+/** Towns from before the chapters keep every door open, unless nothing has happened there yet. */
+function mendChapter(t: Town, chap: unknown) {
+  const n = Math.round(Number(chap)); t.chap = Number.isFinite(n) && chap != null ? Math.max(1, Math.min(LAST, n)) : t.jobs || t.coins || t.met.length || t.been.length || t.items.length || Object.keys(t.parts).length ? LAST : 1;
+}
 /** Mends a save from an older version or a damaged one. Nothing is thrown away if it can be kept. */
 export function mend(s: Partial<Town> | undefined): Town {
   const t = newTown();
@@ -365,7 +370,7 @@ export function mend(s: Partial<Town> | undefined): Town {
   }
   t.self = mendSelf(s.self); t.lost = whole(s.lost, 99); t.safe = whole(s.safe); mendStudy(t, s); mendBag(t, s);
   mendFate(t, s); mendFans(t, s.fans); t.drops = Math.max(0, Math.round(Number(s.drops) || 0)); for (const k of ['gown', 'tux', 'handbag', 'classic', 'sport'] as WareId[]) { const c = s.dye?.[k]; if (c && /^#[0-9a-f]{6}$/i.test(c)) t.dye[k] = c; }
-  mendRich(t, s); mendLife(t, s); mendWalk(t, s); mendChapter(t, s.chap);
+  mendRich(t, s); mendLife(t, s); mendWalk(t, s); mendChapter(t, s.chap); t.ended = s.ended === true;
   uncover(t);
   return t;
 }
