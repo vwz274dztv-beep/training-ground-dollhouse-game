@@ -28,3 +28,7 @@ To check: `npm test`, then `npm run build` and `node tests/browser.mjs` (add `en
 To try visits on one computer: `npm run build`, `npm run room`, then open http://localhost:8787 in two different browsers and switch visits on in the grown-up area of both. `node tests/visit.mjs` plays two iPads (parts `door`, `walk`, `home`, `drop`).
 Visits need the room, so the site must be put online with `wrangler.jsonc` (a Worker with a Durable Object, both FREE on the free plan). The `dist` folder alone still works, but without visits.
 The finished site is the `dist` folder. It holds no names, no keys and no trackers.
+
+## Putting it online
+
+Work is saved on `main`, which publishes nothing. Cloudflare watches the branch `live` and puts every change there online, so `live` is only moved after a clear yes: `git push origin main:live`.
