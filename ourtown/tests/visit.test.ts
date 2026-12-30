@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newTown } from '../src/world/town.ts';
-import { allowed, borrowed, guise, isCode, name, newCode, read, shown, Trail, type At } from '../src/world/visit.ts';
+import { allowed, borrowed, colour, guise, isCode, name, newCode, read, shown, Trail, type At } from '../src/world/visit.ts';
 
 test('codes are three pictures and three numbers', () => {
   for (let i = 0; i < 500; i++) assert.ok(isCode(newCode((n) => Math.floor(Math.random() * n))));
@@ -12,6 +12,12 @@ test('nobody can do more than their part', () => {
   for (const k of ['at', 'do', 'town', 'in', 'no', 'code', 'bye', 'chat', undefined]) assert.ok(!allowed(k, false, false), String(k)); // knocking only
   for (const k of ['town', 'in', 'no', 'code', 'bye', 'chat']) assert.ok(!allowed(k, false, true), k); // a guest inside
   assert.ok(allowed('town', true, true)); assert.ok(!allowed('town', true, false)); assert.ok(!allowed('chat', true, true));
+  for (const k of ['here', 'door', 'shut', 'out']) assert.ok(!allowed(k, false, false) && !allowed(k, false, true) && allowed(k, true, true), k); // only the host has the key
+  assert.ok(allowed('ask', false, false) && !allowed('ask', false, true) && !allowed('ask', true, true)); assert.ok(!allowed('out', true, false));
+});
+test('names at the door are cleaned, and every message can say who sent it', () => {
+  const h = read(JSON.stringify({ k: 'here', names: ['Comet', '<i>x</i>!', 5, 'a', 'b', 'c'], f: 0 })); assert.ok(h?.k === 'here'); assert.deepEqual(h.names, ['Comet', 'ixi', '5', 'a']); assert.equal(h.f, 0); assert.equal(read('{"k":"here","names":"x"}'), null);
+  assert.equal(read('{"k":"bye","f":6}')?.f, 6); assert.ok(!('f' in read('{"k":"bye","f":"6"}')!)); assert.equal(new Set([0, 5, 10, 7].map(colour)).size, 4);
 });
 test('odd messages are not used, and words cannot travel', () => {
   for (const t of ['', 'x', 'null', '[]', '{}', '{"k":"chat","text":"hi"}', '{"k":"at","x":"1","y":0,"z":0,"r":0}', '{"k":"at","x":1e999,"y":0,"z":0,"r":0}', '{"k":"do","deed":"kick"}', '{"k":"code","code":"zzz"}', 'x'.repeat(60_000), 5]) assert.equal(read(t), null, String(t).slice(0, 40));

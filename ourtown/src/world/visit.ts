@@ -1,11 +1,11 @@
-// The rules of a visit between two iPads. The game and the little room on the server both read them. No drawing here.
+// The rules of a visit between two, three or four iPads. The game and the little room on the server both read them. No drawing here.
 import { HAIRS_, mendLook } from './style.ts';
 import { FOLK_IDS } from './neighbours.ts';
 import { PEOPLE_IDS } from './choices.ts';
 import { CATCH, mend, newTown, type Look, type Town } from './town.ts';
 
 /** Both iPads need the same one. Raise it when the messages change. */
-export const VERSION = 2;
+export const VERSION = 3;
 /** A code is three pictures and three numbers, like "abk407". */
 export const PICTURES = ['ball', 'cat', 'duck', 'balloon', 'carrot', 'boat', 'plant', 'bell', 'sheep', 'scooter', 'lamp', 'cake'] as const;
 export const isCode = (s: string) => /^[a-l]{3}\d{3}$/.test(s);
@@ -14,9 +14,13 @@ export function newCode(below: (n: number) => number) {
   return s;
 }
 /** Why a visit ended. The room says it with these numbers. */
-export const END = { left: 4000, late: 4001, no: 4003, none: 4004, old: 4006, much: 4008, full: 4009 } as const;
+export const END = { left: 4000, late: 4001, no: 4003, none: 4004, old: 4006, much: 4008, full: 4009, out: 4010, many: 4011 } as const;
 /** How long a code waits for a friend, and the longest visit. */
 export const WAIT = 10 * 60_000, LONGEST = 3 * 3600_000;
+/** How many friends fit into one town, beside the child who lives there. */
+export const FRIENDS = 3;
+/** A number says who somebody is: 0 lives here. The last part of it is the colour, and nobody shares one. */
+export const colour = (id: number) => id % (FRIENDS + 1);
 export const BIG = 48_000, SMALL = 600;
 
 export const POSES = ['stand', 'up', 'sit', 'hold', 'wave', 'lie'] as const;
@@ -28,14 +32,18 @@ export const HATS = ['hard', 'top', 'chef', 'santa', 'police', 'cap', 'helmet', 
 export interface Guise extends Look { legs?: string; num?: boolean; hat?: Hat; shades?: boolean; apron?: string; coat?: string; glow?: boolean; gown?: string; trim?: boolean; chain?: boolean; watch?: boolean; shoes?: string; bag?: string }
 export interface At { x: number; y: number; z: number; r: number; pose: Pose; walk: boolean; ride: Ride }
 export type Msg =
-  | { k: 'code'; code: string } | { k: 'in' } | { k: 'no' } | { k: 'bye' }
+  | { k: 'code'; code: string } | { k: 'in' } | { k: 'no' } | { k: 'out' } | { k: 'bye' } | { k: 'ask' } | { k: 'door' } | { k: 'shut' } | { k: 'here'; names: string[] }
   | { k: 'me'; name: string; dress: Guise; tall: number }
   | ({ k: 'at' } & At) | { k: 'do'; deed: Deed } | { k: 'town'; town: Partial<Town> };
+/** A message with the number of the one who sent it. The room writes that number, so nobody can speak for somebody else. */
+export type Heard = Msg & { f?: number };
 
 /** Who may say what: the room lets nothing else through. */
 export function allowed(kind: unknown, host: boolean, inside: boolean) {
   if (kind === 'me') return !host || inside;
-  if (kind === 'in' || kind === 'no') return host && !inside;
+  if (kind === 'ask') return !host && !inside;
+  if (kind === 'in' || kind === 'no' || kind === 'here' || kind === 'door' || kind === 'shut') return host;
+  if (kind === 'out') return host && inside;
   if (kind === 'town') return host && inside;
   return (kind === 'at' || kind === 'do') && inside;
 }
@@ -50,11 +58,18 @@ export function guise(d: unknown): Guise {
 }
 const within = (x: unknown, a: number, b: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : null);
 /** Reads a message from the other iPad. Anything odd is null, and is simply not used. */
-export function read(text: unknown): Msg | null {
-  if (typeof text !== 'string' || text.length > BIG) return null;
+export function read(text: unknown): Heard | null {
+  const m = open(text); if (!m) return null;
+  const said = message(m); return said && Number.isInteger(m.f) && (m.f as number) >= 0 ? { ...said, f: m.f as number } : said;
+}
+function open(text: unknown): Record<string, unknown> | null {
+  if (typeof text !== 'string' || text.length > BIG + 40) return null; // the room adds a number
   let m: Record<string, unknown>; try { m = JSON.parse(text) as Record<string, unknown>; } catch { return null; }
-  if (!m || typeof m !== 'object') return null;
-  if (m.k === 'in' || m.k === 'no' || m.k === 'bye') return { k: m.k };
+  return m && typeof m === 'object' ? m : null;
+}
+function message(m: Record<string, unknown>): Msg | null {
+  if (m.k === 'in' || m.k === 'bye' || m.k === 'ask') return { k: m.k };
+  if (m.k === 'here') return Array.isArray(m.names) ? { k: 'here', names: m.names.slice(0, FRIENDS + 1).map(name) } : null;
   if (m.k === 'code') return typeof m.code === 'string' && isCode(m.code) ? { k: 'code', code: m.code } : null;
   if (m.k === 'me') return { k: 'me', name: name(m.name), dress: guise(m.dress), tall: within(m.tall, 0.5, 1.4) ?? 1 };
   if (m.k === 'do') return DEEDS.includes(m.deed as Deed) ? { k: 'do', deed: m.deed as Deed } : null;

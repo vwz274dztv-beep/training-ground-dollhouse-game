@@ -19,13 +19,13 @@ An original, offline 3D town for the iPad. Children earn coins by working, then 
 - `src/play.ts` one child's town: fingers, stories, the job. `src/main.ts` who is playing, and offline use.
 - `src/sound` sounds and music made in code, silent until switched on
 - `src/save` everything is kept on the iPad only
-- `src/visit.ts` visits between two iPads: the picture code, the knock, the friend in the streets; rules in `src/world/visit.ts`
+- `src/visit.ts` visits between two, three or four iPads: the picture code, the knock, the friends in the streets; rules in `src/world/visit.ts`
 - `server/room.ts` the little room on Cloudflare (free plan) that passes messages between two iPads and stores no names, looks or towns
 - `tests` rule tests, and a robot player that plays by touch
 
 `npm install`, then `npm run dev` to play.
 To check: `npm test`, then `npm run build` and `node tests/browser.mjs` (add `ending`, `chapters`, `job`, `big`, `till`, `post`, `bank`, `hall`, `house`, `room`, `people`, `mash`, `mash2`, `grown`, `files`, `walk`, `meet`, `fun`, `career`, `school`, `law`, `fly`, `choice`, `water`, `keep`, `shops`, `study`, `fight`, `rob`, `hero`, `wide`, `desk`, `rich`, `villa`, `run`, `play`, `fate`, `fine`, `drive` or `taxi`, `makeover`, `fans`, `known`, `doubt` for one part).
-To try visits on one computer: `npm run build`, `npm run room`, then open http://localhost:8787 in two different browsers and switch visits on in the grown-up area of both. `node tests/visit.mjs` plays two iPads (parts `door`, `walk`, `home`, `drop`).
+To try visits on one computer: `npm run build`, `npm run room`, then open http://localhost:8787 in two different browsers and switch visits on in the grown-up area of both. `node tests/visit.mjs` plays two iPads (parts `door`, `walk`, `home`, `drop`) and four (`four`, `four2`).
 Visits need the room, so the site must be put online with `wrangler.jsonc` (a Worker with a Durable Object, both FREE on the free plan). The `dist` folder alone still works, but without visits.
 The finished site is the `dist` folder. It holds no names, no keys and no trackers.
 
