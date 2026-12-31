@@ -10,7 +10,7 @@ export const STAR = 20, VILLA_PRICE = 80, CARE = 10;
 export const starry = (t: Town) => t.fame >= STAR;
 /** Two people keep you safe as soon as a small crowd knows you. What they wear is up to you. */
 export const GUARD_FANS = 40, canGuard = (t: Town) => (starry(t) || t.fans.n >= GUARD_FANS) && !t.fate.low;
-export const guarded = (t: Town) => canGuard(t) && t.crew;
+export const guarded = (t: Town) => canGuard(t) && t.crew && !t.year.open.guards;
 export const UNIFORMS = { suit: 'Dark suits', team: 'Team tracksuits', blue: 'Blue uniforms', gala: 'Gala in gold', vest: 'Bright vests', holiday: 'Holiday shirts' } as const;
 export type Uniform = keyof typeof UNIFORMS;
 export function moveIn(t: Town): 'have' | 'gift' | 'paid' | 'no' {

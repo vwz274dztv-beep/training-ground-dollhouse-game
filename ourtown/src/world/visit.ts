@@ -1,11 +1,12 @@
 // The rules of a visit between two, three or four iPads. The game and the little room on the server both read them. No drawing here.
 import { HAIRS_, mendLook } from './style.ts';
+import { CUTS, type Shirt } from './strip.ts';
 import { FOLK_IDS } from './neighbours.ts';
 import { PEOPLE_IDS } from './choices.ts';
 import { CATCH, mend, newTown, type Look, type Town } from './town.ts';
 
 /** Both iPads need the same one. Raise it when the messages change. */
-export const VERSION = 3;
+export const VERSION = 4;
 /** A code is three pictures and three numbers, like "abk407". */
 export const PICTURES = ['ball', 'cat', 'duck', 'balloon', 'carrot', 'boat', 'plant', 'bell', 'sheep', 'scooter', 'lamp', 'cake'] as const;
 export const isCode = (s: string) => /^[a-l]{3}\d{3}$/.test(s);
@@ -24,17 +25,19 @@ export const colour = (id: number) => id % (FRIENDS + 1);
 export const BIG = 48_000, SMALL = 600;
 
 export const POSES = ['stand', 'up', 'sit', 'hold', 'wave', 'lie'] as const;
-export const RIDES = ['', 'scooter', 'deer', 'kayak', 'sail', 'board', 'bike', 'skate', 'skis', 'car', 'sport', 'classic'] as const;
+export const RIDES = ['', 'scooter', 'deer', 'kayak', 'sail', 'board', 'bike', 'skate', 'skis', 'car', 'sport', 'classic', 'mini', 'buggy', 'jeep', 'comet', 'limo'] as const;
 export const DEEDS = ['wave', 'jump', 'cheer'] as const;
 export type Pose = (typeof POSES)[number]; export type Ride = (typeof RIDES)[number]; export type Deed = (typeof DEEDS)[number];
-export const HATS = ['hard', 'top', 'chef', 'santa', 'police', 'cap', 'helmet', 'beanie', 'crown', 'brim', 'space'] as const; export type Hat = (typeof HATS)[number];
+export const HATS = ['hard', 'top', 'chef', 'santa', 'police', 'cap', 'helmet', 'beanie', 'crown', 'brim', 'space', 'tiara', 'bucket', 'beret', 'visor', 'witch', 'ghost', 'pumpkin', 'party'] as const; export type Hat = (typeof HATS)[number];
 /** Only how the avatar looks. The nickname is the only word that ever travels. */
-export interface Guise extends Look { legs?: string; num?: boolean; hat?: Hat; shades?: boolean; apron?: string; coat?: string; glow?: boolean; gown?: string; trim?: boolean; chain?: boolean; watch?: boolean; shoes?: string; bag?: string }
+export interface Guise extends Look { legs?: string; num?: boolean; hat?: Hat; shades?: boolean; apron?: string; coat?: string; glow?: boolean; gown?: string; trim?: boolean; chain?: boolean; watch?: boolean; shoes?: string; bag?: string; hatc?: string; cape?: string; pearls?: boolean; bones?: boolean; strip?: Shirt }
+/** What friends can do together, and what they play on. */
+export const GAMES = ['race', 'quiz', 'jam'] as const, SAYS = ['ask', 'yes', 'no', 'go', 'step', 'end'] as const, TOOLS = ['piano', 'guitar', 'drums', 'synth'] as const; export type GameId = (typeof GAMES)[number];
 export interface At { x: number; y: number; z: number; r: number; pose: Pose; walk: boolean; ride: Ride }
 export type Msg =
   | { k: 'code'; code: string } | { k: 'in' } | { k: 'no' } | { k: 'out' } | { k: 'bye' } | { k: 'ask' } | { k: 'door' } | { k: 'shut' } | { k: 'here'; names: string[] }
   | { k: 'me'; name: string; dress: Guise; tall: number }
-  | ({ k: 'at' } & At) | { k: 'do'; deed: Deed } | { k: 'town'; town: Partial<Town> };
+  | ({ k: 'at' } & At) | { k: 'do'; deed: Deed } | { k: 'note'; tool: (typeof TOOLS)[number]; n: number } | { k: 'game'; game: GameId; s: (typeof SAYS)[number]; n: number } | { k: 'town'; town: Partial<Town> };
 /** A message with the number of the one who sent it. The room writes that number, so nobody can speak for somebody else. */
 export type Heard = Msg & { f?: number };
 
@@ -45,15 +48,16 @@ export function allowed(kind: unknown, host: boolean, inside: boolean) {
   if (kind === 'in' || kind === 'no' || kind === 'here' || kind === 'door' || kind === 'shut') return host;
   if (kind === 'out') return host && inside;
   if (kind === 'town') return host && inside;
-  return (kind === 'at' || kind === 'do') && inside;
+  return (kind === 'at' || kind === 'do' || kind === 'note' || kind === 'game') && inside;
 }
 export const name = (s: unknown) => String(s ?? '').replace(/[^\p{L}\p{M}\p{N} ]/gu, '').trim().slice(0, 12) || 'Friend';
 const hex = (s: unknown) => (typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s) ? s : undefined);
 export function guise(d: unknown): Guise {
   const x = (d && typeof d === 'object' ? d : {}) as Partial<Guise>, base = newTown().look;
   const g: Guise = { skin: hex(x.skin) ?? base.skin, hair: hex(x.hair) ?? base.hair, top: hex(x.top) ?? base.top, style: Object.hasOwn(HAIRS_, x.style ?? '') ? x.style! : base.style }; mendLook(g, x);
-  for (const k of ['legs', 'apron', 'coat', 'gown', 'shoes', 'bag'] as const) { const c = hex(x[k]); if (c) g[k] = c; }
-  for (const k of ['trim', 'chain', 'watch'] as const) if (x[k]) g[k] = true; if (x.num) g.num = true; if (x.glow) g.glow = true; if (x.shades) g.shades = true; if (HATS.includes(x.hat!)) g.hat = x.hat;
+  for (const k of ['legs', 'apron', 'coat', 'gown', 'shoes', 'bag', 'hatc', 'cape'] as const) { const c = hex(x[k]); if (c) g[k] = c; }
+  for (const k of ['trim', 'chain', 'watch', 'pearls'] as const) if (x[k]) g[k] = true; if (x.num) g.num = true; if (x.glow) g.glow = true; if (x.shades) g.shades = true; if (x.bones) g.bones = true; if (HATS.includes(x.hat!)) g.hat = x.hat;
+  const s = x.strip; if (s && Object.hasOwn(CUTS, String(s.cut)) && hex(s.c2) && Number.isInteger(s.num) && s.num > 0 && s.num < 100) g.strip = { cut: s.cut, c2: s.c2, num: s.num };
   return g;
 }
 const within = (x: unknown, a: number, b: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : null);
@@ -73,9 +77,11 @@ function message(m: Record<string, unknown>): Msg | null {
   if (m.k === 'code') return typeof m.code === 'string' && isCode(m.code) ? { k: 'code', code: m.code } : null;
   if (m.k === 'me') return { k: 'me', name: name(m.name), dress: guise(m.dress), tall: within(m.tall, 0.5, 1.4) ?? 1 };
   if (m.k === 'do') return DEEDS.includes(m.deed as Deed) ? { k: 'do', deed: m.deed as Deed } : null;
+  if (m.k === 'note') { const n = within(m.n, 0, 96); return TOOLS.includes(m.tool as 'piano') && n !== null ? { k: 'note', tool: m.tool as 'piano', n: Math.round(n) } : null; }
+  if (m.k === 'game') { const n = within(m.n, 0, 100000); return GAMES.includes(m.game as GameId) && SAYS.includes(m.s as 'ask') && n !== null ? { k: 'game', game: m.game as GameId, s: m.s as 'ask', n: Math.round(n) } : null; }
   if (m.k === 'town') return m.town && typeof m.town === 'object' ? { k: 'town', town: m.town as Partial<Town> } : null;
   if (m.k !== 'at') return null;
-  const x = within(m.x, -120, 1000), y = within(m.y, -4, 12), z = within(m.z, -40, 500), r = within(m.r, -100, 100);
+  const x = within(m.x, -120, 1700), y = within(m.y, -4, 12), z = within(m.z, -40, 660), r = within(m.r, -100, 100);
   if (x === null || y === null || z === null || r === null) return null;
   return { k: 'at', x, y, z, r, pose: POSES.includes(m.pose as Pose) ? (m.pose as Pose) : 'stand', walk: !!m.walk, ride: RIDES.includes(m.ride as Ride) ? (m.ride as Ride) : '' };
 }

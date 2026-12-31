@@ -77,6 +77,6 @@ export function story(t: Town): string[] {
   if (t.space.rocks.length) l.push(`You found ${n(t.space.rocks.length, 'Moon stone')}.`);
   if (t.mind.n) l.push(`You cracked ${n(t.mind.n, 'hard question')}.`);
   if (t.fish.length) l.push(`You pulled ${n(t.fish.length, 'different thing')} out of the water.`);
-  if (t.been.length) l.push(`You flew to ${t.been.map((b) => ({ north: 'the winter land', city: 'the big city', hills: 'Sunset Hills', stadium: 'the football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'the Moon', station: 'the space station' }[b])).join(' and ')}.`);
+  if (t.been.length) l.push(`You flew to ${t.been.map((b) => ({ north: 'the winter land', city: 'the big city', hills: 'Sunset Hills', stadium: 'the football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'the Moon', station: 'the space station', track: 'the racing park' }[b])).join(' and ')}.`);
   return l;
 }

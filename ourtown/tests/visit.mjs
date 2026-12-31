@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PARTS = ['door', 'walk', 'home', 'drop', 'four', 'four2', 'four3'], part = process.argv[2];
+const PARTS = ['door', 'walk', 'home', 'drop', 'play', 'four', 'four2', 'four3'], part = process.argv[2];
 if (!part) {
   const codes = await Promise.all(PARTS.map((p) => new Promise((done) => spawn('node', ['tests/visit.mjs', p], { stdio: 'inherit' }).on('exit', done))));
   console.log(codes.every((c) => c === 0) ? 'all visit parts passed' : 'some visit parts failed'); process.exit(codes.some(Boolean) ? 1 : 0);
@@ -54,13 +54,13 @@ const meet = async () => { const c = await A.invite(); await B.type(c); await A.
 if (part === 'door') {
 const off = await Pad.open('Shy', {}, false); assert.equal(await off.page.getByRole('button', { name: 'Visit a friend' }).count(), 0); await off.ctx.close(); ok('without a grown-up there is no visit button');
 
-assert.equal((await raw('new?v=3', 'http://elsewhere.example')).code, 1006); assert.equal((await fetch(`${url}room/new`)).status, 426); assert.equal((await fetch(`${url}room/list`)).status, 404);
-assert.equal((await raw('aaa000?v=3')).code, 4004); assert.equal((await raw('new?v=0')).code, 4006); ok('other sites, wrong codes and old versions stay out');
+assert.equal((await raw('new?v=4', 'http://elsewhere.example')).code, 1006); assert.equal((await fetch(`${url}room/new`)).status, 426); assert.equal((await fetch(`${url}room/list`)).status, 404);
+assert.equal((await raw('aaa000?v=4')).code, 4004); assert.equal((await raw('new?v=0')).code, 4006); ok('other sites, wrong codes and old versions stay out');
 
 const code = await A.invite(); await A.shot('v-code'); await B.type(code.replace(/\d{3}$/, (n) => String((Number(n) + 1) % 1000).padStart(3, '0'))); await B.has('No open door with this code'); await B.press('Okay'); ok('a wrong code gets a kind answer');
 await B.press('Visit a friend'); await B.press('Go to a friend'); await B.press('cat'); await B.shot('v-type'); await B.press('Stop');
 await B.type(code); await A.has('Rocket is at your door!'); assert.equal((await B.visit()).inside, false); await A.shot('v-knock');
-assert.equal((await raw(`${code}?v=3`)).code, 4009); ok('a third iPad cannot come in');
+assert.equal((await raw(`${code}?v=4`)).code, 4009); ok('a third iPad cannot come in');
 await A.press('Not now'); await B.has('cannot open the door right now'); await B.press('Okay'); ok('the host can say not now');
 await B.type(code); await A.has('Rocket is at your door!'); await B.press('Stop'); await until(async () => !(await A.page.getByText('Rocket is at your door!').count()), 'the knock to end'); assert.equal((await A.visit()).code, code); ok('a guest who walks away leaves the door open');
 }
@@ -75,6 +75,14 @@ for (const n of ['My look', 'My dream', 'Weather', 'Day or night', 'Build and bu
 await A.go(60, 5); await until(() => same(A, B), 'the host far away'); await B.press('Go to Comet'); await until(async () => { const f = (await A.visit()).friend; return Math.hypot(f.x - 60, f.z - 5) < 4; }, 'the guest to come along'); ok('go to your friend');
 await A.go(125, 6); await A.page.evaluate(() => window.town.where('walk:0,420')); await B.page.waitForTimeout(900); await B.press('Go to Comet'); await until(async () => { const f = (await A.visit()).friend; return f.z > 400; }, 'the guest in the winter land'); await nap(800); await B.shot('v-north'); ok('and even to the winter land');
 await A.go(74, 52); await B.page.waitForTimeout(900); await B.press('Go to Comet'); await until(async () => (await A.visit()).friend.z < 60, 'both back in town'); ok('and home again');
+}
+if (part === 'play') {
+await meet(); const tap = (p, n) => p.page.getByRole('button', { name: n, exact: true }).first().dispatchEvent('click'); await A.press('Play together'); await nap(300); await A.shot('v-games'); await tap(A, 'Race down the street'); await B.has('wants to play!'); await B.shot('v-asked'); await tap(B, 'Yes, let us play!'); await A.has('is ready!'); await tap(A, 'Start!'); await nap(700); await A.shot('v-race'); await until(async () => !(await A.page.locator('.duel .go').count()) && !(await B.page.locator('.duel .go').count()) && !!(await B.page.locator('.duel div').count()), 'three, two, one');
+await Promise.all([A, B].map((p) => p.page.keyboard.down('ArrowRight'))); await nap(600); assert.equal(await A.page.locator('.duel:not([hidden])').count(), 1); await A.go(97, 7); await A.has('You made it!'); await B.go(97, 8); await Promise.all([A, B].map((p) => p.has('was first!'))); await Promise.all([A, B].map((p) => p.page.keyboard.up('ArrowRight'))); await A.shot('v-won'); ok('a race on two iPads, and both see the same end');
+await tap(A, 'Back to the town'); await tap(B, 'Back to the town'); await B.press('Play together'); await tap(B, 'Five hard nuts'); await A.has('wants to play!'); await tap(A, 'Yes, let us play!'); await B.has('is ready!'); await tap(B, 'Start!');
+const crack = async (p) => { for (let i = 0; i < 80 && !(await p.page.getByText(/You made it!|was first!/).count()); i++) { const b = p.page.locator('.answers button'), n = await b.count(); if (n) await b.nth(i % n).dispatchEvent('click').catch(() => {}); await nap(60); } }; await A.has('Nut 1 of 5'); await A.shot('v-nuts'); await crack(A); await crack(B); await Promise.all([A, B].map((p) => p.has(/was first!|same moment/))); ok('five nuts each, and a winner');
+await tap(A, 'Back to the town'); await tap(B, 'Back to the town'); await A.press('Play together'); await tap(A, 'Play in a band'); await B.has('wants to play!'); await tap(B, 'Yes, let us play!'); await A.has('is ready!'); await tap(A, 'Start!'); await until(async () => (await A.page.locator('.jam').count()) && (await B.page.locator('.jam').count()), 'two instruments'); await tap(B, 'Piano');
+await B.page.evaluate(() => { window.heard = 0; new MutationObserver(() => { if (document.querySelector('.jam .friend')) window.heard++; }).observe(document.body, { subtree: true, attributes: true }); }); await A.page.locator('.jam .white').nth(2).dispatchEvent('pointerdown'); await until(() => B.page.evaluate(() => window.heard > 0), 'the note of the friend'); await B.shot('v-band'); ok('a note on one iPad sounds on the other');
 }
 if (part === 'home') {
 const before = await B.saved(), hosted = await A.saved(), code = await meet();
@@ -91,10 +99,10 @@ if (part === 'drop') {
 // the internet goes away
 await meet();
 await A.ctx.close(); await B.has('You are back in your own town'); assert.equal((await B.town()).coins, 13); await B.shot('v-back'); await B.press('Okay'); ok('the friend disappears: the guest is gently home');
-const h = await raw('new?v=3'), hc = JSON.parse(h.got[0]).code; await B.type(hc); await until(async () => h.got.some((x) => x.includes('"ask"')), 'a look'); const to = JSON.parse(h.got.find((x) => x.includes('"ask"'))).f; h.w.send(JSON.stringify({ k: 'here', to, names: ['Quiet'] })); await until(async () => h.got.some((x) => x.includes('"me"')), 'a knock'); const seen = h.got.filter((x) => x.includes('"me"'))[0]; assert.ok(!/coins|jobs|life|p1/.test(seen), seen);
+const h = await raw('new?v=4'), hc = JSON.parse(h.got[0]).code; await B.type(hc); await until(async () => h.got.some((x) => x.includes('"ask"')), 'a look'); const to = JSON.parse(h.got.find((x) => x.includes('"ask"'))).f; h.w.send(JSON.stringify({ k: 'here', to, names: ['Quiet'] })); await until(async () => h.got.some((x) => x.includes('"me"')), 'a knock'); const seen = h.got.filter((x) => x.includes('"me"'))[0]; assert.ok(!/coins|jobs|life|p1/.test(seen), seen);
 h.w.send(JSON.stringify({ k: 'in', to })); h.w.send(JSON.stringify({ k: 'me', name: 'Quiet', dress: {}, tall: 1 })); h.w.send(JSON.stringify({ k: 'town', town: { items: 'rubbish', coins: 999 } })); h.w.send('{"k":"chat","text":"hello"}'); await B.has("Welcome to Quiet's town"); assert.equal((await B.town()).coins, 0);
 await B.has('You are back in your own town'); assert.equal((await B.town()).coins, 13); await B.press('Okay'); ok('silence for 20 seconds also brings the guest home');
-const f = await raw('new?v=3'); for (let i = 0; i < 160; i++) f.w.send('{"k":"at"}'); await nap(700); assert.equal(f.w.readyState, 1); for (let i = 0; i < 120; i++) f.w.send('{"k":"at"}'); await until(async () => f.w.readyState === 3, 'the room to stop a flood'); ok('a flood of messages is stopped');
+const f = await raw('new?v=4'); for (let i = 0; i < 160; i++) f.w.send('{"k":"at"}'); await nap(700); assert.equal(f.w.readyState, 1); for (let i = 0; i < 120; i++) f.w.send('{"k":"at"}'); await until(async () => f.w.readyState === 3, 'the room to stop a flood'); ok('a flood of messages is stopped');
 await B.page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {}); await B.ctx.setOffline(true); await B.page.reload(); await until(() => B.page.evaluate(() => !!window.town?.place()), 'the town with no internet'); assert.equal((await B.town()).coins, 13);
 await B.press('Visit a friend'); await B.press('Invite a friend'); await B.has('The other town does not answer'); await B.press('Okay'); ok('no internet: the town works, and a visit says so kindly');
 }
@@ -106,7 +114,7 @@ await C.type(code); await C.has('Inside now: Comet, Rocket'); assert.equal(await
 if (part === 'four') {
 await D.type(code); await D.has('Inside now: Comet, Rocket'); await Promise.all([C.press('Knock'), D.press('Knock')]); await A.page.getByRole('button', { name: 'Come in!' }).waitFor(); await A.press('Come in!'); await nap(500); await A.press('Come in!');
 await Promise.all([C.has("Welcome to Comet's town"), D.has("Welcome to Comet's town")]); await sees(A, 'Kiwi,Luna,Rocket'); await sees(B, 'Comet,Kiwi,Luna'); await sees(C, 'Comet,Kiwi,Rocket'); await sees(D, 'Comet,Luna,Rocket'); ok('two knock at once, and all four see each other');
-assert.equal(new Set((await A.visit()).friends.map((f) => f.tag)).size, 3); const kiwi = async (p) => (await p.visit()).friends.find((f) => f.name === 'Kiwi').tag; assert.equal(await kiwi(A), await kiwi(C)); assert.equal((await raw(`${code}?v=3&n=3`)).code, 4009); ok('every friend has one colour everywhere, and a fifth iPad stays out');
+assert.equal(new Set((await A.visit()).friends.map((f) => f.tag)).size, 3); const kiwi = async (p) => (await p.visit()).friends.find((f) => f.name === 'Kiwi').tag; assert.equal(await kiwi(A), await kiwi(C)); assert.equal((await raw(`${code}?v=4&n=3`)).code, 4009); ok('every friend has one colour everywhere, and a fifth iPad stays out');
 const spots = [[A, 0, 5], [B, 2, 5.6], [C, 4, 5], [D, 6, 5.6]]; for (const [p, x, z] of spots) await p.go(x, z);
 await until(async () => { for (const [p] of spots) for (const [q, x, z] of spots) if (p !== q) { const f = (await p.visit()).friends.find((v) => v.name === q.name); if (Math.hypot(f.x - x, f.z - z) > 0.6) return false; } return true; }, 'all to agree where everybody is'); await nap(700); await A.shot('f-host'); ok('all four agree where everybody stands');
 await C.page.getByRole('button', { name: 'Wave', exact: true }).dispatchEvent('click'); await until(async () => (await D.visit()).friends.find((f) => f.name === 'Luna').pose === 'wave' && (await A.visit()).friends.find((f) => f.name === 'Luna').pose === 'wave', 'the wave of a guest'); await A.press('Weather'); await until(async () => (await Promise.all([B, C, D].map((p) => p.town()))).every((t) => t.weather !== 'snow'), 'the weather for all'); ok('a wave and the weather reach everybody');
@@ -119,7 +127,7 @@ await A.press('End the visit'); await A.press('Bye-bye!'); await D.has('You are 
 } else {
 await D.type(code); await D.has('Ask a grown-up'); await D.press('Okay'); ok('one friend only means one friend only');
 await C.press('Knock'); await A.has('Luna is at your door!'); await A.press('Come in!'); await C.has("Welcome to Comet's town"); await sees(A, 'Luna,Rocket');
-await A.press('Friends'); await A.press('Invite another friend'); await A.press('Close the door'); assert.ok((await A.visit()).inside); await nap(300); assert.equal((await raw(`${code}?v=3&n=3`)).code, 4004); ok('a closed door stays closed, and the visit goes on');
+await A.press('Friends'); await A.press('Invite another friend'); await A.press('Close the door'); assert.ok((await A.visit()).inside); await nap(300); assert.equal((await raw(`${code}?v=4&n=3`)).code, 4004); ok('a closed door stays closed, and the visit goes on');
 await A.press('Friends'); await A.press('Send Luna home'); await A.press('Bye-bye!'); await C.has('Comet says goodbye for today!'); assert.equal((await C.town()).coins, 7); await C.press('Okay'); await sees(A, 'Rocket'); await sees(B, 'Comet'); ok('the host can send one friend home, kindly');
 await B.ctx.close(); await A.has('Your friends went home. Your town is safe.'); assert.equal((await A.saved()).coins, 42); ok('when the last friend is gone, the visit is over for the host, too');
 }

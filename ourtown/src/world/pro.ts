@@ -38,19 +38,18 @@ export const calls = (t: Town) => BRAND_IDS.filter((b) => t.fans.n >= brand(b).f
 export function deal(t: Town, b: BrandId) { if (t.pro.brand || !t.pro.club || t.fans.n < brand(b).fans) return false; t.pro.brand = b; t.pro.ads = brand(b).games; t.coins += brand(b).once; change(t, 15 + t.fans.n * 0.04, `You are the face of ${brand(b).name}.`); return true; }
 
 // ---- a match
-export const SHOTS = 5;
-export interface Pay { wage: number; goals: number; ad: number; all: number; back: number; fame: number; up: number; won: boolean; boot: boolean; end: boolean; news: Brand | null }
-/** After the match. Playing well is the only thing that counts, and a draw is a result, too. */
-export function played(t: Town, goals: number, them: number): Pay {
-  const p = t.pro, was = league(t), b = p.brand ? brand(p.brand) : null, wage = p.club ? p.wage : 2, ad = b ? b.per : 0, all = wage + goals + ad, fame = p.club ? 2 + goals + was : 1;
-  p.games++; p.goals += goals; const won = goals > them; if (won) p.wins++; t.paths.sport.n++; t.paths.sport.shows++; t.fame += fame; const { back } = payday(t, all);
+/** Every third win is a big one. */
+export const GOLD = 3; export const golds = (t: Town) => Math.floor(t.pro.wins / GOLD);
+export interface Pay { wage: number; goals: number; ad: number; all: number; back: number; fame: number; up: number; won: boolean; gold: boolean; boot: boolean; end: boolean; news: Brand | null }
+/** After the match. `goals` are your own, `ours` are those of the whole team. A draw is a result, too. */
+export function played(t: Town, goals: number, them: number, ours = goals): Pay {
+  const p = t.pro, was = league(t), b = p.brand ? brand(p.brand) : null, wage = p.club ? p.wage : 2, ad = b ? b.per : 0, all = wage + ours + ad, fame = p.club ? 2 + ours + was : 1;
+  p.games++; p.goals += goals; const won = ours > them; if (won) p.wins++; const gold = won && p.wins % GOLD === 0; if (gold) { t.stock.trophy = (t.stock.trophy ?? 0) + 1; t.stars++; t.fame += 4; } t.paths.sport.n++; t.paths.sport.shows++; t.fame += fame; const { back } = payday(t, all);
   let news: Brand | null = null; if (b && --p.ads <= 0) { news = b; p.done = [...p.done.filter((x) => x !== p.brand), p.brand].slice(-2); p.brand = ''; p.ads = 0; t.trust = Math.max(0, t.trust + b.trust); }
   const end = !!p.club && --p.left <= 0; if (end) p.left = 0;
   const boot = Math.floor(p.goals / 25) > p.boots; if (boot) { p.boots++; t.stock.trophy = (t.stock.trophy ?? 0) + 1; t.stars += 2; t.fame += 8; }
-  return { wage, goals, ad, all, back, fame, up: league(t) > was ? league(t) : 0, won, boot, end, news };
+  return { wage, goals: ours, ad, all, back, fame, up: league(t) > was ? league(t) : 0, won, gold, boot, end, news };
 }
-/** The others play well, too, but nobody goes home crushed. */
-export const theirs = (goals: number, r: () => number = Math.random) => Math.min(goals, Math.floor(r() * 3));
 export const matchNote = (tries: number, seconds: number, level: number): Note => ({ at: Date.now(), topic: 'Comparing offers', theme: 'How we organize ourselves', concept: 'Function', atl: 'Thinking skills', tries, hints: 0, seconds, level });
 export function mendPro(s: unknown): Pro {
   const p = newPro(), x = (s && typeof s === 'object' ? s : {}) as Partial<Pro>, n = (v: unknown, top = 1e6) => Math.max(0, Math.min(top, Math.round(Number(v)) || 0));

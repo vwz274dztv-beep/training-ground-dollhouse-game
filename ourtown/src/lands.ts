@@ -1,11 +1,12 @@
 // Everything that makes the streets a world: weather, traffic, travel, the winter land, the city, people with real problems, and fans.
+import { policeCar } from './three/country.ts';
 import { Group, Vector3, type Object3D } from 'three';
 import { Puppet, type Play } from './play.ts';
 import { sfx } from './sound/sound.ts';
 import { sign } from './three/models.ts';
 import { Person, type Dress } from './three/person.ts';
 import { airport, aurora, bauble, bus, car, city, cover, Crowd, deer, landOf, lights, north, plane, present, rain, snow, star, type One } from './three/venues.ts';
-import { el, fly } from './ui.ts';
+import { el, fly, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
 import { Water } from './water.ts';
 import { crowd as crowdOf } from './world/fans.ts';
@@ -37,7 +38,7 @@ export class Lands {
 
   constructor(private g: Play, private w: Walk) {
     this.group.add(airport(), north(), city(`${g.player.name}!`), this.rain, this.snow, this.cover, this.aurora, this.walkers, this.fans, this.rope, this.lamps); this.water = new Water(g, w); this.group.add(this.water.group);
-    ['#ff5d5d', '#4fb0f0', '#62c76b', 'bus', '#ff9d2e', '#b79bff', '#ffffff', 'bus', '#e2466e', '#4fb0f0', '#ffc83d', '#1fae9b'].forEach((c, i) => { const land = i > 3 ? 'city' : 'town', p = new Puppet(c === 'bus' ? new Group().add(bus()) : car(c)), way = i % 2 ? -1 : 1; this.rides.push({ p, x: land === 'town' ? i * 38 - 10 : 84 + (i - 3) * 13, way, land, speed: c === 'bus' ? 3.4 : 4 + (i % 3) * 0.6, long: c === 'bus' ? 2.4 : 1.6, rest: 0 }); p.g.visible = land === 'town'; if (c === 'bus') this.buses.push(p.g); this.group.add(p.g); });
+    ['#ff5d5d', '#4fb0f0', 'police', 'bus', '#ff9d2e', '#b79bff', 'police', 'bus', '#e2466e', '#4fb0f0', '#ffc83d', '#1fae9b'].forEach((c, i) => { const land = i > 3 ? 'city' : 'town', p = new Puppet(c === 'bus' ? new Group().add(bus()) : c === 'police' ? new Group().add(patrolCar()) : car(c)), way = i % 2 ? -1 : 1; this.rides.push({ p, x: land === 'town' ? i * 38 - 10 : 84 + (i - 3) * 13, way, land, speed: c === 'bus' ? 3.4 : 4 + (i % 3) * 0.6, long: c === 'bus' ? 2.4 : 1.6, rest: 0 }); p.g.visible = land === 'town'; if (c === 'bus') this.buses.push(p.g); this.group.add(p.g); });
     for (const id of PEOPLE_IDS) { const q = PEOPLE[id], a = this.person(id, q.at, q.dress), m = new Group(); m.add(sign('!', 0.42, 0.5, '#ff7da0', '#ffffff')); m.position.y = q.dress.hat ? 2.5 : 2.25; a.add(m); this.folk.get(id)!.mark = m; }
     for (const [id, h] of Object.entries(HOSTS)) this.person(id, h.at, h.d);
     for (let i = 0; i < 96; i++) { const land = i < 24 ? 'town' : i < 64 ? 'city' : i < 72 ? 'stadium' : i < 84 ? 'fair' : 'north', e = LANDS[land], z = land === 'stadium' ? [432.6, 434][i % 2] : land === 'fair' ? [426.2, 427.6][i % 2] : land === 'town' ? [5.55, 9.3][i % 2] : land === 'city' ? [420.05, 423.4, 415.8, 414.2, 440.2, 441.4][i % 6] : 0; this.lines.push({ x: e.x0 + Math.random() * (e.x1 - e.x0), z: z + (i % 3) * 0.12, way: i % 4 > 1 ? 1 : -1, v: 0.9 + (i % 5) * 0.14, land, a: (i - 84) * 0.5236 }); }
@@ -59,7 +60,7 @@ export class Lands {
     const out = this.g.place === 'walk' || this.g.place === 'town', land = this.land, w = land === 'north' ? 'snow' : land === 'city' ? 'night' : this.w.ending?.on ? 'sun' : this.t.weather, s = this.g.stage, dark = this.t.night || !!this.w.ending?.on;
     this.rain.visible = out && w === 'rain'; this.snow.visible = out && w === 'snow'; this.cover.visible = out && land === 'town' && w === 'snow'; this.aurora.visible = out && land === 'north'; this.lamps.visible = out && land === 'town' && dark;
     if (!out && this.g.place !== 'arena') s.mood('#b9e3fb', '#ffffff', 2.5, 1.75, now);
-    else if (land === 'north') s.mood('#3b4a86', '#cfdcff', 1.15, 1.75, now); else if (land === 'hills') s.mood('#ffb894', '#ffe2c4', 2, 1.6, now); else if (land === 'moon' || land === 'station') s.mood('#0a0d24', land === 'moon' ? '#fff6e6' : '#eaf2ff', land === 'moon' ? 2.7 : 1.5, land === 'moon' ? 0.75 : 1.5, now); else if (land === 'fair') s.mood('#5b4a9c', '#ffd6ec', 1.5, 1.8, now); else if (land === 'base') s.mood('#ffd9b0', '#fff0dc', 2.4, 1.6, now); else if (land === 'stadium') s.mood(dark ? '#1d2558' : '#8fcdf5', '#ffffff', dark ? 1.3 : 2.5, 1.75, now); else if (land === 'city') s.mood('#5a4a8f', '#e0d2ff', 1.2, 1.75, now);
+    else if (land === 'north') s.mood('#3b4a86', '#cfdcff', 1.15, 1.75, now); else if (land === 'hills') s.mood('#ffb894', '#ffe2c4', 2, 1.6, now); else if (land === 'moon' || land === 'station') s.mood('#0a0d24', land === 'moon' ? '#fff6e6' : '#eaf2ff', land === 'moon' ? 2.7 : 1.5, land === 'moon' ? 0.75 : 1.5, now); else if (land === 'fair') s.mood('#5b4a9c', '#ffd6ec', 1.5, 1.8, now); else if (land === 'base') s.mood('#ffd9b0', '#fff0dc', 2.4, 1.6, now); else if (land === 'abroad') s.mood(dark ? '#26306a' : this.w.worlds.desk.air, dark ? '#a9b4f5' : '#fff8ea', dark ? 0.9 : 2.6, 1.7, now); else if (land === 'country') s.mood(dark ? '#1d2558' : w === 'rain' ? '#9fb4c8' : '#a9dcf8', dark ? '#93a2ee' : '#fff9ec', dark ? 0.55 : w === 'rain' ? 1.1 : 2.7, dark ? 1.3 : 1.6, now); else if (land === 'stadium' || land === 'track') s.mood(dark ? '#1d2558' : '#8fcdf5', '#ffffff', dark ? 1.3 : 2.5, 1.75, now); else if (land === 'city') s.mood('#5a4a8f', '#e0d2ff', 1.2, 1.75, now);
     else if (this.w.ending?.on) s.mood('#1d2558', '#ffd3b0', 0.55, 1.6, now); else if (dark) s.mood('#1d2558', '#8f9ff0', 0.4, w === 'snow' ? 1.25 : 1.1, now); else if (w === 'rain') s.mood('#9fb4c8', '#dfe8f5', 0.9, 1.75, now); else if (w === 'snow') s.mood('#d5e4f2', '#ffffff', 1.7, 1.75, now); else s.mood('#b9e3fb', '#ffffff', 2.5, 1.75, now);
   }
 
@@ -73,14 +74,15 @@ export class Lands {
   }
   private fly_() {
     const t = this.t, here = this.land, free = !t.been.length || !!this.g.visiting, go = (land: Land) => () => {
+      if (land === 'abroad') { this.g.bubble.hide(); this.w.worlds.desk.desk(); return; }
       if (land !== 'town' && !free) { if (t.coins < FARE) { this.ask('june', `A ticket costs ${FARE} coins. One small job is enough. The plane waits for you!`, []); return; } t.coins -= FARE; this.g.money(true); }
       const first = land !== 'town' && !t.been.includes(land); if (first) { t.been.push(land); t.stars++; }
-      this.travel('plane', GATES[land], `To ${landOf[land]}!`, () => { this.g.money(first); this.g.keep(true); if (first) this.g.say(this.g.folk.me.a, land === 'north' ? 'Snow! And look at the sky! They light a big tree here, because winter days are short.' : land === 'hills' ? 'Palm trees, pools and a golden sky! Who lives in such big houses? I will ask Marlow at the gate.' : land === 'stadium' ? 'So many seats! Coach Ola waits at the gate, and Nura at the club house looks for a club for me.' : land === 'fair' ? 'A castle for the moon! Whales that fly, a star train, and a fox with riddles.' : land === 'base' ? 'There is a real rocket! Commander Ilse shows me how to pack.' : 'So many windows! And there is the arena, for the biggest shows.', []); });
+      this.travel('plane', GATES[land], `To ${landOf[land]}!`, () => { this.g.money(first); this.g.keep(true); if (first) this.g.say(this.g.folk.me.a, land === 'north' ? 'Snow! And look at the sky! They light a big tree here, because winter days are short.' : land === 'hills' ? 'Palm trees, pools and a golden sky! Who lives in such big houses? I will ask Marlow at the gate.' : land === 'stadium' ? 'So many seats! Coach Ola waits at the gate, and Nura at the club house looks for a club for me.' : land === 'track' ? 'Do you hear that? Racing cars! Zadie the engineer has one with my colours.' : land === 'country' ? 'So much sky! Fields, a forest, a lake, and roads as far as I can see. The farm is just over there.' : land === 'fair' ? 'A castle for the moon! Whales that fly, a star train, and a fox with riddles.' : land === 'base' ? 'There is a real rocket! Commander Ilse shows me how to pack.' : 'So many windows! And there is the arena, for the biggest shows.', []); });
     };
-    const list = (['stadium', 'fair', 'north', 'base', 'city', 'hills', 'town'] as Land[]).filter((l) => l !== here && this.w.chapters.land(l)), names: Record<Land, string> = { north: 'Winter land', city: 'Big city', hills: 'Sunset Hills', town: 'Home', stadium: 'Football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'The Moon', station: 'The station' };
+    const list = (['stadium', 'track', 'fair', 'north', 'base', 'city', 'hills', 'country', 'abroad', 'town'] as Land[]).filter((l) => (l !== here || l === 'abroad') && !(l === 'abroad' && this.g.visiting) && this.w.chapters.land(l)), names: Record<Land, string> = { north: 'Winter land', city: 'Big city', hills: 'Sunset Hills', town: 'Home', stadium: 'Football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'The Moon', station: 'The station', track: 'Racing park', country: 'Countryside', abroad: here === 'abroad' ? 'Another country' : 'The whole world' };
     if (!list.length) { this.w.talk2(this.folk.get('june')!.a, 'Hello! I am still cleaning the plane. Soon it flies far away, and you can come with me!', [], 'Captain June', this.w.chapters.flight()); return; }
     const words = here === 'town' ? (free ? 'Welcome on board! Your first flight is a present. Where to?' : `Where to? A ticket is ${FARE} coins, and the way home is free.`) : 'Where to? The way home is always free.';
-    this.w.talk2(here === 'town' ? this.folk.get('june')!.a : this.g.folk.me.a, words, list.map((l) => [names[l], go(l)]), here === 'town' ? 'Captain June' : '');
+    const page = el('page world trips'), sheet = el('sheet wide'), row = el('pair'); for (const l of list) row.append(wide(names[l], () => { page.remove(); go(l)(); }, l === 'town' ? 'sun' : '')); sheet.append(el('', 'Where to?', 'h1'), el('', words, 'p'), row, wide('Stay here', () => page.remove())); page.append(sheet); document.querySelector('.page.world')?.remove(); this.g.layer.append(page);
   }
   /** The letter from Sunset Hills has a ticket in it. */
   visitHills() { if (!this.t.been.includes('hills')) { this.t.been.push('hills'); this.t.stars++; } this.travel('plane', HILLS.gate, 'To Sunset Hills!', () => { this.g.money(true); this.g.keep(true); }); }
@@ -97,6 +99,7 @@ export class Lands {
     if (this.thief.on && this.at([this.thief.x, this.thief.z], 2.3)) return { name: 'Stop! Police!', f: () => this.caught() };
     if (land !== 'moon' && land !== 'station' && this.at(land === 'town' ? [126.2, 4.8] : GATES[land], 2.4)) return { name: 'Take the plane', f: () => this.fly_() };
     if (sea) return sea;
+    if (land === 'town' && this.w.x > 134.5 && Math.abs(this.w.z - 7.4) < 4 && this.w.chapters.land('country')) return { name: this.w.bag.driving ? 'Drive to the countryside' : 'Out to the countryside', f: () => { const t = this.t, first = !t.been.includes('country'); if (first) { t.been.push('country'); t.stars++; } this.travel('bus', [1222, this.w.bag.driving ? 441.7 : 445.6], 'To the countryside!', () => { this.w.ry = Math.PI / 2; this.g.money(first); this.g.keep(true); if (first) this.w.think('So much sky! A farm, a forest, a lake, and roads as far as I can see.'); }); } };
     if ((land === 'town' || land === 'city') && Object.values(land === 'city' ? CITY_STOPS : STOPS).some((s) => this.at(s, 1.3))) return { name: 'Take the bus', f: () => this.stops() };
     for (const id of PEOPLE_IDS) if (this.at(PEOPLE[id].at, 1.9)) return { name: `Talk to ${PEOPLE[id].name}`, f: () => this.meet(id) };
     if (land === 'north') {
@@ -170,7 +173,7 @@ export class Lands {
     }
     const crowd: One[] = [];
     for (const l of this.lines) { if (l.land !== land) continue; const walk = Math.abs(Math.sin(this.clock * 7 + l.x)) * 0.06; if (land === 'north') { const a = l.a + this.clock * (this.cheer ? 0.6 : 0.16), r = 5.1; crowd.push({ x: NORTH.tree[0] + Math.sin(a) * r, y: -0.1, z: NORTH.tree[1] + Math.cos(a) * r, ry: a + Math.PI / 2, hop: this.cheer ? walk * 5 : walk }); continue; } const e = LANDS[land]; l.x += l.way * l.v * dt; if (l.x > e.x1 + 8) l.x = e.x0 - 8; if (l.x < e.x0 - 8) l.x = e.x1 + 8; crowd.push({ x: l.x, y: -0.1, z: l.z, ry: (l.way * Math.PI) / 2, hop: walk }); }
-    this.walkers.put(crowd);
+    this.walkers.put(this.passers = crowd);
     // Fans wait behind a golden rope, and never run after you. Go to them when you like.
     this.cheer = Math.max(0, this.cheer - dt); const n = here ? this.fanCount : 0, at = this.spot, on = n > 0 && !!at && Math.hypot(at[0] - w.x, at[1] - w.z) < 40; this.fans.visible = this.rope.visible = on; this.stand = [];
     if (on) { const close = this.at(at, 6), wide_ = Math.min(8, n); this.rope.position.set(at[0], -0.02, at[1]); this.fans.put(this.stand = Array.from({ length: n }, (_, i) => { const row = Math.floor(i / 8), x = at[0] + ((i % 8) - (Math.min(wide_, n - row * 8) - 1) / 2) * 0.6 + row * 0.2; return { x, y: -0.1, z: at[1] - 0.62 - row * 0.62, ry: close ? Math.atan2(w.x - x, w.z - at[1] + 1.4) * 0.6 : 0, hop: Math.abs(Math.sin(this.clock * (this.cheer ? 9 : close ? 4 : 2) + i)) * (this.cheer ? 0.3 : close ? 0.08 : 0.02) }; })); }
@@ -192,7 +195,11 @@ export class Lands {
   get chasing() { return this.thief.on; }
   /** Somebody of this land who is close. */
   friend() { for (const [id, f] of this.folk) if (this.at(f.at, 3)) return { name: HOSTS[id]?.name ?? PEOPLE[id].name, a: f.a }; return null; }
+  private passers: One[] = [];
+  /** Somebody who walks by, this close. */
+  passer(x: number, z: number, r: number) { let best: One | null = null; for (const o of this.passers) { const d = Math.hypot(o.x - x, o.z - z); if (d < r) { r = d; best = o; } } return best && { x: best.x, z: best.z }; }
   get robber() { return { x: this.thief.x, z: this.thief.z }; }
   leave() { this.riding = false; this.water.leave(); if (this.thief.on) { this.thief.on = false; this.thief.a.visible = false; } }
 }
+const patrolCar = () => { const m = policeCar(); m.rotation.y = -Math.PI / 2; return m; };
 const tilt = (o: Object3D, z = 0) => { const g = new Group(); o.rotation.set(0, 0.35, z); g.add(o); return g; };

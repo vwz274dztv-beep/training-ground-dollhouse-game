@@ -44,9 +44,9 @@ export class Kit {
     if ((o.n ?? 20) > 8) smooth(g, x);
     return this.add(g.rotateX(Math.PI / 2), c, [x, y, z + h / 2], o);
   }
-  link(a: V3, b: V3, r: number, c: string) {
+  link(a: V3, b: V3, r: number, c: string, o: Opt = {}) {
     const p = new Vector3(...a), d = new Vector3(...b).sub(p), l = d.length();
-    return this.add(new CapsuleGeometry(r, l, 3, r < 0.05 ? 6 : 12).rotateX(Math.PI / 2), c, p.addScaledVector(d, 0.5).toArray() as V3, {}, new Quaternion().setFromUnitVectors(UP, d.normalize()));
+    return this.add(new CapsuleGeometry(r, l, 3, r < 0.05 ? 6 : 12).rotateX(Math.PI / 2), c, p.addScaledVector(d, 0.5).toArray() as V3, o, new Quaternion().setFromUnitVectors(UP, d.normalize()));
   }
   ring(x: number, y: number, z: number, R: number, r: number, c: string, o: Opt = {}) { return this.add(new TorusGeometry(R, r, 8, 30), c, [x, y, z], o); }
   /** A ball with everything on one side of a plane cut away: hair caps and big smiles. */

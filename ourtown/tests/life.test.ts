@@ -42,7 +42,7 @@ test('angles are right', () => {
 test('the bank never loses or invents coins', () => {
   const t = newTown(); t.coins = 30;
   assert.equal(deposit(t, 100), 30); assert.equal(withdraw(t, 5), 5); assert.deepEqual([t.coins, t.bank.saved], [5, 25]);
-  assert.deepEqual(payday(t, 12), { grew: 2, back: 0 }); assert.deepEqual([t.coins, t.bank.saved, t.jobs], [17, 27, 1]);
+  assert.deepEqual(payday(t, 12), { grew: 2, back: 0, less: 0 }); assert.deepEqual([t.coins, t.bank.saved, t.jobs], [17, 27, 1]);
   assert.ok(borrow(t) && !borrow(t)); assert.equal(t.coins, 27); assert.equal(payday(t, 12).back, 3); assert.equal(repay(t, 50), 8); assert.equal(t.bank.owe, 0);
 });
 test('votes always decide, and neighbours pay half', () => {

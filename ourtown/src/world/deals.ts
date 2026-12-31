@@ -1,4 +1,5 @@
 // How people live together: saving, borrowing, voting, building with neighbours, and fair swaps.
+import { lost } from './life.ts';
 import { kind, type KindId, KINDS, type Town } from './town.ts';
 type R = () => number;
 const int = (r: R, a: number, b: number) => a + Math.floor(r() * (b - a + 1));
@@ -20,11 +21,11 @@ export function borrow(t: Town) { if (t.bank.owe) return false; const c = credit
 /** Whoever pays everything back is trusted a little more. */
 export function repay(t: Town, n: number) { n = Math.min(n, t.bank.owe, t.coins); t.bank.owe -= n; t.coins -= n; if (n && !t.bank.owe) t.trust++; return n; }
 /** After each paid job: wages, a little back to the bank if you borrowed, and savings that grow. */
-export function payday(t: Town, pay: number): { grew: number; back: number } {
-  t.coins += pay; t.stars++; t.jobs++;
+export function payday(t: Town, pay: number): { grew: number; back: number; less: number } {
+  const less = lost(t, pay); t.coins += pay - less; t.stars++; t.jobs++;
   const back = repay(t, share(t.bank.owe)), grew = Math.min(3, Math.floor(t.bank.saved / 10));
   t.bank.saved += grew; t.bank.grew += grew;
-  return { grew, back };
+  return { grew, back, less };
 }
 
 // ---- the town builds together

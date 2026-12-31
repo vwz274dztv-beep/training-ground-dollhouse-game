@@ -1,3 +1,4 @@
+import { months } from './birthday.ts';
 import './style.css';
 import { openFamily, openGame, openTime, keepFamily, keepGame, keepTime, type Family, type Player } from './save/family.ts';
 import { musicOn, setMusic, setSound, sfx, soundOn } from './sound/sound.ts';
@@ -24,7 +25,7 @@ async function start(p: Player) {
   time = await openTime(p); run = 0; touched = Date.now();
   play = new Play(stage, ui, p, await openGame(p), hooks);
 }
-const hooks = { who: () => who(), audio: () => { family.sound = soundOn(); family.music = musicOn(); void keepFamily(family); }, thieves: () => family.thieves, chapters: () => family.chapters };
+const hooks = { who: () => who(), audio: () => { family.sound = soundOn(); family.music = musicOn(); void keepFamily(family); }, thieves: () => family.thieves, chapters: () => family.chapters, players: () => family.players, born: (p: Player, n: number) => { const q = family.players.find((x) => x.id === p.id); if (!q) return; if (n) q.born = n; else delete q.born; void keepFamily(family); } };
 /** A guest plays in a borrowed town. The own town is saved first, and opened again afterwards. */
 const visits = new Visits(ui, {
   play: () => play, on: () => family.visits, many: () => family.crowd,
@@ -49,12 +50,13 @@ function newPlayer() {
   let mode: Mode = 'easy';
   const choice = (m: Mode, a: string, b: string) => { const x = wide(a, () => { mode = m; sfx.lift(); for (const c of row.children) c.classList.toggle('chosen', c === x); }, m === mode ? 'chosen' : ''); x.append(el('', b, 'small')); return x; };
   row.append(choice('easy', 'Little orders', 'Count and pack'), choice('tricky', 'Big orders', 'Fractions, prices, puzzles'));
+  let born = 0; const when = months({ name: '' }, (n) => { born = n; });
   const go = async () => {
-    const n: Player = { id: `p${Date.now()}`, name: name.value.trim() || 'Captain', mode };
+    const n: Player = { id: `p${Date.now()}`, name: name.value.trim() || 'Captain', mode, ...(born ? { born } : {}) };
     family.players.push(n); await keepFamily(family); await start(n);
   };
   name.addEventListener('keydown', (e) => { if (e.key === 'Enter') void go(); });
-  sheet.append(el('', 'Welcome to Our Town!', 'h1'), name, row, wide('Play', () => void go(), 'sun'));
+  sheet.append(el('', 'Welcome to Our Town!', 'h1'), name, when, row, wide('Play', () => void go(), 'sun'));
   const foot = el('pair'); if (family.players.length) foot.append(wide('Back', who)); foot.append(wide('Grown-ups', () => void grownUps())); sheet.append(foot);
   p.append(sheet);
   show(p);

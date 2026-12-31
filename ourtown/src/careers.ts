@@ -1,4 +1,6 @@
 // The places where a career grows: lessons, training, auditions, shows and police cases. Play lends the world and the fingers.
+import type { CostumeId } from './world/life.ts';
+import { feast } from './world/year.ts';
 import { Group, Vector3, type Object3D } from 'three';
 import { Puppet, type Place, type Play } from './play.ts';
 import { keepFelt, keepNote } from './save/family.ts';
@@ -10,7 +12,8 @@ import { arena, club, Crowd, musicHall, school, station, studio, thing, trophyBa
 import { button, el, fly, ICON, wide } from './ui.ts';
 import { adjustPath, audition, DREAM_IDS, DREAMS, FIELDS, harder, help, known, makeTask, noteOf, people, perform, practise, progress, rank, stage, take, tall, toNext, WORK, workRank, YEARS, years, isJob, type Dream, type Path, type Field, type Task, type Thing } from './world/career.ts';
 import { payday } from './world/deals.ts';
-import type { WareId } from './world/goods.ts';
+import { FIRST_DYE, type WareId } from './world/goods.ts';
+import { shirt } from './world/strip.ts';
 import { JOBS, onTheWay, type JobId } from './world/study.ts';
 import { landAt, onDeck } from './world/streets.ts';
 import type { KindId, Town } from './world/town.ts';
@@ -26,15 +29,27 @@ const WORKWEAR: Record<JobId, Partial<Dress>> = { doctor: { coat: '#ffffff', top
 const BELT = ['#ffffff', '#ffc83d', '#62c76b', '#4fb0f0', '#2d2350'];
 /** On the Moon and outside the station nobody goes without a suit. */
 export const suited = (t: Town) => { const l = landAt(...t.walk); return l === 'moon' || (l === 'station' && !onDeck(t.walk[1])); };
+/** On the pitch everybody wears the football shirt. */
+export const pitch = { on: false };
+export const kitted = (t: Town): Dress => { const s = shirt(t.strip), d: Dress = { ...t.look, ...s, num: false, low: 'shorts', shoes: '#ff5d7d' }; delete d.cut; if (t.age >= 60) d.hair = '#e8e4ee'; return d; };
+const JACKETS = ['track', 'tiedye', 'varsity', 'puffer', 'cardigan', 'vest'] as const;
 /** What you wear once you live your dream, or for your job. What you put on yourself comes on top. */
-export function outfit(t: Town): Dress {
-  const d = { ...living(t) }, on = (w: WareId) => t.wear.includes(w), hat = (['helmet', 'beanie', 'cap', 'crown'] as const).find(on) ?? (on('fedora') ? 'brim' as const : undefined);
-  if (hat) d.hat = hat; if (on('shades')) d.shades = true;
-  if (on('kit') || on('raincoat') || on('suit') || on('gown') || on('tux')) { delete d.coat; delete d.apron; d.glow = false; }
+export function outfit(t: Town): Dress { if (t.crime.cell && !pitch.on) return { ...plainly(t), top: '#8d95a3', legs: '#6d7584', cut: 'sweater', low: undefined, shoes: '#3e434d' }; const d = pitch.on || !t.needs.costume || feast(t) !== 'halloween' || suited(t) ? dressing(t) : null; return d ?? { ...plainly(t), ...COSTUME[t.needs.costume as CostumeId] }; }
+const plainly = (t: Town): Dress => { const { cut: _c, low: _l, ...l } = t.look; return { ...l, num: false }; };
+export const COSTUME: Record<CostumeId, Partial<Dress>> = { ghost: { top: '#f6f6fc', legs: '#f6f6fc', coat: '#f6f6fc', cape: '#ececf8', hat: 'ghost', shoes: '#f6f6fc' }, witch: { top: '#4b2f86', legs: '#1d1a24', gown: '#4b2f86', cape: '#1d1a24', hat: 'witch', shoes: '#1d1a24' }, pumpkin: { top: '#f28a1e', legs: '#3f6b2f', coat: '#f28a1e', hat: 'pumpkin', shoes: '#3f6b2f' }, skeleton: { top: '#1d1a24', legs: '#1d1a24', cut: 'sweater', bones: true, shoes: '#1d1a24', paint: 'skull' }, vampire: { top: '#ffffff', legs: '#1d1a24', coat: '#1d1a24', cape: '#8f1022', shoes: '#1d1a24', paint: 'vampire' }, cat: { top: '#26222e', legs: '#26222e', cut: 'sweater', clip: 'ears', clipc: '#26222e', shoes: '#26222e', paint: 'cat' } };
+function dressing(t: Town): Dress {
+  if (pitch.on) return kitted(t);
+  const d = { ...living(t) }, on = (w: WareId) => t.wear.includes(w), hat = (['helmet', 'beanie', 'cap', 'crown', 'tiara'] as const).find(on) ?? (on('fedora') ? 'brim' as const : (['bucket', 'beret', 'visor'] as const).find(on)), dye = (w: keyof typeof FIRST_DYE) => t.dye[w] ?? FIRST_DYE[w];
+  if (hat) d.hat = hat; if (hat === 'bucket' || hat === 'beret' || hat === 'visor') d.hatc = dye(hat); if (on('shades')) d.shades = true;
+  if (on('kit') || on('raincoat') || on('suit') || on('gown') || on('tux') || on('sequin') || on('blazer') || JACKETS.some(on)) { delete d.coat; delete d.apron; d.glow = false; }
   if (on('kit')) { d.top = '#ffffff'; d.legs = '#2d2350'; d.num = true; } if (on('raincoat')) { d.coat = '#ffc83d'; d.num = false; } if (on('suit')) { d.coat = '#2d3f8f'; d.top = '#ffffff'; d.legs = '#1d2350'; d.num = false; }
   if (on('gown')) { d.gown = d.top = t.dye.gown ?? '#8f1f4a'; d.num = false; } if (on('tux')) { d.coat = t.dye.tux ?? '#5b1834'; d.top = '#ffffff'; d.legs = '#1d1a24'; d.trim = true; d.num = false; }
-  if (suited(t)) return { skin: d.skin, hair: d.hair, style: ['bun', 'pony', 'afro', 'curly', 'spiky', 'long', 'waves', 'braids'].includes(d.style) ? 'bob' : d.style, ...(d.form ? { form: d.form } : {}), top: '#f4f6fb', legs: '#e3e8f2', hat: 'space', shoes: '#c9d2e3', cut: 'hoodie' };
-  if (on('sneakers')) d.shoes = '#e8b33c'; if (on('chain')) d.chain = true; if (on('watch')) d.watch = true; if (on('handbag')) d.bag = t.dye.handbag ?? '#e8b33c';
+  if (on('sequin')) { d.coat = t.dye.sequin ?? '#c0307a'; d.top = '#ffffff'; d.legs = '#1d1a24'; d.trim = d.glow = true; d.num = false; } if (on('cape')) d.cape = t.dye.cape ?? '#8f1f2f';
+  const j = JACKETS.find(on); if (j) { d.cut = j; d.top = dye(j); d.num = false; } if (on('blazer')) { d.coat = dye('blazer'); d.top = '#2d2350'; d.legs = '#1d1a24'; d.num = false; }
+  if (suited(t)) return { skin: d.skin, hair: d.hair, style: ['bun', 'pony', 'afro', 'curly', 'spiky', 'long', 'waves', 'braids', 'buns', 'bubble', 'halfup', 'fringe', 'side', 'puffs', 'swept'].includes(d.style) ? 'bob' : d.style, ...(d.form ? { form: d.form } : {}), top: '#f4f6fb', legs: '#e3e8f2', hat: 'space', shoes: '#c9d2e3', cut: 'hoodie' };
+  const has = <T extends string>(l: readonly T[]) => l.find((x) => on(x as unknown as WareId)), shoes = has(['sandals', 'chunky', 'boots'] as const), bag = has(['belt', 'cross'] as const), neck = has(['scarf', 'choker', 'heart'] as const), wrist = has(['bangles', 'smart'] as const), clip = has(['phones', 'ears'] as const);
+  if (shoes) { d.kick = shoes; d.shoes = dye(shoes); } if (on('sneakers') || on('silver')) delete d.kick; if (bag) { d.pack = bag; d.packc = dye(bag); } if (on('backpack')) { d.pack = 'backpack'; d.packc = dye('backpack'); } if (neck) { d.charm = neck; d.charmc = dye(neck); } if (wrist) { d.cuff = wrist; d.cuffc = wrist === 'smart' ? dye('smart') : '#e8b33c'; } if (clip) { d.clip = clip; d.clipc = dye(clip); } if (on('drop')) d.ear = 'drop';
+  if (on('sneakers')) d.shoes = '#e8b33c'; if (on('silver')) d.shoes = '#dfe5f0'; if (on('chain')) d.chain = true; if (on('pearls')) d.pearls = true; if (on('watch')) d.watch = true; if (on('handbag')) d.bag = t.dye.handbag ?? '#e8b33c';
   return d;
 }
 /** Clothes for work take the place of your own cut. Hair, face and build are always yours. */
@@ -66,10 +81,11 @@ export class Careers {
   lead(e: Lead) { this.clear(); this.extra = e; this.round = 0; this.topics = []; this.left = e.n + (this.g.player.mode === 'tricky' ? 1 : 0); this.mode = 'practise'; this.g.did = []; this.next(); this.g.frameView(); }
 
   constructor(private g: Play) {
-    for (const [p, m] of [['school', school()], ['film', studio()], ['law', station()], ['music', musicHall()], ['sport', club()], ['arena', arena()]] as const) { m.position.set(AT[p][0], 0, AT[p][1]); g.world.add(m); }
+    for (const [p, m] of [['school', school()], ['film', studio()], ['law', station()], ['music', musicHall()], ['sport', club()], ['arena', arena()]] as const) { m.position.set(AT[p][0], 0, AT[p][1]); g.world.add(m); if (p === 'law') this.station = m; }
     for (const f of Object.keys(BOSS) as Field[]) { const a = new Person(BOSS[f].d); this.boss[f] = a; g.world.add(a); this.stand(f, f); }
     this.crowd.visible = false; this.ball.g.visible = false; g.world.add(this.crowd, this.set, this.ball.g);
   }
+  station!: Object3D; get guard() { return this.boss.law; }
   private get t() { return this.g.t; }
   private get at() { return AT[this.g.place as Field]; }
   private get who() { return this.extra?.who ?? this.boss[this.field]; }
@@ -96,6 +112,7 @@ export class Careers {
     else if (f === 'fight') choices.push(wide('Train', () => this.run('practise', 1), 'sun'), wide(r ? 'What can I do now?' : 'Why learn this?', () => this.say(r ? 'If a thief comes, you can block and hold. If somebody else is in trouble, you can stand in front of them. And you never hit first.' : 'Most of the time a loud voice and quick feet are enough. If they are not, you know how to block. With the yellow belt you can protect others, too.', { choices: [wide('Let us train', () => this.run('practise', 1), 'sun')] })));
     else if (f === 'law') { choices.push(wide('Solve a case', () => this.run('show', 1), 'sun')); if (r) choices.push(wide('Catch a thief', () => { this.g.go('walk'); this.g.walk.lands.chase(); })); }
     else { choices.push(wide('Practise', () => this.run('practise', 1), p.in || p.n >= 3 ? '' : 'sun')); choices.push(p.in ? wide(show[f]!, () => this.run('show', 2), 'sun') : wide(f === 'film' ? 'Audition' : 'Try out', () => this.run('audition', 1), p.n >= 3 ? 'sun' : '')); }
+    if (f === 'film' && p.in && this.g.walk.chapters.land('country')) choices.push(wide('Shoot outdoors', () => { this.g.go('walk'); const t = this.g.t; if (!t.been.includes('country')) t.been.push('country'); this.g.walk.lands.travel('bus', [1343, 601.4], 'To the film set!', () => this.g.keep(true)); }));
     this.say(hello[f], { small: `${small}${r >= 2 && show[f] ? ' The arena in the big city waits for you, too.' : ''}`, choices });
   }
 
@@ -138,6 +155,7 @@ export class Careers {
   private hint() { const k = this.task; if (!k || this.busy) return; const id = help(k), o = this.things.find((q) => q.t.id === id)!; for (let i = 0; i < 3; i++) this.g.later(i * 0.6, () => { o.p.jump(3); o.p.boing(5); }); sfx.lift(); this.ask(k.line); }
 
   poke(x: number, y: number) {
+    if (this.t.crime.cell && this.g.place === 'law') { sfx.giggle(); return true; }
     if (!isCareer(this.g.place) && !this.extra) return false;
     const k = this.task, hit = k && !this.busy && this.g.stage.pick(this.things.map((o) => o.p.g), x, y, 42), o = hit && this.things.find((q) => q.p.g === hit);
     if (k && o) { this.touch(k, o); return true; }

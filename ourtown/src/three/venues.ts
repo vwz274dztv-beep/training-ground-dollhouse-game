@@ -248,4 +248,4 @@ export function snow() {
 }
 /** A thin white cover for the home town. */
 export const cover = () => { const m = new Mesh(new BoxGeometry(170, 0.01, 44), new MeshLambertMaterial({ color: '#f5f9ff', transparent: true, opacity: 0.82 })); m.position.set(57, -0.105, 15.4); m.receiveShadow = true; return m; };
-export const landOf: Record<Land, string> = { town: 'Our Town', north: 'the winter land', city: 'the big city', hills: 'Sunset Hills', stadium: 'the football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'the Moon', station: 'the space station' };
+export const landOf: Record<Land, string> = { country: 'the countryside', abroad: 'the wide world', town: 'Our Town', north: 'the winter land', city: 'the big city', hills: 'Sunset Hills', stadium: 'the football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'the Moon', station: 'the space station', track: 'Silver Bend racing park' };

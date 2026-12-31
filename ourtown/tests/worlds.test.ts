@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AREAS_, learn, mendMind, newMind, nut, nutNote, type Field_ } from '../src/world/brain.ts';
-import { adopt, call, mendZoo, PETS, PET_IDS } from '../src/world/pets.ts';
-import { BRAND_IDS, brand, calls, deal, mendPro, offers, played, sign, theirs, worth } from '../src/world/pro.ts';
+import { adopt, call, mendZoo, newZoo, PETS, PET_IDS } from '../src/world/pets.ts';
+import { BRAND_IDS, brand, calls, deal, mendPro, offers, played, sign, worth } from '../src/world/pro.ts';
 import { TIPS } from '../src/world/report.ts';
 import { canGuard, guarded } from '../src/world/rich.ts';
 import { checkPack, mendSpace, pack, packHint, packNote, pickRock } from '../src/world/space.ts';
@@ -15,12 +15,12 @@ test('two contracts, one of them is better, and both can be worked out', () => {
 });
 test('a career: contract, brand, pay, golden boot, and an end', () => {
   const t = newTown(), [o] = offers(t, 'easy'); assert.ok(!deal(t, 'water')); sign(t, o); assert.equal(t.coins, o.once); assert.ok(t.fans.n >= 10); t.fans.n = 150; assert.ok(calls(t).includes('boom') && !calls(t).includes('world'));
-  const before = t.coins; assert.ok(deal(t, 'boom')); assert.equal(t.coins, before + brand('boom').once); t.trust = 10; let ended = false; for (let i = 0; i < 6; i++) { const had = t.coins, p = played(t, 5, 1); assert.equal(t.coins, had + p.all - p.back); ended ||= p.end; } assert.ok(ended); assert.equal(t.trust, 10 + brand('boom').trust); assert.equal(t.pro.goals, 30); assert.equal(t.pro.boots, 1); assert.equal(t.stock.trophy, 1); assert.equal(t.pro.brand, '');
-  for (let i = 0; i < 50; i++) assert.ok(theirs(2) <= 2); for (const b of BRAND_IDS) assert.ok(brand(b).ask.length > 20); assert.deepEqual(mendPro({ club: 'nobody', goals: -4, brand: 'x', done: ['boom', 'zzz'] }), { ...newTown().pro, done: ['boom'] });
+  const before = t.coins; assert.ok(deal(t, 'boom')); assert.equal(t.coins, before + brand('boom').once); t.trust = 10; let ended = false; for (let i = 0; i < 6; i++) { const had = t.coins, p = played(t, 5, 1); assert.equal(t.coins, had + p.all - p.back); ended ||= p.end; } assert.ok(ended); assert.equal(t.trust, 10 + brand('boom').trust); assert.equal(t.pro.goals, 30); assert.equal(t.pro.boots, 1); assert.equal(t.stock.trophy, 3); /* a golden boot, and two golden cups for six wins */ assert.equal(t.pro.brand, '');
+  for (const b of BRAND_IDS) assert.ok(brand(b).ask.length > 20); assert.deepEqual(mendPro({ club: 'nobody', goals: -4, brand: 'x', done: ['boom', 'zzz'] }), { ...newTown().pro, done: ['boom'] });
 });
 test('many animals, each with a true line, and two come along', () => {
   assert.ok(PET_IDS.length >= 50); const t = newTown(); assert.equal(adopt(t, 'lion'), 'coins'); t.coins = 200; for (const p of ['lion', 'owl', 'snail'] as const) assert.equal(adopt(t, p), 'yes'); assert.equal(adopt(t, 'owl'), 'have'); assert.deepEqual(t.zoo.out, ['owl', 'snail']); call(t, 'owl'); assert.deepEqual(t.zoo.out, ['snail']); call(t, 'bear'); assert.equal(t.zoo.out.length, 1);
-  assert.deepEqual(mendZoo({ own: ['lion', 'dragon', 'lion'], out: ['dragon', 'lion'], fed: 2.4 }), { own: ['lion'], out: ['lion'], fed: 2 }); for (const p of PET_IDS) assert.ok(PETS[p].fact.length > 10 && PETS[p].price > 0);
+  assert.deepEqual(mendZoo({ own: ['lion', 'dragon', 'lion'], out: ['dragon', 'lion'], fed: 2.4 }), { ...newZoo(), own: ['lion'], out: ['lion'], fed: 2 }); for (const p of PET_IDS) assert.ok(PETS[p].fact.length > 10 && PETS[p].price > 0);
 });
 test('hard questions: one right idea, a hint that does not give it away, and quiet steps', () => {
   for (const f of Object.keys(AREAS_) as Field_[]) for (const mode of ['easy', 'tricky'] as const) for (let lv = 0; lv < 4; lv++) for (let i = 0; i < 60; i++) { const k = nut(mode, f, lv); assert.equal(k.options.filter((o) => o === k.good).length, 1, k.line); assert.ok(k.options.length >= 3 && new Set(k.options).size === k.options.length, k.line); assert.ok(TIPS[k.topic], k.topic); assert.ok(k.hint && k.why, k.line); assert.ok(!k.options.some((o) => /NaN|undefined/.test(o)) && !/NaN|undefined/.test(k.line + k.why + k.hint)); }

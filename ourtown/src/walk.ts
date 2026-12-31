@@ -1,4 +1,9 @@
 // Out in the streets: running about, meeting neighbours, football, and small stories. Play lends the world and the fingers.
+import { Birthday } from './birthday.ts';
+import { Jail } from './jail.ts';
+import { Living } from './living.ts';
+import { give, weak } from './world/life.ts';
+import { feast } from './world/year.ts';
 import { Games } from './games.ts';
 import { Villa } from './villa.ts';
 import { Group, Plane, Vector3 } from 'three';
@@ -6,7 +11,12 @@ import { Fun } from './fun.ts';
 import { Lands } from './lands.ts';
 import { Bag } from './bag.ts';
 import { Guard } from './guard.ts';
+import { PLOT_AT } from './world/country.ts';
 import { Phone } from './phone.ts';
+import { Party } from './party.ts';
+import { Patrol } from './patrol.ts';
+import { Wheels } from './wheels.ts';
+import { YearEnd } from './yearend.ts';
 import { Chapters } from './chapters.ts';
 import { Ending } from './ending.ts';
 import { Fame } from './fame.ts';
@@ -34,13 +44,13 @@ export const DRESS: Record<FolkId, Dress> = {
 };
 // The stranger looks like anybody else. It is what somebody asks that counts, not how they look.
 const STRANGER: Dress = { skin: '#f0c39a', hair: '#7b4a2a', style: 'short', top: '#4fb0f0', legs: '#4b3a86' };
-export const NAMES: Record<Door, string> = { home: 'My house', bakery: 'Bakery', market: 'Market', post: 'Post office', bank: 'Bank', hall: 'Town hall', park: 'Help in the park', school: 'School', film: 'Film studio', law: 'Police station', music: 'Music hall', sport: 'Sports club', arena: 'Arena', fight: 'Fight school', ski: 'Snow shop', books: 'Book shop', college: 'College', jobs: 'Job centre', clothes: 'Clothes shop', food: 'Supermarket', gadgets: 'Gadget shop', hospital: 'Hospital', tower: 'Airport tower', toys: 'Toy shop', office: 'Design office', eat: 'Restaurant', fire: 'Fire station', bikes: 'Bike shop', pets: 'Pets and vet', news: 'Town paper', lux: 'Maison Lumi', jewel: 'Golden Hour', cars: 'Velvet Motors' };
+export const NAMES: Record<Door, string> = { home: 'My house', bakery: 'Bakery', market: 'Market', post: 'Post office', bank: 'Bank', hall: 'Town hall', park: 'Help in the park', school: 'School', film: 'Film studio', law: 'Police station', music: 'Music hall', sport: 'Sports club', arena: 'Arena', fight: 'Fight school', beauty: 'Beauty parlour', hotel: 'Grand hotel', dine: 'Restaurant Luna', paws: 'Dog boutique', teen: 'NOVA fashion', ski: 'Snow shop', books: 'Book shop', college: 'College', jobs: 'Job centre', clothes: 'Clothes shop', food: 'Supermarket', gadgets: 'Gadget shop', hospital: 'Hospital', tower: 'Airport tower', toys: 'Toy shop', office: 'Design office', eat: 'Restaurant', fire: 'Fire station', bikes: 'Bike shop', pets: 'Pets and vet', news: 'Town paper', lux: 'Maison Lumi', jewel: 'Golden Hour', cars: 'Velvet Motors' };
 const GROUND = new Plane(new Vector3(0, 1, 0), 0), RUN = 5.2, STROLL = 1.5;
 interface Walker { id: FolkId; a: Person; p: Puppet; x: number; z: number; path: Spot2[]; wait: number; said: number; mark: Group }
 
 export class Walk {
   x: number; z: number; ry = 0.3;
-  private fun: Fun; lands: Lands; sights: Sights; worlds: Worlds; zoo: Zoo; brains: Brains; villa: Villa; games: Games; bag: Bag; guard: Guard; phone: Phone; fame: Fame; chapters: Chapters; ending: Ending; private map_ = { x: 17, z: 9.4 };
+  private fun: Fun; lands: Lands; sights: Sights; worlds: Worlds; zoo: Zoo; brains: Brains; villa: Villa; games: Games; bag: Bag; wheels: Wheels; yearend: YearEnd; jail: Jail; living: Living; birthday: Birthday; patrol: Patrol; party: Party; guard: Guard; phone: Phone; fame: Fame; chapters: Chapters; ending: Ending; private map_ = { x: 17, z: 9.4 };
   private group = new Group();
   private folk: Walker[] = [];
   private cat = new Puppet(item('cat', '#ff9d4d')); private purse = new Puppet(purse());
@@ -54,7 +64,7 @@ export class Walk {
 
   constructor(private g: Play) {
     [this.x, this.z] = open(g.t, ...g.t.walk) ? g.t.walk : near(g.t, ...g.t.walk);
-    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.worlds = new Worlds(g, this); this.zoo = new Zoo(g, this); this.brains = new Brains(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.chapters = new Chapters(g, this); this.ending = new Ending(g, this); this.group.add(this.phone.group, this.fame.group, this.chapters.group, this.ending.group, green(), this.fun.group, this.lands.group, this.sights.group, this.worlds.group, this.zoo.group, this.villa.group, this.games.group, this.bag.group, this.guard.group);
+    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.worlds = new Worlds(g, this); this.zoo = new Zoo(g, this); this.brains = new Brains(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.wheels = new Wheels(g, this); this.yearend = new YearEnd(g, this); this.living = new Living(g, this); this.jail = new Jail(g, this); this.group.add(this.jail.group); this.birthday = new Birthday(g, this); g.world.add(this.birthday.group); this.patrol = new Patrol(g, this); this.party = new Party(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.chapters = new Chapters(g, this); this.ending = new Ending(g, this); this.group.add(this.phone.group, this.fame.group, this.chapters.group, this.ending.group, green(), this.fun.group, this.lands.group, this.sights.group, this.worlds.group, this.zoo.group, this.villa.group, this.games.group, this.bag.group, this.guard.group, this.wheels.group, this.patrol.group, this.party.group);
     for (const a of [-1, 1]) { const m = item('goal'); m.scale.setScalar(1.7); m.position.set(PITCH.x + a * PITCH.w, -0.12, PITCH.z); m.rotation.y = -a * Math.PI / 2; this.group.add(m); }
     for (const id of FOLK_IDS) {
       const a = new Person(DRESS[id]), [x, z] = NEIGHBOURS[id].haunts[0], mark = new Group(), s = sign('!', 0.42, 0.5, '#ffc83d', '#3b2a4a'); mark.add(s); mark.position.y = 2.25; mark.visible = false; a.add(mark);
@@ -82,8 +92,8 @@ export class Walk {
   // ---- coming and going
   view() { if (this.ending.on) return this.ending.view(); const far = this.worlds.view(); if (far) return far; if (landAt(this.x, this.z) === 'hills' && this.villa.gaze > 0) return { x: this.x, y: 5.5, z: this.z, w: 24, h: 15, pitch: 0.02 }; if (landAt(this.x, this.z) === 'hills') return { x: this.x, y: this.villa.on?.kind === 'slide' ? 1.6 : 1.4, z: this.z, w: 16, h: 9.6, pitch: this.z > 411 && this.z < 426 ? 0.42 : 0.34 }; if (this.away) { const back = this.z > 422.5 && this.z < 430.6 && !!roomAt(this.t, this.x, 434); return { x: this.x, y: this.sights.y, z: this.z, w: this.sights.on?.kind === 'wheel' ? 21 : 17, h: this.sights.on?.kind === 'wheel' ? 13 : 10.5, pitch: back ? 1.02 : 0.3 }; } const back = this.z < 12.2 && this.z > 7.6 && !!roomAt(this.t, this.x, 15); return { x: this.x, y: 0.7, z: this.z, w: 15, h: 10, pitch: back ? 1.02 : 0.62 }; }
   leave(to: Place) {
-    this.ending.leave();
-    this.fun.leave(); this.lands.leave(); this.sights.leave(); this.worlds.leave(); this.villa.leave(); this.games.leave(); this.bag.leave(); this.guard.leave(); this.phone.leave(); for (const e of this.arrows) e.remove(); this.arrows = [];
+    this.ending.leave(); this.jail.leave();
+    this.fun.leave(); this.lands.leave(); this.sights.leave(); this.worlds.leave(); this.villa.leave(); this.games.leave(); this.bag.leave(); this.guard.leave(); this.patrol.leave(); this.party.leave(); this.phone.leave(); for (const e of this.arrows) e.remove(); this.arrows = [];
     this.stick = null; this.keys.clear(); this.path = []; this.goal = null; this.talking = null; this.pad.hidden = true; this.act.replaceChildren(); this.doing = '';
     const from = this.g.place;
     if (to === 'walk' && from !== 'walk' && from !== 'town') [this.x, this.z] = DOORS[from];
@@ -106,7 +116,7 @@ export class Walk {
   /** Somebody close, to share with. */
   friend(): { name: string; a: Person } | null { const f = this.folk.find((q) => Math.hypot(q.x - this.x, q.z - this.z) < 3); return f ? { name: NEIGHBOURS[f.id].name, a: f.a } : this.lands.friend(); }
   /** What the map shows at once, and how far it goes. */
-  private get edge() { const l = landAt(this.x, this.z); if (isNew(l)) { const { x0, x1 } = LANDS[l], m = (x0 + x1) / 2; return { x: [Math.min(m, x0 + 25), Math.max(m, x1 - 25)], z: l === 'station' ? [414, 420] : [413, 430], s: 26 }; } return l === 'north' ? { x: [-37, 23], z: [413, 432], s: 34 } : l === 'city' ? { x: [107, 197], z: [413, 434], s: 34 } : l === 'hills' ? { x: [327, 420], z: [413, 432], s: 34 } : { x: [17, 114], z: [9.4, 33], s: 34 }; }
+  private get edge() { const l = landAt(this.x, this.z); if (isNew(l)) { const { x0, x1 } = LANDS[l], m = (x0 + x1) / 2; if (l === 'country') return { x: [1240, 1520], z: [430, 612], s: 60 }; if (l === 'abroad') return { x: [1645, 1659], z: [414, 424], s: 14 }; return { x: [Math.min(m, x0 + 25), Math.max(m, x1 - 25)], z: l === 'station' ? [414, 420] : [413, 430], s: 26 }; } return l === 'north' ? { x: [-37, 23], z: [413, 432], s: 34 } : l === 'city' ? { x: [107, 197], z: [413, 434], s: 34 } : l === 'hills' ? { x: [327, 420], z: [413, 432], s: 34 } : { x: [17, 114], z: [9.4, 33], s: 34 }; }
   /** On the map you see yourself, a little bigger. */
   map() {
     const land = landAt(this.x, this.z), e = this.edge, low = (e.z[0] + e.z[1]) / 2;
@@ -118,7 +128,7 @@ export class Walk {
   private arrows: HTMLElement[] = [];
   private turns() { const q = this.edge; this.arrows.forEach((e, i) => { if (i < 2) e.hidden = i ? this.map_.x > q.x[1] - 1 : this.map_.x < q.x[0] + 1; else e.classList.toggle('up', this.map_.z > (q.z[0] + q.z[1]) / 2); }); }
   /** The map starts where you are, and a finger moves it. */
-  mapView(fresh: boolean) { if (fresh) this.map_ = { x: this.x, z: this.away ? (this.z > 429 ? 432 : 415) : this.z > 36 ? 33 : 14 }; this.pan(0, 0); return { ...this.map_, y: 0, w: 54, h: 35, pitch: 0.8 }; }
+  mapView(fresh: boolean) { if (fresh) this.map_ = { x: this.x, z: this.away ? (landAt(this.x, this.z) === 'country' ? this.z : this.z > 429 ? 432 : 415) : this.z > 36 ? 33 : 14 }; this.pan(0, 0); const wide_ = landAt(this.x, this.z) === 'country' ? 1.8 : 1; return { ...this.map_, y: 0, w: 54 * wide_, h: 35 * wide_, pitch: 0.8 }; }
   pan(dx: number, dy: number) {
     const q = this.edge, k = 54 / Math.max(300, this.g.stage.w), m = this.map_; m.x = Math.max(q.x[0], Math.min(q.x[1], m.x - dx * k)); m.z = Math.max(q.z[0], Math.min(q.z[1], m.z - dy * k * 1.4)); if (dx || dy) { this.turns(); this.g.stage.follow(m.x, m.z, 0.8); } }
   private tag() { const e = el('you', 'You'); this.g.layer.append(e); return e; }
@@ -158,6 +168,8 @@ export class Walk {
     return true;
   }
   up(id: number) { if (this.stick?.id === id) { this.stick = null; this.rest(); this.save(); } }
+  /** Where the finger or the keys push. */
+  get push() { const k = (n: string) => Number(this.keys.has(n)); return this.keys.size ? { dx: k('r') - k('l'), dz: k('d') - k('u'), keys: true } : { dx: this.stick?.dx ?? 0, dz: this.stick?.dy ?? 0, keys: false }; }
   private rest() { this.pad.style.transform = ''; this.pad.classList.remove('on'); this.knob.style.transform = ''; }
   tap(x: number, y: number) {
     const who = this.folk.find((f) => f.a === this.g.stage.pick(this.folk.map((q) => q.a), x, y, 30));
@@ -190,7 +202,7 @@ export class Walk {
     if (this.here) this.kick(dt);
     if (!this.away) this.fun.tick(dt, this.here); this.lands.tick(dt, this.here);
     if (this.bag.riding && (this.lands.sits || this.fun.riding || this.fun.on || this.sights.on || this.worlds.busy || this.worlds.riding)) this.bag.stop();
-    const land = landAt(this.x, this.z); if (land === 'north' || land === 'city') this.sights.tick(dt, land); this.worlds.tick(dt, this.here); this.zoo.tick(dt, this.here); this.villa.tick(dt, this.here); this.games.tick(dt, this.here); this.bag.tick(dt, this.here); this.guard.tick(dt, this.here, !this.g.visiting && this.g.hooks.thieves() && !this.lands.sits && !this.lands.busy && !this.lands.chasing && !this.fun.on && !this.sights.on && !this.villa.on && land !== 'hills' && !isNew(land) && !this.games.busy && !this.phone.busy && !this.stranger.on); this.phone.tick(dt, this.here); this.fame.tick(dt, this.here);
+    const land = landAt(this.x, this.z); if (land === 'north' || land === 'city') this.sights.tick(dt, land); this.worlds.tick(dt, this.here); this.zoo.tick(dt, this.here); this.villa.tick(dt, this.here); this.games.tick(dt, this.here); this.bag.tick(dt, this.here); this.wheels.tick(dt); this.patrol.tick(dt, this.here); this.party.tick(dt, this.here); this.yearend.tick(dt, this.here); this.living.tick(dt, this.here); this.jail.tick(dt, this.here); this.birthday.tick(dt, this.here); this.guard.tick(dt, this.here, !this.g.visiting && this.g.hooks.thieves() && !this.lands.sits && !this.lands.busy && !this.lands.chasing && !this.fun.on && !this.sights.on && !this.villa.on && land !== 'hills' && !isNew(land) && !this.games.busy && !this.phone.busy && !this.jail.chased && !this.stranger.on); this.phone.tick(dt, this.here); this.fame.tick(dt, this.here && !this.jail.chased);
     for (const d of this.ducks) { d.a += dt * 0.22; d.p.to(POND.x + Math.sin(d.a) * 1.9, -0.08, POND.z + Math.cos(d.a) * 1.7, d.a + Math.PI / 2); d.p.tick(dt); }
     // Pip hides, or comes along behind you.
     const h = hiding(t), along = t.told.includes('cat+'), mina = this.folk.find((f) => f.id === 'mina')!;
@@ -199,24 +211,27 @@ export class Walk {
     else { const [x, z, r] = along ? [this.x, this.z, this.ry] : [mina.x, mina.z, mina.p.ry], tx = x - Math.sin(r) * 0.95 + Math.cos(r) * 0.3, tz = z - Math.cos(r) * 0.95 - Math.sin(r) * 0.3; this.cat.to(tx, -0.1, tz, r); if (along && this.me.a.walking && this.cat.hop < 0.01) this.cat.jump(1.8); }
     this.cat.tick(dt); this.purse.g.visible = purseLies(t); this.purse.tick(dt);
     const s = this.stranger; s.a.visible = s.on; if (s.on) { s.p.tick(dt); s.a.tick(dt); }
-    if (this.here) { this.look(); const v = this.view(); if (this.ending.on) this.g.stage.follow(v.x, v.z, v.pitch, v); else this.g.stage.follow(this.x, this.z - (still ? 2.3 : 0), v.pitch, v); } // while talking, the bubble needs room above
+    if (this.here) { this.look(); const v = this.view(); if (this.ending.on) this.g.stage.follow(v.x, v.z, v.pitch, v); else { const q = this.wheels.ahead; this.g.stage.follow(this.x + q.x, this.z + q.z - (still ? 2.3 : 0), v.pitch, q.more ? { ...v, w: v.w + q.more, h: v.h + q.more * 0.6 } : v); } } // while talking, the bubble needs room above
   }
   private stroll(dt: number) {
+    if (this.jail.held) { this.stick = null; this.keys.clear(); this.path = []; this.goal = null; this.rest(); return; }
     if (this.ending.on) { this.stick = null; this.keys.clear(); this.path = []; this.goal = null; this.ending.tick(dt); return; }
     if (this.villa.swims && this.bag.riding) this.bag.stop(); const pull = this.keys.size || (this.stick && Math.hypot(this.stick.dx, this.stick.dy) > 0.5) || this.path.length;
     if (this.fun.on && pull && this.fun.on.kind !== 'slide') this.fun.off(); if (this.sights.on && pull && this.sights.on.kind === 'spring') this.sights.off(); if (this.villa.on && pull && this.villa.on.kind !== 'slide') this.villa.off();
+    { const s = this.stick; if (s && this.worlds.racing && (s.dx || s.dy)) { const r = this.pad.offsetWidth / 2; this.pad.classList.add('on'); this.pad.style.transform = `translate(${s.x - r - this.pad.offsetLeft}px,${s.y - r - this.pad.offsetTop}px)`; this.knob.style.transform = `translate(${s.dx * 42}px,${s.dy * 42}px)`; } }
     if (this.fun.carry(dt) || this.sights.carry(dt) || this.worlds.carry(dt) || this.villa.carry(dt)) { this.path = []; this.mark(); return; }
     const s = this.stick, { a, p } = this.me; let dx = s?.dx ?? 0, dz = s?.dy ?? 0;
     if (s && (dx || dz)) { const r = this.pad.offsetWidth / 2; this.pad.classList.add('on'); this.pad.style.transform = `translate(${s.x - r - this.pad.offsetLeft}px,${s.y - r - this.pad.offsetTop}px)`; this.knob.style.transform = `translate(${dx * 42}px,${dz * 42}px)`; }
     if (this.keys.size) { const k = (n: string) => Number(this.keys.has(n)); dx = k('r') - k('l'); dz = k('d') - k('u'); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; this.path = []; this.goal = null; }
-    let speed = RUN * this.fun.speed * this.lands.speed * this.bag.speed * this.villa.speed * this.games.speed * this.worlds.speed;
+    let speed = RUN * this.fun.speed * this.lands.speed * this.bag.speed * this.villa.speed * this.games.speed * this.worlds.speed * (!this.g.visiting && weak(this.t) && !this.bag.riding ? 0.72 : 1);
     if (!dx && !dz && this.path.length) {
       const [tx, tz] = this.path[0], d = Math.hypot(tx - this.x, tz - this.z);
       if (d < 0.14 || (this.goal && this.path.length === 1 && d < 1.3)) { this.path.shift(); if (!this.path.length) { const f = this.goal; this.goal = null; this.save(); f?.(); } }
       else { dx = (tx - this.x) / d; dz = (tz - this.z) / d; speed = Math.min(speed, d / Math.max(dt, 0.01)); }
     }
     const go = Math.hypot(dx, dz); let moved = 0;
-    if (go > 0.08) {
+    if (this.bag.driving) { if (this.path.length > 1 || (this.path.length && !this.goal)) { const [tx, tz] = this.path[0], d = Math.hypot(tx - this.x, tz - this.z); if (d < 2.2) this.path.shift(); const k = Math.min(1, 0.25 + d / 9); dx *= k; dz *= k; } moved = this.wheels.go(dx, dz, dt); if (!moved && this.path.length && Math.abs(this.wheels.q.v) < 0.2 && go) this.path = this.path.slice(1); }
+    else if (go > 0.08) {
       // Small steps, so that a slow moment never jumps through a wall.
       const n = Math.ceil((go * speed * dt) / 0.12); for (let i = 0; i < n; i++) { const [x, z] = this.lands.water.boat ? float(this.x, this.z, (dx * speed * dt) / n, (dz * speed * dt) / n) : step(this.t, this.x, this.z, (dx * speed * dt) / n, (dz * speed * dt) / n); moved += Math.hypot(x - this.x, z - this.z); this.x = x; this.z = z; }
       // Neighbours step aside.
@@ -225,9 +240,9 @@ export class Walk {
     }
     if (moved) this.mark();
     a.walking = moved > 0 && !this.fun.riding && !this.bag.riding && !this.lands.water.boat; if (a.walking && a.pose !== 'stand' && p.hop < 0.05) a.pose = 'stand';
-    p.to(this.x, this.lands.sits ? this.lands.y : this.bag.riding ? this.bag.y : this.level, this.z, this.ry); if (this.lands.sits) a.pose = this.lands.water.boat === 'board' ? 'stand' : 'sit'; else if (this.bag.riding === 'bike') a.pose = 'sit';
+    p.to(this.x, this.lands.sits ? this.lands.y : this.bag.riding ? this.bag.y : this.level, this.z, this.ry); if (this.lands.sits) a.pose = this.lands.water.boat === 'board' ? 'stand' : 'sit'; else if (this.bag.riding === 'bike' || this.bag.driving) a.pose = 'sit';
     if (this.talking && Math.hypot(this.talking.x - this.x, this.talking.z - this.z) > 3.2) { this.g.bubble.hide(); this.talking = null; }
-    if (strangerComes(this.t) && this.g.bubble.e.hidden && !this.stranger.on && !this.guard.busy && !this.games.busy && a.walking && this.z > 4.5 && this.z < 12 && Math.random() < dt / 5) this.strange();
+    if (strangerComes(this.t) && this.g.bubble.e.hidden && !this.stranger.on && !this.guard.busy && !this.jail.chased && !this.games.busy && a.walking && this.z > 4.5 && this.z < 12 && Math.random() < dt / 5) this.strange();
   }
   private wander(f: Walker, dt: number) {
     if (!f.path.length) { f.a.walking = false; if ((f.wait -= dt) < 0) { const h = NEIGHBOURS[f.id].haunts, q = h[Math.floor(Math.random() * h.length)]; f.path = route(this.t, [f.x, f.z], [q[0] + Math.random() - 0.5, q[1] + Math.random() - 0.5]); f.wait = 3 + Math.random() * 6; } return; }
@@ -260,9 +275,11 @@ export class Walk {
     if (this.g.bubble.e.hidden || !this.talking || this.talking.soft) {
       const h = hiding(t), who = this.folk.map((w) => ({ w, d: Math.hypot(w.x - this.x, w.z - this.z) })).sort((a, b) => a.d - b.d)[0];
       const door = (Object.keys(DOORS) as Door[]).find((d) => (!this.g.visiting || d === 'home') && at(DOORS[d], d === 'park' ? 2 : 1.7));
-      const drop = this.phone.action(), help = this.guard.action(), hill = landAt(this.x, this.z) === 'hills', world = isNew(landAt(this.x, this.z)), play = this.games.action() ?? (world ? this.worlds.action() : hill ? this.villa.action() : this.away ? this.sights.action() : this.lands.water.boat ? null : this.fun.action()), life = this.lands.action(), pond = Math.hypot(this.x - POND.x, this.z - POND.z) < POND.r + 1.3;
+      const drop = this.phone.action(), help = this.guard.action(), hill = landAt(this.x, this.z) === 'hills', world = isNew(landAt(this.x, this.z)), play = this.games.action() ?? (world ? this.worlds.action() : hill ? this.villa.action() : this.away ? this.sights.action() : this.lands.water.boat ? null : this.birthday.action() ?? this.party.action() ?? this.fun.action()), life = this.lands.action(), pond = Math.hypot(this.x - POND.x, this.z - POND.z) < POND.r + 1.3;
       const hearts = this.g.visiting ? null : this.fame.action(), game = this.games.busy ? this.games.action() : null;
-      if (help) { name = help.name; f = help.f; }
+      const law = this.jail.action();
+      if (law) { name = law.name; f = law.f; }
+      else if (help) { name = help.name; f = help.f; }
       else if (drop) { name = drop.name; f = drop.f; }
       else if (game) { name = game.name; f = game.f; }
       else if (this.fun.on || this.sights.on || this.villa.on || this.worlds.busy || this.worlds.riding) { name = play?.name ?? ''; f = play?.f ?? f; }
@@ -271,8 +288,10 @@ export class Walk {
       else if (h && at(h, 2.4)) { name = 'Pick up Pip'; f = () => { pick(t); sfx.cheer(); this.g.keep(true); this.say(this.me.a, 'Meow! Pip comes with you. Mina will be so happy.', [], ''); }; }
       else if (purseLies(t) && at(PURSE, 1.9)) { name = 'Look at the purse'; f = () => this.found(); }
       else if (who.d < (life && !life.name.startsWith('Meet the fans') ? 0.9 : play || pond ? 1.3 : 2.2)) { name = t.met.includes(who.w.id) ? `Talk to ${NEIGHBOURS[who.w.id].name}` : 'Say hi'; f = () => this.talk(who.w); }
+      else if (this.patrol.action()) { const c = this.patrol.action()!; name = c.name; f = c.f; }
       else if (life && !life.name.startsWith('Meet the fans') && !(door && !life.name.startsWith('Take'))) { name = life.name; f = life.f; }
-      else if (play && !(door && this.fun.riding)) { name = play.name; f = play.f; }
+      else if (play && !(door && this.fun.riding)) { name = play.name; f = () => { give(t, 'fun', 12); play.f(); }; }
+      else if (door && t.needs.costume && feast(t) === 'halloween' && landAt(this.x, this.z) === 'town' && !this.g.visiting && !['home', 'park'].includes(door) && this.chapters.door(door) && !this.living.treated(door)) { name = 'Trick or treat!'; f = () => { const d = (Object.keys(DOORS) as Door[]).find((q) => at(DOORS[q], 1.9)); if (d) this.living.treat(d, d === 'beauty' ? 'Zuri' : d === 'bakery' ? 'The baker' : 'Somebody'); }; }
       else if (door) { name = !this.chapters.door(door) ? `Soon: ${NAMES[door]}` : door === 'park' ? NAMES.park : `Go in: ${this.g.visiting ? `${this.g.visiting}'s house` : door === 'home' && !t.jobs ? 'My land' : NAMES[door]}`; f = () => this.g.go(door); }
       else if (life) { name = life.name; f = life.f; }
       else if (pond) { name = 'Feed the ducks'; f = () => { sfx.quack(); for (const d of this.ducks) { d.p.jump(3 + Math.random()); d.p.boing(4); } }; }
@@ -328,13 +347,14 @@ export class Walk {
   }
   /** Only the tests use this. */
   where(what: string) {
-    if (!what) return null; const [k, v] = what.split(':'), f = this.folk.find((q) => q.id === v);
+    if (!what) return null; if (what === 'wheels') return { x: this.x, z: this.z, v: this.wheels.q.v, alt: this.wheels.alt, battery: this.wheels.battery }; if (what.startsWith('party:to')) { this.t.globe.at = what.slice(8) as never; return null; } if (what === 'patrol:on') { this.patrol.off = false; return null; } if (what === 'patrol') return this.patrol.where(); if (what.startsWith('plot:')) { const q = PLOT_AT[+what.slice(5)]; return { x: q[0], z: q[1] } as never; } if (what === 'film') return this.worlds.farm?.film.where() as never; if (what === 'party') return this.party.where() as never; const [k, v] = what.split(':'), f = this.folk.find((q) => q.id === v);
     if (k === 'folk') return { x: f!.x, z: f!.z };
     if (v === 'thief') return this.lands.robber;
     if (v === 'rob' || v === 'help') { this.guard.start(v === 'rob' ? 'me' : 'other'); return this.guard.where; }
+    if (v?.startsWith('close')) { this.villa.shield.start(Number(v.slice(5)) || 0); return this.villa.shield.at; } if (v === 'shield') return { stage: this.villa.shield.state, at: this.villa.shield.at, crew: this.villa.posts } as never;
     if (v === 'guard') return { ...this.guard.where, busy: this.guard.busy };
     if (v === 'gate' || v === 'dig' || v === 'seek') return this.games.where(v);
-    if (v === 'world') return this.worlds.where(); if (v === 'up') return { y: this.g.folk.me.p.g.position.y, fans: this.lands.stand.length }; if (v === 'drop') return this.phone.goal(); if (this.fame.where(v)) return this.fame.where(v);
+    if (v === 'pets') return this.zoo.posts as never; if (v === 'late') { this.worlds.late(); return null; } if (v === 'world') return this.worlds.where(); if (v === 'up') return { y: this.g.folk.me.p.g.position.y, fans: this.lands.stand.length }; if (v === 'drop') return this.phone.goal(); if (this.fame.where(v)) return this.fame.where(v);
     if (v === 'me') return { x: this.x, z: this.z };
     if (v === 'ball') return { x: this.ball.x, z: this.ball.z };
     const [x, z] = v.split(',').map(Number); if (this.here) { this.x = x; this.z = z; this.path = []; this.goal = null; this.lands.air(); } return { x, z };

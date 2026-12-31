@@ -1,15 +1,25 @@
 // Animals and birds that can live with you: what they cost, how they are built, and what is true about them. No drawing here.
+import type { OutfitId } from './petcare.ts';
+import { OUTFITS } from './petcare.ts';
 import type { Town } from './town.ts';
 /** How a four-legged friend is built. Numbers are sizes next to a cat. */
-export interface Beast { size: number; c: string; belly?: string; leg?: number; neck?: number; snout?: number; ears?: 'up' | 'long' | 'round' | 'flop' | 'big' | 'none'; tail?: 'long' | 'bushy' | 'short' | 'curl' | 'tuft' | 'none'; mark?: 'stripes' | 'spots' | 'patches' | 'mask'; ink?: string; extra?: 'mane' | 'trunk' | 'horns' | 'antlers' | 'spikes' | 'wool' | 'pouch' | 'horsehair' | 'shell' | 'armour' | 'hump' }
+export interface Beast { size: number; c: string; belly?: string; leg?: number; neck?: number; snout?: number; ears?: 'up' | 'long' | 'round' | 'flop' | 'big' | 'none'; tail?: 'long' | 'bushy' | 'short' | 'curl' | 'tuft' | 'none'; mark?: 'stripes' | 'spots' | 'patches' | 'mask'; ink?: string; extra?: 'mane' | 'trunk' | 'horns' | 'antlers' | 'spikes' | 'wool' | 'pouch' | 'horsehair' | 'shell' | 'armour' | 'hump' | 'poms' | 'silk' | 'fluff' }
 export interface Bird { size: number; c: string; wing?: string; belly?: string; beak: string; bill?: 'short' | 'hook' | 'big' | 'flat'; leg?: number; neck?: number; crest?: string; fan?: boolean; walks?: boolean; big?: boolean }
-export type Group_ = 'home' | 'farm' | 'wild' | 'bird' | 'small';
+export type Group_ = 'home' | 'farm' | 'wild' | 'bird' | 'small' | 'show';
 export interface Pet { name: string; price: number; group: Group_; fact: string; sound: 'giggle' | 'quack' | 'baa' | 'burp' | 'drip'; beast?: Beast; bird?: Bird; odd?: 'snake' | 'frog' | 'snail' | 'butterfly' | 'bee' }
 const b = (name: string, price: number, group: Group_, fact: string, beast: Beast, sound: Pet['sound'] = 'giggle'): Pet => ({ name, price, group, fact, beast, sound });
 const f = (name: string, price: number, fact: string, bird: Bird, sound: Pet['sound'] = 'quack'): Pet => ({ name, price, group: 'bird', fact, bird, sound });
 export const PETS = {
   kitten: b('Kitten', 10, 'home', 'A cat purrs when it is happy, and sometimes to calm itself.', { size: 0.8, c: '#ff9d4d', belly: '#fff1dc', ears: 'up', tail: 'long', mark: 'stripes', ink: '#d9762b' }),
   dog: b('Spotty dog', 14, 'home', 'A dog can smell thousands of times better than you.', { size: 1.1, c: '#ffffff', ears: 'flop', tail: 'long', snout: 1.2, mark: 'spots', ink: '#3b2a34' }),
+  poodle: b('Royal poodle', 95, 'show', 'Poodles were water dogs. The pompoms kept their joints warm.', { size: 1.25, c: '#fff4f0', ears: 'flop', tail: 'none', leg: 1.45, neck: 1.35, snout: 1.35, extra: 'poms' }),
+  afghan: b('Silk hound', 120, 'show', 'Its long hair grew in the cold mountains of Afghanistan.', { size: 1.35, c: '#e3b878', ears: 'flop', tail: 'curl', leg: 1.4, neck: 1.4, snout: 1.5, extra: 'silk' }),
+  greyhound: b('Greyhound', 85, 'show', 'It runs 70 km an hour, and then sleeps up to 18 hours.', { size: 1.3, c: '#8d93a8', belly: '#e9ecf3', ears: 'flop', tail: 'long', leg: 1.55, neck: 1.35, snout: 1.6 }),
+  samoyed: b('Snow dog', 110, 'show', 'The corners of its mouth point up, so that no ice grows there.', { size: 1.25, c: '#ffffff', ears: 'up', tail: 'bushy', leg: 1.05, snout: 1.1, extra: 'fluff' }),
+  pom: b('Tiny lion dog', 90, 'show', 'Small, but it thinks it is as big as a wolf.', { size: 0.72, c: '#f0a050', belly: '#ffe3bd', ears: 'up', tail: 'bushy', leg: 0.75, snout: 0.8, extra: 'fluff' }),
+  dalmatian: b('Dalmatian', 80, 'show', 'The puppies are born white. The dots come later.', { size: 1.25, c: '#ffffff', ears: 'flop', tail: 'long', leg: 1.3, neck: 1.2, snout: 1.3, mark: 'spots', ink: '#26202c' }),
+  corgi: b('Corgi', 78, 'show', 'Short legs, big heart: it was made to look after cows.', { size: 1, c: '#e09048', belly: '#ffffff', ears: 'up', tail: 'short', leg: 0.55, snout: 1.2 }),
+  golden: b('Golden dog', 82, 'show', 'It carries an egg in its mouth and does not break it.', { size: 1.25, c: '#e8b45e', belly: '#f6d9a0', ears: 'flop', tail: 'bushy', leg: 1.15, snout: 1.25 }),
   bunny: b('Rabbit', 8, 'home', 'Happy rabbits jump and twist in the air. It is called a binky.', { size: 0.62, c: '#c9b29a', belly: '#ffffff', ears: 'long', tail: 'short', leg: 0.6 }),
   hamster: b('Hamster', 5, 'small', 'It carries food in its cheeks, almost half as much as it weighs.', { size: 0.42, c: '#e0a565', belly: '#ffffff', ears: 'round', tail: 'none', leg: 0.4 }),
   guinea: b('Guinea pig', 6, 'small', 'It needs a friend. In Switzerland you may not keep one alone.', { size: 0.52, c: '#8a5636', ears: 'round', tail: 'none', leg: 0.4, mark: 'patches', ink: '#ffffff' }),
@@ -54,10 +64,12 @@ export const PETS = {
 export type PetId = keyof typeof PETS; export const PET_IDS = Object.keys(PETS) as PetId[];
 export const pet = (p: PetId): Pet => PETS[p];
 export const flies = (p: PetId) => { const q = pet(p); return !!(q.bird && !q.bird.walks) || q.odd === 'butterfly' || q.odd === 'bee'; };
-export const GROUPS: Record<Group_, string> = { home: 'At home', small: 'Small friends', farm: 'From the farm', wild: 'Wild animals', bird: 'Birds' };
+export const GROUPS: Record<Group_, string> = { home: 'At home', small: 'Small friends', farm: 'From the farm', wild: 'Wild animals', bird: 'Birds', show: 'Show dogs' };
 /** All your animals, and the two who come along right now. */
-export interface Zoo { own: PetId[]; out: PetId[]; fed: number }
-export const newZoo = (): Zoo => ({ own: [], out: [], fed: 0 }); export const ALONG = 2;
+export interface Zoo { own: PetId[]; out: PetId[]; fed: number; /** The colour of the lead, or nothing: then they walk beside you without one. */ lead: string; /** Clothes for dogs you bought, and who wears what. */ box: OutfitId[]; on: Partial<Record<PetId, OutfitId[]>> }
+export const LEADS: Record<string, string> = { Red: '#e2466e', Blue: '#2f7fd0', Green: '#2f9f62', Yellow: '#ffc02e', Purple: '#7b61e0' };
+export const newZoo = (): Zoo => ({ own: [], out: [], fed: 0, lead: LEADS.Red, box: [], on: {} }); export const ALONG = 2;
 export function adopt(t: Town, p: PetId): 'yes' | 'have' | 'coins' { if (t.zoo.own.includes(p)) return 'have'; if (t.coins < pet(p).price) return 'coins'; t.coins -= pet(p).price; t.zoo.own.push(p); call(t, p, true); return 'yes'; }
 export function call(t: Town, p: PetId, on = !t.zoo.out.includes(p)) { const z = t.zoo; if (!z.own.includes(p)) return; z.out = z.out.filter((x) => x !== p); if (on) z.out = [...z.out, p].slice(-ALONG); }
-export function mendZoo(s: unknown): Zoo { const z = newZoo(), x = (s && typeof s === 'object' ? s : {}) as Partial<Zoo>, l = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).filter((p) => Object.hasOwn(PETS, String(p))))] as PetId[]; z.own = l(x.own); z.out = l(x.out).filter((p) => z.own.includes(p)).slice(-ALONG); z.fed = Math.max(0, Math.min(1e6, Math.round(Number(x.fed)) || 0)); return z; }
+const l2 = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).filter((q) => Object.hasOwn(OUTFITS, String(q))))] as OutfitId[];
+export function mendZoo(s: unknown): Zoo { const z = newZoo(), x = (s && typeof s === 'object' ? s : {}) as Partial<Zoo>, l = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).filter((p) => Object.hasOwn(PETS, String(p))))] as PetId[]; z.own = l(x.own); z.out = l(x.out).filter((p) => z.own.includes(p)).slice(-ALONG); if (x.lead === '' || Object.values(LEADS).includes(String(x.lead))) z.lead = x.lead!; z.box = l2(x.box); for (const p of z.own) { const o = l2((x.on as Record<string, unknown> | undefined)?.[p]).filter((q) => z.box.includes(q)); if (o.length) z.on[p] = o; } z.fed = Math.max(0, Math.min(1e6, Math.round(Number(x.fed)) || 0)); return z; }

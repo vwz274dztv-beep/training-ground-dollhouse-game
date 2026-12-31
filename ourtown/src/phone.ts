@@ -1,7 +1,9 @@
 // The phone: who calls, what your decisions brought, what people say, the radio, and errands through the streets. It rings softly, and you may leave it.
+import { isCar } from './world/goods.ts';
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import type { Play } from './play.ts';
 import { keepNote } from './save/family.ts';
+import { feast } from './world/year.ts';
 import { setMood, sfx, speak } from './sound/sound.ts';
 import type { Mood } from './sound/music.ts';
 import { Person } from './three/person.ts';
@@ -16,7 +18,7 @@ import { DOORS, landAt, near, open } from './world/streets.ts';
 const DAY = 200;
 export const RADIO: [Mood, string, string][] = [['town', 'Sunny Side', 'Happy tunes for the morning'], ['neon', 'Neon 88', 'Night drives and city lights'], ['breeze', 'Palm Breeze', 'Slow waves from the beach'], ['beat', 'Block Party', 'Drums for dancing'], ['island', 'Far Away', 'Tunes from the islands']];
 export class Phone {
-  group = new Group(); station: Mood = 'neon'; private page: HTMLElement | null = null; private clock = 0; private rang = ''; private drove = false; private job: Errand | null = null; private began = 0; private told = false;
+  group = new Group(); station: Mood = 'neon'; private page: HTMLElement | null = null; private clock = 0; private rang = ''; private job: Errand | null = null; private began = 0; private told = false;
   private pill = el('you pill'); private beam = new Mesh(new CylinderGeometry(1.1, 1.1, 9, 28, 1, true), new MeshBasicMaterial({ color: '#ff4fa3', transparent: true, opacity: 0.34, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
   constructor(private g: Play, private w: Walk) { this.beam.visible = false; this.beam.position.y = 4.4; this.group.add(this.beam); this.pill.hidden = true; g.layer.append(this.pill); }
   private get t() { return this.g.t; }
@@ -38,9 +40,9 @@ export class Phone {
     if (ring) list.push(wide(waiting(t) ? 'You have news' : 'Somebody is calling', () => { sfx.lift(); this.answer(); }, 'sun'));
     if (t.fate.low) list.push(this.up(() => this.home()));
     const grid = el('apps'), app = (name: string, colour: string, icon: string, f: () => void) => { const b = button('', name, () => { sfx.lift(); f(); }, 'app'), i = el('icon'); i.innerHTML = icon; i.style.background = colour; b.append(i, name); grid.append(b); };
-    app('Errands', '#ff7a1f', ICON.map, () => this.errands()); app('Radio', '#7b61e0', ICON.music, () => this.radio()); app('Town talk', '#ff4fa3', ICON.who, () => this.talk()); app('Ups and downs', '#1fae9b', ICON.dream, () => this.path());
+    app('My life', '#e85a9c', ICON.heart, () => this.w.living.page(() => this.home())); app('Errands', '#ff7a1f', ICON.map, () => this.errands()); app('Radio', '#7b61e0', ICON.music, () => this.radio()); app('Town talk', '#ff4fa3', ICON.who, () => this.talk()); app('Ups and downs', '#1fae9b', ICON.dream, () => this.path()); if (feast(t) === 'halloween') app('Costumes', '#ff8a1f', ICON.shirt, () => this.w.living.costumes());
     app('My fans', '#e2466e', ICON.star, () => this.w.fame.page()); app('Big questions', '#5b46c9', ICON.hint, () => this.w.brains.page()); app('My animals', '#3fae7a', ICON.star, () => this.w.zoo.page()); if (canGuard(t)) app('My guards', '#1d2350', ICON.who, () => this.guards());
-    app('Help in town', '#62a83c', ICON.who, () => this.w.fame.events());
+    app('My passport', '#2f8dcf', ICON.next, () => { document.querySelector('.page.phone')?.remove(); this.w.worlds.desk.passport(); }); app('My year', '#ff9d2e', ICON.sun, () => this.year()); app('Help in town', '#62a83c', ICON.who, () => this.w.fame.events());
     this.show('My phone', null, ...list, ...(l.debt || t.fate.low || ring ? [] : [el('', 'Nobody is calling. Go out and live your day!', 'p')]), grid);
   }
   /** What is still to do on the way up. */
@@ -63,7 +65,7 @@ export class Phone {
     })), wide('I think about it', () => { sfx.land(); this.close(); }, 'soft'));
   }
   private fell() {
-    const k = this.t.fate.kept, l = left(this.t), gone = [k?.villa ? 'the villa' : '', k?.bag.some((w) => ['car', 'sport', 'classic'].includes(w)) ? 'your car' : '', k?.bag.some((w) => !['car', 'sport', 'classic'].includes(w)) ? 'the fine clothes' : ''].filter(Boolean), list = gone.length > 1 ? `${gone.slice(0, -1).join(', ')} and ${gone.at(-1)}` : gone[0] ?? '';
+    const k = this.t.fate.kept, l = left(this.t), gone = [k?.villa ? 'the villa' : '', k?.bag.some((w) => isCar(w)) ? 'your car' : '', k?.bag.some((w) => !isCar(w)) ? 'the fine clothes' : ''].filter(Boolean), list = gone.length > 1 ? `${gone.slice(0, -1).join(', ')} and ${gone.at(-1)}` : gone[0] ?? '';
     const me = el('me'); me.append(this.g.stage.thumb(this.g.careers.portrait(), '#cfd6e6', 240));
     this.show('A hard day', null, me, el('', `You owe ${l.debt} coins, and you cannot pay them today.${list ? ` The bank takes care of ${list} until you can.` : ''}`, 'p'), el('', 'Your own house stays yours, and so do your friends and everything you can do. Many people fell once, and stood up again.', 'p'), wide('I get up again', () => { sfx.lift(); this.home(); }, 'sun'));
   }
@@ -87,11 +89,12 @@ export class Phone {
     if (t.trust >= 10) l.push(['#62c76b', 'Mina', 'I left my door open for our friend. I trust nobody else with Pip.']); if (t.runs) l.push(['#e2466e', 'Coach Kipa', '42 kilometres, and still waving at the end!']); l.push(['#4fb0f0', 'Town hall', t.night ? 'The street lamps are on. Look up, the stars are out as well.' : 'The sea is warm and the boats are ready.']);
     this.show('Town talk', () => this.home(), el('', 'What people say changes with what you do. Not everything on a phone is true, and not everything matters.', 'p'), ...l.map((x) => this.row(...x)));
   }
+  private year(): void { this.w.yearend.calendar((title, ...n) => this.show(title, () => this.home(), ...n), (...a) => this.row(...a), () => this.year()); }
   /** Two people who look out for you, in clothes you choose. */
   private guards(): void {
     const t = this.t, pair = el('me wide'), two = new Group(); this.w.villa.dressed().forEach((d, i) => { const a = new Person(d); for (let n = 0; n < 6; n++) a.tick(0.05); a.position.x = i ? 0.42 : -0.42; two.add(a); }); pair.append(this.g.stage.thumb(two, '#dff0fb', 300)); const grid = el('pair');
     for (const u of Object.keys(UNIFORMS) as Uniform[]) grid.append(wide(UNIFORMS[u], () => { t.guards = u; sfx.dress(); this.g.keep(true); this.guards(); }, t.guards === u ? 'chosen sun' : ''));
-    this.show('My guards', () => this.home(), pair, el('', t.crew ? 'Bea and Gus walk with you. They keep a little space around you, and they are always polite.' : 'Bea and Gus have a break. Tell them when you need them.', 'p'), wide(t.crew ? 'Take a break, please' : 'Come with me, please', () => { t.crew = !t.crew; sfx.lift(); this.g.keep(true); this.guards(); }), el('', 'What do they wear?', 'h2'), grid);
+    this.show('My guards', () => this.home(), pair, ...this.w.yearend.staff(() => this.guards()), el('', t.year.open.guards ? 'A fair wage for good work: that is how it goes.' : t.crew ? 'Bea and Gus walk with you. They keep a little space around you, and they are always polite.' : 'Bea and Gus have a break. Tell them when you need them.', 'p'), wide(t.crew ? 'Take a break, please' : 'Come with me, please', () => { t.crew = !t.crew; sfx.lift(); this.g.keep(true); this.guards(); }), el('', 'What do they wear?', 'h2'), grid);
   }
   private radio() {
     this.show('Radio', () => this.home(), el('', 'The radio plays in your car. Turn on the music button to hear it.', 'p'), ...RADIO.map(([m, name, about]) => { const r = this.row(this.station === m ? '#ff4fa3' : '#d9d0f2', name, about, wide(this.station === m ? 'Playing' : 'Play', () => { this.station = m; sfx.lift(); setMood(m); this.radio(); }, this.station === m ? 'sun' : '')); return r; }));
@@ -126,7 +129,7 @@ export class Phone {
 
   tick(dt: number, here: boolean) {
     const t = this.t, g = this.g; if (g.visiting) { this.btn.hidden = true; return; } if (g.place !== 'walk' && g.place !== 'home') return;
-    const drives = here && this.w.bag.driving; if (drives !== this.drove) { this.drove = drives; setMood(drives ? this.station : g.place === 'home' ? 'cosy' : 'town'); }
+    setMood(here && this.w.bag.driving ? this.station : g.mood());
     if (here && !document.querySelector('.page') && (this.clock += dt) > DAY) { this.clock = 0; t.fate.clock++; g.keep(); } if (note(t)) g.keep();
     const id = waiting(t) ? `n${t.fate.due.length}${t.jobs}` : calls(t) ?? '', free = !this.w.games.busy && !this.job; this.btn.classList.toggle('ring', !!id && free); if (id && free && id !== this.rang) { this.rang = id; sfx.bell(); }
     if (t.fate.low && !this.page?.isConnected && free && !document.querySelector('.page') && g.bubble.e.hidden) { const l = left(t); if (!l.debt) this.risen(); else if (!this.told && !l.jobs && t.coins >= l.debt) { this.told = true; this.w.think('I have enough! I can pay everything back now, with my phone.'); } }

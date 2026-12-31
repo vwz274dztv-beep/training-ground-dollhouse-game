@@ -1,4 +1,5 @@
 // Visiting a friend: the code with pictures, the knock at the door, and the friend who walks in your town.
+import { isCar } from './world/goods.ts';
 import { Group, type Object3D, Vector3 } from 'three';
 import type { Play } from './play.ts';
 import { Puppet } from './play.ts';
@@ -13,6 +14,7 @@ import { boat, deer } from './three/venues.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import { tall } from './world/career.ts';
 import { landAt } from './world/streets.ts';
+import { Duel } from './duel.ts';
 import { borrowed, colour, END, FRIENDS, PICTURES, read, shown, Trail, VERSION, type Deed, type Guise, type Msg, type Ride } from './world/visit.ts';
 
 const MODEL: Record<(typeof PICTURES)[number], () => Object3D> = { ball: () => item('ball'), cat: () => item('cat', '#ff9d4d'), duck, balloon: () => balloon('#ff5d5d'), carrot, boat: () => boat('sail'), plant: () => item('plant'), bell, sheep, scooter, lamp: () => item('lamp'), cake: () => bake('cupcake') };
@@ -33,8 +35,8 @@ class Friend {
     const s = this.trail.at(performance.now()), { a, p } = this; if (!s) return;
     a.visible = true; a.pose = s.pose; a.walking = s.walk; p.want = this.size * (g.place === 'town' ? 1.9 : 1); p.rx = s.pose === 'lie' ? -Math.PI / 2 : 0;
     p.to(s.x, s.y, s.z, s.r, true); p.tick(dt); a.tick(dt);
-    if (s.ride !== this.ride) { this.ride = s.ride; this.seat.clear(); if (s.ride) { const own = s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || s.ride === 'car' || s.ride === 'sport' || s.ride === 'classic', m = s.ride === 'scooter' ? scooter() : s.ride === 'deer' ? deer() : s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || s.ride === 'car' || s.ride === 'sport' || s.ride === 'classic' ? gear(s.ride) : boat(s.ride); if (!own && s.ride !== 'scooter' && s.ride !== 'deer') m.rotation.y = Math.PI; this.seat.add(m); } }
-    this.seat.position.set(s.x, ['scooter', 'bike', 'skate', 'skis', 'car', 'sport', 'classic'].includes(s.ride) ? -0.12 : s.ride === 'deer' ? -0.1 : -0.14, s.z); this.seat.rotation.y = s.r;
+    if (s.ride !== this.ride) { this.ride = s.ride; this.seat.clear(); if (s.ride) { const own = s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || isCar(s.ride), m = s.ride === 'scooter' ? scooter() : s.ride === 'deer' ? deer() : s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || isCar(s.ride) ? gear(s.ride) : boat(s.ride); if (!own && s.ride !== 'scooter' && s.ride !== 'deer') m.rotation.y = Math.PI; this.seat.add(m); } }
+    this.seat.position.set(s.x, (isCar(s.ride) || ['scooter', 'bike', 'skate', 'skis'].includes(s.ride)) ? -0.12 : s.ride === 'deer' ? -0.1 : -0.14, s.z); this.seat.rotation.y = s.r;
     const { w, h } = g.stage, q = g.stage.point(a.position.clone().add(new Vector3(0, 2.1 * p.size, 0))); // the name waits at the edge when the friend is far away
     const near = Math.abs(q.x - w / 2) < w * 3 && landAt(s.x, s.z) === landAt(g.stage.focus.x, g.stage.focus.z); this.tag.style.visibility = near ? '' : 'hidden';
     this.tag.style.left = `${Math.max(8, Math.min(w - this.tag.offsetWidth - 8, q.x - this.tag.offsetWidth / 2))}px`; this.tag.style.top = `${Math.max(96, Math.min(h - 46, q.y - this.tag.offsetHeight))}px`;
@@ -54,7 +56,8 @@ export class Visits {
   private ws: WebSocket | null = null; private role: 'host' | 'guest' | '' = ''; private inside = false; private code = '';
   private friends = new Map<number, Friend>(); private max = 1; private most = 0; private last = ''; private knocked = -1; private asked = false; private page: HTMLElement | null = null; private box = el('visits'); private news = el('news'); private drawn = '';
   private beat = 0; private heard = 0; private sent = ''; private sentAt = 0; private pinged = 0; private looked = 0; private seen = ''; private worn = '';
-  constructor(private ui: HTMLElement, private h: Hands) { this.news.hidden = true; ui.append(this.box, this.news); }
+  duel: Duel;
+  constructor(private ui: HTMLElement, private h: Hands) { this.news.hidden = true; ui.append(this.box, this.news); this.duel = new Duel(ui, { play: h.play, send: (m, to) => this.send(m, to), pals: () => this.here.map((f) => ({ id: f.id, name: f.name, x: f.p.g.position.x, z: f.p.g.position.z })), show: (...n) => this.show(...n) }); }
   private get here() { return [...this.friends.values()].filter((f) => f.inside); }
   private get waiting() { return [...this.friends.values()].filter((f) => !f.inside); }
   get active() { return this.inside; }
@@ -99,7 +102,7 @@ export class Visits {
     ws.onclose = (e) => { if (this.ws === ws) void this.over(e.code); };
     this.beat = window.setInterval(() => this.pulse(), 125);
   }
-  private hang() { clearInterval(this.beat); const ws = this.ws; this.ws = null; if (ws && ws.readyState < 2) ws.close(1000); this.role = ''; this.inside = false; this.sent = this.seen = this.worn = ''; for (const f of this.friends.values()) f.gone(); this.friends.clear(); this.asked = false; this.news.hidden = true; }
+  private hang() { clearInterval(this.beat); this.duel.stop(false); const ws = this.ws; this.ws = null; if (ws && ws.readyState < 2) ws.close(1000); this.role = ''; this.inside = false; this.sent = this.seen = this.worn = ''; for (const f of this.friends.values()) f.gone(); this.friends.clear(); this.asked = false; this.news.hidden = true; }
   private send(m: Msg, to?: number) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(to === undefined ? m : { ...m, to })); }
   private me(now = false) {
     const g = this.h.play(); if (!g) return;
@@ -140,6 +143,8 @@ export class Visits {
     else if (m.k === 'in' && !host) this.inside = true;
     else if (m.k === 'at') f?.trail.push(m, performance.now());
     else if (m.k === 'do') this.deed(m.deed, f);
+    else if (m.k === 'note') { if (f?.inside) this.duel.note(m.tool, m.n); }
+    else if (m.k === 'game') { if (f?.inside && !this.waiting.length) this.duel.hear(m, id); }
     else if (m.k === 'town' && !host && this.inside) {
       if (g.visiting) { g.renew(borrowed(m.town, g.t)); return; }
       const skill = () => ({ level: 0, smooth: 0 as const }), name = f?.name ?? 'Friend';
@@ -213,9 +218,9 @@ export class Visits {
   private paint() {
     const g = this.h.play(), out = !!g && (g.place === 'town' || g.place === 'walk'), here = this.here, many = here.length > 1 || (this.role === 'host' && this.max > 1), key = !g || this.page ? '' : this.inside ? `on ${many} ${here[0]?.name}` : this.h.on() && out ? 'off' : ''; if (key === this.drawn) return; this.drawn = key;
     const name = here[0]?.name ?? 'your friend';
-    this.box.replaceChildren(...(key === 'off' ? [button(ICON.friend, 'Visit a friend', () => this.open(), 'violet')] : key ? [button(ICON.wave, 'Wave', () => this.act('wave'), 'sun'), button(ICON.up, 'Jump', () => this.act('jump')), button(ICON.star, 'Cheer', () => this.act('cheer')), many ? button(ICON.friend, 'Friends', () => this.list(), 'violet') : button(ICON.friend, `Go to ${name}`, () => { this.find(); sfx.whee(); }, 'violet'), button(ICON.home, g!.visiting ? 'Go home' : 'End the visit', () => this.sure())] : []));
+    this.box.replaceChildren(...(key === 'off' ? [button(ICON.friend, 'Visit a friend', () => this.open(), 'violet')] : key ? [button(ICON.wave, 'Wave', () => this.act('wave'), 'sun'), button(ICON.up, 'Jump', () => this.act('jump')), button(ICON.star, 'Cheer', () => this.act('cheer')), button(ICON.music, 'Play together', () => this.duel.menu(), 'sun'), many ? button(ICON.friend, 'Friends', () => this.list(), 'violet') : button(ICON.friend, `Go to ${name}`, () => { this.find(); sfx.whee(); }, 'violet'), button(ICON.home, g!.visiting ? 'Go home' : 'End the visit', () => this.sure())] : []));
   }
   private sure() { const guest = !!this.h.play()?.visiting, here = this.here; this.show(el('', guest ? 'Go home now?' : here.length > 1 ? 'Say goodbye to all your friends?' : `Say goodbye to ${here[0]?.name ?? 'your friend'}?`, 'h1'), this.pair(wide('Stay', () => this.show()), wide('Bye-bye!', () => void this.stop(), 'sun'))); }
   /** After everything else has moved. */
-  tick(dt: number) { const g = this.h.play(); this.paint(); if (g && this.inside) for (const f of this.friends.values()) if (f.inside) f.tick(g, dt); }
+  tick(dt: number) { const g = this.h.play(); this.paint(); if (this.inside) this.duel.tick(dt); if (g && this.inside) for (const f of this.friends.values()) if (f.inside) f.tick(g, dt); }
 }

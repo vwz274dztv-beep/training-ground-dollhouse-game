@@ -5,24 +5,26 @@ import { sfx } from './sound/sound.ts';
 import { gear } from './three/metro.ts';
 import { button, el, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
-import { eat, has, readBook, ware, WARE_IDS, wear, WORN, type WareId } from './world/goods.ts';
+import { CARS, eat, has, isCar, readBook, type CarId, ware, WARE_IDS, wear, WORN, type WareId } from './world/goods.ts';
 import { passed, SUBJECTS } from './world/study.ts';
 import type { Ride } from './world/visit.ts';
 
-const isCar = (w: WareId) => w === 'car' || w === 'sport' || w === 'classic';
 export class Bag {
   group = new Group();
-  riding: '' | 'bike' | 'skate' | 'skis' | 'car' | 'sport' | 'classic' = ''; private held: WareId | '' = ''; dog = false; private full = 0;
+  riding: '' | 'bike' | 'skate' | 'skis' | CarId = ''; private held: WareId | '' = ''; dog = false; private full = 0;
   private seat = new Group(); private hand = new Group(); private pup = new Puppet(gear('puppy')); private clock = 0; private next = 0;
   private foam: { m: Mesh; t: number; dx: number; dz: number }[] = []; private glow = new Mesh(new CircleGeometry(3.2, 28).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.32, depthWrite: false }));
   private string = new Mesh(new SphereGeometry(1, 4, 3), new MeshBasicMaterial({ color: '#ffffff' }));
   constructor(private g: Play, private w: Walk) { this.pup.g.visible = this.glow.visible = this.string.visible = false; this.group.add(this.seat, this.hand, this.pup.g, this.glow, this.string); }
   private get t() { return this.g.t; }
-  get speed() { const safe = this.t.wear.includes('helmet'); return (this.riding === 'bike' ? (safe ? 2.1 : 1.35) : this.riding === 'skate' ? (safe ? 1.75 : 1.25) : this.riding === 'skis' ? 2 : this.riding === 'car' ? 2.5 : this.riding === 'sport' ? 3 : this.riding === 'classic' ? 2.1 : 1) * (this.full > 0 && !this.riding ? 1.25 : 1); }
-  get y() { return this.riding === 'bike' ? 0.34 : this.riding === 'skate' ? 0.06 : this.driving ? 0.14 : -0.06; }
-  get driving() { return this.riding === 'car' || this.riding === 'sport' || this.riding === 'classic'; }
+  get speed() { const safe = this.t.wear.includes('helmet'); return (this.riding === 'bike' ? (safe ? 2.1 : 1.35) : this.riding === 'skate' ? (safe ? 1.75 : 1.25) : this.riding === 'skis' ? 2 : isCar(this.riding) ? CARS[this.riding] : 1) * (this.full > 0 && !this.riding ? 1.25 : 1); }
+  get y() { return (this.driving ? this.w.wheels.alt : 0) + this.low; }
+  private get low() { return this.riding === 'bike' ? 0.34 : this.riding === 'skate' ? 0.06 : this.driving ? (this.riding === 'jeep' ? 0.52 : this.riding === 'comet' ? 0.2 : 0.26) : -0.06; }
+  get driving() { return isCar(this.riding); }
   /** A dog that is with you, or waits in the bag, smells a thief first. */
   get guarded() { return this.dog && has(this.t, 'puppy'); }
+  /** After a good sleep or a good dinner. */
+  fresh() { this.full = 90; }
   leave() { if (this.riding) this.stop(); }
   stop() { this.riding = ''; this.seat.clear(); this.g.folk.me.a.pose = 'stand'; sfx.land(); }
 
@@ -32,7 +34,7 @@ export class Bag {
     if (!list.length) grid.append(el('task', 'Still empty. In the big city there are shops for clothes, bikes, toys, books and more. Fly there from the airport!', 'p'));
     for (const w of list) {
       const q = ware(w), on = t.wear.includes(w) || this.riding === w || this.held === w || (w === 'puppy' && this.dog), done = q.use === 'book' && t.told.includes(w);
-      const b = button('', q.name, () => { close(); this.use(w); }, `card ${on ? 'chosen' : ''}`), n = t.bag[w]!; b.append(this.g.picture(`gear${w}`, () => gear(w)), q.name, el('', q.use === 'eat' ? `${n} left` : on ? 'In use' : done ? 'Read' : { ride: 'Ride', hat: 'Put on', coat: 'Put on', specs: 'Put on', shoes: 'Put on', neck: 'Put on', wrist: 'Put on', arm: 'Put on', hold: 'Take', keep: w === 'camera' ? 'Take a picture' : 'Always with you', book: 'Read', friend: 'Walk together' }[q.use], 'small')); grid.append(b);
+      const b = button('', q.name, () => { close(); this.use(w); }, `card ${on ? 'chosen' : ''}`), n = t.bag[w]!; b.append(this.g.picture(`gear${w}`, () => gear(w)), q.name, el('', q.use === 'eat' ? `${n} left` : on ? 'In use' : done ? 'Read' : { ride: 'Ride', hat: 'Put on', coat: 'Put on', specs: 'Put on', shoes: 'Put on', neck: 'Put on', wrist: 'Put on', arm: 'Put on', back: 'on the back', clip: 'Put on', ear: 'Put on', hold: 'Take', keep: w === 'camera' ? 'Take a picture' : 'Always with you', book: 'Read', friend: 'Walk together' }[q.use], 'small')); grid.append(b);
     }
     const foot = el('pair'); foot.append(wide('Close', close, 'sun')); sheet.append(grid, foot); page.append(sheet); this.g.layer.append(page);
   }
@@ -46,6 +48,7 @@ export class Bag {
       if (this.riding === w) { this.stop(); return; }
       if (this.w.lands.water.boat || this.w.lands.riding) return;
       if (w === 'skis' && this.w.lands.land !== 'north') { this.say('Skis need snow. I will take them to the winter land.'); return; }
+      if (isCar(w) && t.year.open.cars) { this.say(`The garage keeps my keys. First I pay the ${t.year.open.cars} coins that are open. My phone shows it under "My year".`); return; }
       if (isCar(w) && this.w.lands.land === 'north') { this.say('Too much snow for this car. It stays warm and dry.'); return; }
       this.w.free(); this.riding = w as 'bike'; this.seat.clear(); this.seat.add(gear(w, t.dye[w])); me.p.jump(3); sfx.whee();
       if (isCar(w)) this.say('Click! The seat belt first. Then I look left and right.'); else if (w !== 'skis' && !t.wear.includes('helmet')) this.say(has(t, 'helmet') ? 'First my helmet! It is in my bag. Without it I ride slowly.' : 'Without a helmet I ride slowly. The bike shop has one for 4 coins.');
@@ -74,7 +77,7 @@ export class Bag {
   tick(dt: number, here: boolean) {
     const { w } = this, me = this.g.folk.me, p = me.p.g.position; this.clock += dt; this.full = Math.max(0, this.full - dt); this.group.visible = here; if (!here) return;
     if (this.riding === 'skis' && w.lands.land !== 'north') this.stop();
-    this.seat.position.set(p.x, -0.12 + me.p.hop, p.z); this.seat.rotation.y = w.ry;
+    this.seat.position.set(p.x, -0.12 + me.p.hop + (this.driving ? w.wheels.alt : 0), p.z); this.seat.rotation.order = 'YXZ'; this.seat.rotation.z = this.driving ? -w.wheels.q.slip * 0.16 : 0; this.seat.rotation.y = w.ry;
     const h = this.held, s = Math.sin(w.ry), c = Math.cos(w.ry); this.hand.visible = !!h; this.glow.visible = h === 'torch' || h === 'lantern'; this.string.visible = h === 'kite';
     if (h === 'umbrella') { this.hand.position.set(p.x + c * 0.2, p.y + 1.0, p.z - s * 0.2); this.hand.rotation.set(0, w.ry, 0); }
     else if (h === 'kite') { const up = me.a.walking || this.riding ? 3.4 : 1.7, k = 1 - Math.exp(-dt * 2.2), q = this.hand.position; q.x += (p.x - s * 1.6 + 0.8 - q.x) * k; q.z += (p.z - c * 1.6 - q.z) * k; q.y += (up + Math.sin(this.clock * 2.4) * 0.2 - q.y) * k; if (q.distanceTo(p) > 9) q.set(p.x, 2, p.z); this.hand.rotation.set(0, 0, Math.sin(this.clock * 1.7) * 0.25); const a = new Vector3(p.x + c * 0.25, p.y + 0.6, p.z - s * 0.25), d = q.clone().sub(a); this.string.position.copy(a).addScaledVector(d, 0.5); this.string.scale.set(0.012, d.length() / 2, 0.012); this.string.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), d.normalize()); }

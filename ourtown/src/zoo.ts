@@ -1,16 +1,29 @@
 // Animals of your own: choosing one, reading about it, and having two of them come along.
-import { Group } from 'three';
+import { type Group as G_, Group, InstancedMesh, type Mesh, CylinderGeometry, Matrix4, MeshLambertMaterial, Quaternion, Vector3 } from 'three';
+import { Care } from './care.ts';
+import { Gait } from './gait.ts';
 import { Puppet, type Play } from './play.ts';
 import { sfx } from './sound/sound.ts';
-import { animal, flap } from './three/zoo.ts';
+import { animal, belt, clothes, flap, legLength, stride } from './three/zoo.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
 import { landAt, onDeck } from './world/streets.ts';
-import { adopt, ALONG, call, flies, GROUPS, pet, PET_IDS, type Group_, type PetId } from './world/pets.ts';
+import { adopt, ALONG, call, flies, GROUPS, LEADS, pet, PET_IDS, type Group_, type PetId } from './world/pets.ts';
+
+interface Along { id: PetId; p: Puppet; m: G_; fly: boolean; gait: Gait; belt: Mesh | null; rope: Rope | null; side: number }
+const BITS = 9, UP = new Vector3(0, 1, 0), ROD = new CylinderGeometry(0.017, 0.017, 1, 5);
+/** The lead: it hangs a little, and pulls straight when somebody is far. */
+class Rope extends InstancedMesh {
+  constructor(c: string) { super(ROD, new MeshLambertMaterial({ color: c }), BITS); this.frustumCulled = false; this.castShadow = true; }
+  span(a: Vector3, b: Vector3) { const sag = Math.max(0.03, 0.42 - a.distanceTo(b) * 0.2), at = (t: number) => new Vector3().lerpVectors(a, b, t).add(new Vector3(0, -Math.sin(t * Math.PI) * sag, 0)), m = new Matrix4(), q = new Quaternion(), d = new Vector3(); for (let i = 0; i < BITS; i++) { const u = at(i / BITS), v = at((i + 1) / BITS); d.subVectors(v, u); const l = d.length() || 0.001; q.setFromUnitVectors(UP, d.divideScalar(l)); m.compose(u.add(v).multiplyScalar(0.5), q, new Vector3(1, l * 1.06, 1)); this.setMatrixAt(i, m); } this.instanceMatrix.needsUpdate = true; }
+}
+/** These do not walk, they hop. */
+const hops = (id: PetId) => { const q = pet(id); return q.odd === 'frog' || q.beast?.extra === 'pouch' || q.beast?.ears === 'long'; };
 
 export class Zoo {
-  group = new Group(); private key = ''; private all: { id: PetId; p: Puppet; m: Group; fly: boolean }[] = []; private clock = 0; private still = 0; private n = 0;
-  constructor(private g: Play, private w: Walk) {}
+  group = new Group(); private key = ''; private all: Along[] = []; private clock = 0; private still = 0;
+  readonly care: Care;
+  constructor(private g: Play, private w: Walk) { this.care = new Care(g, w); }
   private get t() { return this.g.t; }
   private pic(id: PetId) { return this.g.picture(`pet${id}`, () => { const o = animal(id); o.rotation.y = 0.95; flap(o, 0.35); return o; }); }
 
@@ -26,24 +39,37 @@ export class Zoo {
     document.querySelector('.page.zoo')?.remove(); const { g, t } = this, q = pet(id), mine = t.zoo.own.includes(id), page = el('page dreams kitchen zoo'), sheet = el('sheet photo'), foot = el('pair'), o = animal(id); o.rotation.y = 0.55; flap(o, 0.35); const back = () => this.book(kind, done);
     if (mine) { const out = t.zoo.out.includes(id); foot.append(wide(out ? 'Stay at home today' : 'Come with me', () => { call(t, id); g.keep(true); sfx[q.sound](); back(); }, 'sun')); }
     else if (t.coins >= q.price) foot.append(wide(`Take it home for ${q.price} coins`, () => { if (adopt(t, id) !== 'yes') return; g.money(true); g.keep(true); sfx.cheer(); g.later(0.3, () => sfx[q.sound]()); this.look(id, kind, done); }, 'sun'));
-    foot.append(wide('All animals', back)); const need = { home: 'It needs food, water and you, every day.', small: 'Quiet hands and a safe corner, that is all it asks for.', farm: 'It needs grass, a stable and a friend.', wild: 'In our town wild animals have a big park behind the houses. In real life they belong in the wild.', bird: 'It needs room to stretch its wings, and company.' }[q.group];
-    sheet.append(g.stage.thumb(o, { home: '#ffe9d6', small: '#e9f6d8', farm: '#dff0c8', wild: '#ffe9a8', bird: '#d6eefc' }[q.group], 420), el('', q.name, 'h1'), el('', q.fact, 'p'), el('said', mine ? `It is yours. ${ALONG} animals can come along at once.` : t.coins < q.price ? `${need} It costs ${q.price} coins, and you have ${t.coins}.` : need), foot); page.append(sheet); g.layer.append(page);
+    foot.append(wide('All animals', back)); const need = { home: 'It needs food, water and you, every day.', small: 'Quiet hands and a safe corner, that is all it asks for.', farm: 'It needs grass, a stable and a friend.', wild: 'In our town wild animals have a big park behind the houses. In real life they belong in the wild.', bird: 'It needs room to stretch its wings, and company.', show: 'It needs a brush, long walks and a sofa that belongs to it.' }[q.group];
+    sheet.append(g.stage.thumb(o, { home: '#ffe9d6', small: '#e9f6d8', farm: '#dff0c8', wild: '#ffe9a8', bird: '#d6eefc', show: '#ffe9f3' }[q.group], 420), el('', q.name, 'h1'), el('', q.fact, 'p'), el('said', mine ? `It is yours. ${ALONG} animals can come along at once.` : t.coins < q.price ? `${need} It costs ${q.price} coins, and you have ${t.coins}.` : need), foot); page.append(sheet); g.layer.append(page);
   }
   /** On the phone. */
   page() {
-    const t = this.t, ph = this.w.phone, list = t.zoo.own; ph.show('My animals', () => ph.home(), el('', list.length ? `${ALONG} of them can walk or fly with you.` : 'You have no animal yet. Pia at the pet shop knows them all, and she brings them to you.', 'p'), ...[...list].reverse().map((id) => { const q = pet(id), out = t.zoo.out.includes(id), r = ph.row(out ? '#ff7da0' : '#d9d0f2', q.name, q.fact, wide(out ? 'Stay' : 'Come', () => { call(t, id); this.g.keep(true); sfx[q.sound](); this.page(); }, out ? '' : 'sun')); r.querySelector('.dot')?.replaceWith(this.pic(id)); r.classList.add('petline'); return r; }), wide('Look at all animals', () => { ph.close(); this.book(); }, 'sun'));
+    const t = this.t, ph = this.w.phone, list = t.zoo.own; ph.show('My animals', () => ph.home(), el('', list.length ? `${ALONG} of them can walk or fly with you.` : 'You have no animal yet. Pia at the pet shop knows them all, and she brings them to you.', 'p'), ...[...list].reverse().map((id) => { const q = pet(id), out = t.zoo.out.includes(id), r = ph.row(out ? '#ff7da0' : '#d9d0f2', q.name, q.fact, wide(out ? 'Stay' : 'Come', () => { call(t, id); this.g.keep(true); sfx[q.sound](); this.page(); }, out ? '' : 'sun')); r.querySelector('.dot')?.replaceWith(this.pic(id)); r.classList.add('petline'); return r; }), ...(list.length ? [this.leads()] : []), wide('Look at all animals', () => { ph.close(); this.book(); }, 'sun'));
   }
+  /** Which lead they walk on. */
+  private leads() { const t = this.t, row = el('row'), set = (c: string) => { t.zoo.lead = c; this.g.keep(true); sfx.dress(); this.page(); }; for (const [n, c] of Object.entries(LEADS)) { const b = button('', `${n} lead`, () => set(c), `swatch ${t.zoo.lead === c ? 'chosen' : ''}`); b.style.background = c; row.append(b); } row.append(wide('No lead', () => set(''), t.zoo.lead ? '' : 'sun')); return row; }
+  /** Only the tests use this. */
+  get posts() { return this.all.map((a) => ({ id: a.id, x: a.p.x, z: a.p.z, v: a.gait.v, lead: !!a.rope?.visible, out: a.m.visible })); }
   private get near() { return this.all.find((a) => a.m.visible && !a.fly) ?? this.all.find((a) => a.m.visible); }
   /** After everything else: a kind hand. */
-  action() { const a = this.near; if (!a || this.still < 1.2) return null; const q = pet(a.id); return { name: `Stroke: ${q.name}`, f: () => { this.t.zoo.fed++; a.p.jump(4); a.p.boing(6); sfx[q.sound](); if (this.n++ % 3 === 0) this.w.think(q.fact); } }; }
+  action() { const a = this.near; if (!a || this.still < 1.2) return null; const q = pet(a.id); if (this.care.fetch) return null; return { name: `Be with: ${q.name}`, f: () => this.care.with(a.id, () => ({ x: a.p.x, y: a.m.position.y + 0.8, z: a.p.z }), () => a.p.boing(2.5)) }; }
   tick(dt: number, here: boolean) {
-    const { t, w } = this, land = landAt(w.x, w.z), key = t.zoo.out.join(); this.clock += dt; if (key !== this.key) { this.key = key; this.group.clear(); this.all = t.zoo.out.map((id) => { const m = animal(id), p = new Puppet(m); p.to(w.x, -0.1, w.z, 0, true); this.group.add(m); return { id, p, m, fly: flies(id) }; }); }
-    const me = this.g.folk.me, p = me.p.g.position, moves = me.a.walking || !!w.bag.riding; this.still = here && !moves ? this.still + dt : 0;
+    const { t, w } = this, land = landAt(w.x, w.z), key = t.zoo.out.map((p) => `${p}${t.zoo.on[p] ?? ''}`).join() + t.zoo.lead, me = this.g.folk.me, p = me.p.g.position; this.clock += dt; this.care.tick(dt); if (!here) this.care.stop();
+    if (key !== this.key) { this.key = key; for (const a of this.all) if (a.rope) { (a.rope.material as MeshLambertMaterial).dispose(); a.rope.dispose(); } this.group.clear(); this.group.add(this.care.group); this.care.stop(); this.all = t.zoo.out.map((id, i) => { const m = animal(id), q = new Puppet(m); clothes(m, id, t.zoo.on[id] ?? []); const b = t.zoo.lead ? belt(id, t.zoo.lead) : null, rope = b && new Rope(t.zoo.lead); if (b) m.add(b); if (rope) this.group.add(rope); this.group.add(m); q.to(w.x, -0.1, w.z, 0, true); return { id, p: q, m, fly: flies(id), gait: new Gait(), belt: b, rope, side: i ? 1 : -1 }; }); }
+    const moves = me.a.walking || !!w.bag.riding; this.still = here && !moves ? this.still + dt : 0; const s = Math.sin(w.ry), c = Math.cos(w.ry); me.a.lead[0] = me.a.lead[1] = false; me.a.updateMatrixWorld();
+    // You turned around? They change hands instead of running around you.
+    const run = this.all.filter((a) => !a.fly), local = (a: Along) => (a.gait.x - p.x) * c - (a.gait.z - p.z) * s; if (run.length === 1) { const v = local(run[0]); if (Math.abs(v) > 0.5) run[0].side = v > 0 ? 1 : -1; } else if (run.length === 2 && local(run[0]) - local(run[1]) > 0 !== run[0].side > run[1].side && Math.abs(local(run[0]) - local(run[1])) > 1) [run[0].side, run[1].side] = [run[1].side, run[0].side];
     this.all.forEach((a, i) => {
-      a.m.visible = here && !w.ending.on && land !== 'moon' && land !== 'station' && (a.fly || !w.sits); if (!a.m.visible) return; const s = Math.sin(w.ry), c = Math.cos(w.ry), side = i ? 1 : -1, big = (pet(a.id).beast?.size ?? pet(a.id).bird?.size ?? 0.5), r = 1.05 + big * 0.4, back = -0.25 - big * 0.1;
-      const x = p.x + c * side * r - s * back, z = p.z - s * side * r - c * back, d = Math.hypot(a.p.x - p.x, a.p.z - p.z), y = a.fly ? 1.15 + side * 0.18 + Math.sin(this.clock * 2.2 + i * 2) * 0.14 : -0.1;
-      if (d > 9) a.p.to(x, y, z, w.ry, true); else a.p.to(x, y, z, moves ? w.ry : Math.atan2(p.x - x, p.z - z)); if (!a.fly && moves && a.p.hop < 0.01) a.p.jump(Math.max(1.1, 2.1 - big * 0.5));
-      if (a.fly) { a.p.vy = 0; a.p.hop = 0; flap(a.m, Math.sin(this.clock * (big < 0.45 ? 30 : 11)) * 0.7); } a.p.tick(dt);
+      // In a car the animals wait at home: nobody should run next to wheels.
+      const shown = a.m.visible = here && !w.ending.on && !w.worlds.busy && land !== 'moon' && land !== 'station' && !w.bag.driving && !w.lands.water.boat && (a.fly || !w.sits); if (a.rope) a.rope.visible = shown; if (!shown) { a.gait.put(0, 0); return; }
+      const q = pet(a.id), big = q.beast?.size ?? q.bird?.size ?? 0.5, r = 0.95 + big * 0.35, back = -0.2 - big * 0.1, ball = this.care.goal(a.id), x = ball?.[0] ?? p.x + c * a.side * r - s * back, z = ball?.[1] ?? p.z - s * a.side * r - c * back; if (ball && a.rope) a.rope.visible = false; if (ball) this.care.at(a.id, a.p.x, a.m.position.y, a.p.z, a.p.ry);
+      if (a.fly) { const side = i ? 1 : -1, d = Math.hypot(a.p.x - p.x, a.p.z - p.z); a.p.to(x, (ball ? 0.5 : 1.15) + side * 0.18 + Math.sin(this.clock * 2.2 + i * 2) * 0.14, z, moves ? w.ry : Math.atan2(p.x - x, p.z - z), d > 9); a.p.vy = 0; a.p.hop = 0; flap(a.m, Math.sin(this.clock * (big < 0.45 ? 30 : 11)) * 0.7); a.p.tick(dt); return; }
+      const g = a.gait, jump = g.go(t, x, z, dt, { max: 13, look: w.ry + a.side * -0.25, me: p, room: 0.55 + big * 0.3 }), leg = legLength(a.id), go = Math.min(1, g.v / 1.2); a.p.to(g.x, -0.1, g.z, g.ry, true); if (jump) a.p.hop = 0;
+      // The legs swing as far as the ground moves. Short legs are quick, long legs are calm.
+      if (hops(a.id)) { if (g.v > 0.6 && a.p.hop < 0.01) { a.p.jump(1.5 + big * 0.8); } stride(a.m, 0, a.p.hop * 1.6); a.p.rx = a.p.hop > 0.03 ? -a.p.vy * 0.05 : 0; }
+      else { const beat = Math.min(g.v / Math.max(0.12, leg * 1.15), 15); a.gait.step += beat * dt; stride(a.m, a.gait.step, go * 0.55); if (a.id === 'snake') a.m.rotation.y += Math.sin(this.clock * 7) * 0.22 * go; if (q.bird) a.m.rotation.z = Math.sin(a.gait.step) * 0.07 * go; }
+      a.p.tick(dt); if (!hops(a.id)) a.m.position.y += Math.abs(Math.cos(a.gait.step)) * 0.05 * leg * go;
+      if (a.rope && a.belt && !ball) { const n = a.side > 0 ? 1 : 0; me.a.lead[n] = true; a.m.updateMatrixWorld(); a.rope.span(me.a.hand(n), new Vector3(0, a.belt.userData.top as number, a.belt.userData.front as number).applyMatrix4(a.m.matrixWorld)); }
     });
     if (land === 'station' && onDeck(w.z)) this.still = 0;
   }

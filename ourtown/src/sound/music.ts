@@ -1,7 +1,7 @@
-// Original music, written as numbers and played by simple waves. Three moods: Football Town, Explorer Island and cosy rooms.
+// Original music, written as numbers and played by simple waves. One tune for each part of the world, and for the feasts.
 // Each line is one bar. A number is a step of the scale (0 is home, 7 is home one octave up), a dot is a rest.
 
-export type Mood = 'town' | 'island' | 'cosy' | 'neon' | 'breeze' | 'beat';
+export type Mood = 'town' | 'island' | 'cosy' | 'neon' | 'breeze' | 'beat' | 'city' | 'snow' | 'meadow' | 'evening' | 'market' | 'space' | 'fiesta' | 'spooky' | 'bells' | 'birthday';
 interface Song { bpm: number; root: number; scale: number[]; voice: 'pluck' | 'wood' | 'soft'; parts: Record<string, [number, string][]>; order: string; drum: boolean }
 const MAJOR = [0, 2, 4, 5, 7, 9, 11], DORIAN = [0, 2, 3, 5, 7, 9, 10], MINOR = [0, 2, 3, 5, 7, 8, 10];
 
@@ -34,6 +34,54 @@ export const SONGS: Record<Mood, Song> = {
     A: [[0, '0 0 . 0 . 2 . 4'], [0, '. 4 . 2 0 . . .'], [3, '3 3 . 3 . 5 . 7'], [4, '. 7 . 6 4 . . .']],
     B: [[6, '6 . 6 . 4 . 6 .'], [3, '5 . 5 . 3 . 5 .'], [0, '4 . 4 . 2 . 0 .'], [0, '. . 0 2 4 . . .']],
     C: [[0, '7 . 4 7 . 4 7 .'], [6, '6 . 3 6 . 3 6 .'], [3, '7 . 5 3 . 5 7 .'], [4, '8 . 6 . 4 . . .']],
+  } },
+  // One tune for each part of the world.
+  city: { bpm: 118, root: 62, scale: DORIAN, voice: 'pluck', drum: true, order: 'ABAC', parts: {
+    A: [[0, '4 . 4 2 . 4 . 7'], [3, '. 5 . 5 3 . . .'], [0, '4 . 4 2 . 0 . 2'], [6, '. 3 . 1 -1 . . .']],
+    B: [[2, '6 . 8 . 9 . 8 6'], [3, '7 . . 5 . . 3 .'], [4, '6 . 8 . 6 . 4 .'], [0, '2 . 4 . 0 . . .']],
+    C: [[5, '9 . 7 5 . 7 9 .'], [6, '8 . 6 4 . 6 8 .'], [3, '7 7 . 5 . 5 3 .'], [4, '4 . . 6 . . 8 .']],
+  } },
+  snow: { bpm: 88, root: 67, scale: MAJOR, voice: 'soft', drum: false, order: 'ABAC', parts: {
+    A: [[0, '4 . 2 4 . 2'], [5, '7 . . 5 . .'], [3, '5 . 3 5 . 3'], [4, '4 . . 1 . .']],
+    B: [[1, '3 . 5 8 . .'], [4, '6 . 4 1 . .'], [0, '2 . 4 7 . .'], [5, '5 . 4 2 . .']],
+    C: [[3, '7 . 5 3 . 5'], [4, '8 . 6 4 . 6'], [0, '9 . 7 4 . 2'], [0, '0 . . . . .']],
+  } },
+  meadow: { bpm: 100, root: 67, scale: MAJOR, voice: 'wood', drum: true, order: 'AABA', parts: {
+    A: [[0, '0 2 4 . 2 . 0 .'], [3, '3 5 7 . 5 . . .'], [0, '4 . 2 4 . 2 0 .'], [4, '1 . 1 2 1 . -3 .']],
+    B: [[5, '5 . 7 . 5 4 2 .'], [3, '3 . 5 . 3 2 0 .'], [1, '1 . 3 . 5 . 3 .'], [4, '4 . . 4 . 1 . .']],
+  } },
+  evening: { bpm: 78, root: 60, scale: MAJOR, voice: 'soft', drum: false, order: 'ABAC', parts: {
+    A: [[0, '. 2 . 4 . 6 . 4'], [5, '. 2 . 4 . 7 . .'], [1, '. 3 . 5 . 7 . 5'], [4, '. 3 . 1 . 4 . .']],
+    B: [[3, '7 . . 5 . . 3 .'], [2, '6 . . 4 . . 2 .'], [1, '5 . . 3 . . 1 .'], [0, '4 . . . . . . .']],
+    C: [[5, '9 . . . 7 . . .'], [3, '. . 5 . 7 . . .'], [4, '8 . . 6 . . 4 .'], [0, '0 . . . . . . .']],
+  } },
+  market: { bpm: 108, root: 65, scale: MAJOR, voice: 'wood', drum: true, order: 'ABAB', parts: {
+    A: [[0, '4 . 5 . 4 2 . 0'], [5, '. 2 . 4 5 . . .'], [1, '3 . 4 . 3 1 . -1'], [4, '. 1 . 3 4 . . .']],
+    B: [[3, '5 . 5 7 . 5 3 .'], [0, '4 . 4 7 . 4 2 .'], [4, '1 . 3 . 4 . 6 .'], [0, '7 . . . 0 . . .']],
+  } },
+  space: { bpm: 70, root: 57, scale: MAJOR, voice: 'soft', drum: false, order: 'AB', parts: {
+    A: [[0, '. . . 4 . . 8 .'], [2, '. . . 6 . . 9 .'], [5, '7 . . . . 4 . .'], [3, '. . 5 . . . 10 .']],
+    B: [[1, '8 . . . 5 . . .'], [4, '. . 6 . . . 11 .'], [0, '9 . . . . . 4 .'], [0, '. . . . 2 . . .']],
+  } },
+  // For the feasts.
+  fiesta: { bpm: 126, root: 62, scale: MAJOR, voice: 'pluck', drum: true, order: 'AABC', parts: {
+    A: [[0, '4 . 4 5 . 4 2 .'], [0, '4 . 7 . 4 . 2 .'], [4, '3 . 3 4 . 3 1 .'], [4, '3 . 6 . 3 . 1 .']],
+    B: [[3, '5 7 . 5 7 . 9 .'], [0, '4 7 . 4 7 . 9 .'], [4, '8 . 6 8 . 6 4 .'], [0, '7 . 4 . 7 . . .']],
+    C: [[5, '9 . 9 7 . 5 7 .'], [3, '7 . 7 5 . 3 5 .'], [4, '4 . 6 . 8 . 6 .'], [0, '7 7 . 7 . . . .']],
+  } },
+  spooky: { bpm: 92, root: 57, scale: [0, 2, 3, 5, 7, 8, 11], voice: 'pluck', drum: true, order: 'ABAC', parts: {
+    A: [[0, '0 . 2 . 4 . 2 .'], [3, '5 . . 4 3 . . .'], [0, '0 . 2 . 4 . 7 .'], [4, '6 . . 4 . . . .']],
+    B: [[5, '. 5 . 5 . 4 . 2'], [3, '. 3 . 3 . 2 . 0'], [4, '1 . 1 . -1 . 1 .'], [0, '0 . . . . . . .']],
+    C: [[0, '7 . 6 . 7 . 4 .'], [5, '5 . 4 . 5 . 2 .'], [4, '4 . 3 . 1 . -1 .'], [0, '0 . 0 . . . . .']],
+  } },
+  bells: { bpm: 104, root: 65, scale: MAJOR, voice: 'soft', drum: false, order: 'ABAC', parts: {
+    A: [[0, '7 . 4 . 7 . 9 .'], [4, '8 . . 6 . . 4 .'], [5, '5 . 7 . 9 . 7 .'], [3, '5 . . . . . . .']],
+    B: [[1, '3 . 5 . 8 . 5 .'], [4, '6 . 4 . 8 . 6 .'], [0, '7 . . 9 . . 11 .'], [4, '8 . . . . . . .']],
+    C: [[3, '10 . 9 . 7 . 5 .'], [0, '9 . 7 . 4 . 2 .'], [4, '1 . 4 . 6 . 8 .'], [0, '7 . . . . . . .']],
+  } },
+  // The old birthday song, which belongs to everybody.
+  birthday: { bpm: 126, root: 65, scale: MAJOR, voice: 'pluck', drum: false, order: 'A', parts: {
+    A: [[0, '. . . . -3 -3'], [0, '-2 . -3 . 0 .'], [4, '-1 . . . -3 -3'], [4, '-2 . -3 . 1 .'], [0, '0 . . . -3 -3'], [0, '4 . 2 . 0 .'], [3, '-1 . -2 . 3 3'], [0, '2 . 0 . 1 .'], [0, '0 . . . . .']],
   } },
 };
 export const bars = (song: Song) => [...song.order].flatMap((p) => song.parts[p]);

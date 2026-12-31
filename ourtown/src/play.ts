@@ -2,15 +2,21 @@
 import { Desk } from './desk.ts';
 import { Group, Vector3, type Object3D } from 'three';
 import { keepFelt, keepGame, keepNote, type Game, type Player } from './save/family.ts';
+import type { Mood } from './sound/music.ts';
+import { live, LOW, NEED_IDS, NEEDS, weak } from './world/life.ts';
+import { feast } from './world/year.ts';
+import { homeCost } from './world/goods.ts';
 import { sfx, setMood } from './sound/sound.ts';
 import { bake, bakery, bell, BOX, box, BX, gift, house, item, LIGHTS, PETS, sign, slot, sock, town as makeTown, TRAY } from './three/models.ts';
 import { bust, Person, type Dress } from './three/person.ts';
-import { become, CLIPS, CURTAINS, CUTS, EYES, FLOORS, FORM_NAMES, FORMS, FRAMES, GROUNDS, GROWN_NAMES, HAIRS, HAIRS_, hairs, LEGS, LOWS, makeover, PANES, PAPERS, ROOFS, SHOES, SKINS, surprise, THEMES_, TOPS, undo, WALLS, type Before, type Clip, type Cut, type Ground, type Low, type Pane, type Paper } from './world/style.ts';
+import { become, CHARMS, CLIPS, CUFFS, EARS, FREE, KICKS, NAILS, PACKS, STREAKS, TINTS, CURTAINS, CUTS, EYES, FLOORS, FORM_NAMES, FORMS, FRAMES, GROUNDS, GROWN_NAMES, HAIRS, HAIRS_, hairs, LEGS, LOWS, makeover, PANES, PAPERS, ROOFS, SHOES, SKINS, surprise, THEMES_, TOPS, undo, WALLS, type Before, type Ground, type Low, type Pane, type Paper } from './world/style.ts';
 import { Plane, type Stage, type View } from './three/stage.ts';
 import { audio, Bubble, button, el, fly, ICON, wide } from './ui.ts';
 import { adjust, ask, BAKES, check, hint, money, PAY, PRICE, ROOM, SHIFT, step, TAGS, TOPIC, type Bake, type Order } from './world/bakery.ts';
 import { payday } from './world/deals.ts';
 import { askTill, checkTill, COINS, GOODS, hintTill, said, stepTill, TILL, worth, type Good } from './world/till.ts';
+import { Home, USES } from './home.ts';
+import { Jam } from './jam.ts';
 import { Society } from './society.ts';
 import { Walk } from './walk.ts';
 import { Careers, isCareer, outfit } from './careers.ts';
@@ -79,7 +85,7 @@ export class Play {
   counters: { bakery: Counter; market: Counter };
   /** The other places, and everything about living together. */
   life: Society;
-  careers: Careers; shops: Trade; desk: Desk;
+  careers: Careers; shops: Trade; desk: Desk; jam = new Jam(this); devices = new Home(this);
   /** Out in the streets, on your own feet. */
   walk: Walk;
   /** In the market you can shop, or work at the till. */
@@ -91,7 +97,7 @@ export class Play {
   bubble: Bubble; second: Bubble; tools: Bubble;
   purse = el('purse'); left = el('bar left'); bar = el('bar right');
   panel = el('panel'); pins: { e: HTMLElement; at: Vector3; w?: number; h?: number; spot?: number }[] = [];
-  tab: 'build' | 'things' | 'colours' | 'look' = 'build'; private part: 'me' | 'face' | 'hair' | 'clothes' = 'me'; private before: Before | null = null;
+  tab: 'build' | 'things' | 'colours' | 'look' = 'build'; private part: 'me' | 'face' | 'hair' | 'clothes' | 'extras' = 'me'; private before: Before | null = null;
   chosen: string | null = null;
   thumbs = new Map<string, HTMLCanvasElement>();
   /** The topics of this job, for the question how it felt. */
@@ -102,7 +108,7 @@ export class Play {
   asking: (() => void) | null = null;
   pointer: { p: Puppet; until: number }[] = [];
 
-  constructor(public stage: Stage, ui: HTMLElement, public player: Player, public game: Game, public hooks: { who: () => void; audio: () => void; thieves: () => boolean; chapters: () => boolean }, /** The friend whose town this is. Empty at home. A guest saves nothing. */ public visiting = '') {
+  constructor(public stage: Stage, ui: HTMLElement, public player: Player, public game: Game, public hooks: { who: () => void; audio: () => void; thieves: () => boolean; chapters: () => boolean; players: () => Player[]; born: (p: Player, month: number) => void }, /** The friend whose town this is. Empty at home. A guest saves nothing. */ public visiting = '') {
     this.t = game.town;
     ui.append(this.layer);
     this.bubble = new Bubble(this.layer); this.second = new Bubble(this.layer); this.tools = new Bubble(this.layer);
@@ -133,7 +139,7 @@ export class Play {
     this.folk = { me: person(outfit(this.t)), bo: person({ skin: '#e0a272', hair: '#c25b2d', style: 'bun', top: '#ff9d2e', legs: '#3a55b8', hat: 'hard' }), nana: person({ skin: '#f0c39a', hair: '#e8e4ee', style: 'bob', top: '#3fae7a', legs: '#4b3a86' }) };
     stage.scene.add(this.world);
     this.rebuild(); this.sync(true);
-    this.left.append(button(ICON.map, 'Town', () => this.go('town'), 'violet'), button(ICON.walk, 'Go outside', () => this.go('walk'), 'sun'), this.purse);
+    this.left.append(button(ICON.map, 'Town', () => this.go('town'), 'violet'), button(ICON.walk, 'Go outside', () => this.go('walk'), 'sun'), this.purse); this.purse.addEventListener('click', () => { if (!this.visiting && this.place !== 'town') { sfx.lift(); this.walk.living.page(); } });
     this.bar.append(button(ICON.build, 'Build and buy', () => this.open(!!this.panel.hidden), 'sun'), button(ICON.shirt, 'My look', () => { this.go('home'); this.ask(null); this.waits = []; this.open(true, 'look'); }), button(ICON.dream, 'My dream', () => this.careers.dreams()), button(ICON.sun, 'Weather', () => { this.t.weather = WEATHER[(WEATHER.indexOf(this.t.weather) + 1) % WEATHER.length]; sfx.lift(); this.walk.lands.air(); this.keep(); }), button(ICON.moon, 'Day or night', () => { this.t.night = !this.t.night; sfx.lift(); this.walk.lands.air(); this.keep(); }), button(ICON.bag, 'My bag', () => this.walk.bag.page()), button(ICON.pc, 'My computer', () => void this.desk.open()), button(ICON.phone, 'My phone', () => this.walk.phone.home(), 'phone'), ...audio(hooks.audio));
     this.panel.hidden = true;
     this.layer.append(this.left, this.bar, this.panel);
@@ -148,7 +154,7 @@ export class Play {
   }
 
   // ---- saving
-  keep(now = false) { if (this.visiting) return; clearTimeout(this.saveSoon); this.saveSoon = now ? 0 : window.setTimeout(() => this.keep(true), 150); if (now) void keepGame(this.player, this.game); }
+  keep(now = false) { if (this.visiting) return; clearTimeout(this.saveSoon); this.saveSoon = now ? 0 : window.setTimeout(() => this.keep(true), 150); if (now) { if (live(this.t)) this.money(); void keepGame(this.player, this.game); } }
   later(t: number, f: () => void) { this.waits.push({ t, f }); }
 
   /** New clothes, or some years older. */
@@ -156,7 +162,9 @@ export class Play {
 
   // ---- moving between places
   go(to: Place, now = false) {
-    if (to !== 'walk' && to !== 'town' && !this.walk.chapters.door(to)) { this.walk.chapters.wait(to); return; }
+    if (this.walk.jail.inside) to = 'law'; else if (this.walk.jail.chased && to !== 'walk') { this.walk.jail.caught(); return; }
+    const cell = this.walk.jail.inside;
+    if (!cell && to !== 'walk' && to !== 'town' && !this.walk.chapters.door(to)) { this.walk.chapters.wait(to); return; }
     if (this.visiting && to !== 'walk' && to !== 'town' && to !== 'home') return;
     this.dropAll(); this.walk.leave(to);
     this.place = to; this.did = []; this.busy = false; this.waits = []; this.asking = null; this.point(); this.money();
@@ -166,25 +174,25 @@ export class Play {
     this.queue = []; while (this.treats.length) this.world.remove(this.treats.pop()!.g);
     for (const p of this.pins) p.e.remove();
     this.pins = [];
-    (this.left.firstChild as HTMLElement).replaceWith(to === 'town' ? button(ICON.who, 'Who is playing?', this.hooks.who, 'violet') : button(ICON.map, 'Town', () => this.go('town'), 'violet'));
-    (this.left.children[1] as HTMLElement).hidden = to === 'walk'; (this.bar.children[1] as HTMLElement).hidden = to !== 'walk' || this.walk.away; (this.bar.children[2] as HTMLElement).hidden = to !== 'walk' && to !== 'town'; (this.bar.children[3] as HTMLElement).hidden = (this.bar.children[4] as HTMLElement).hidden = to !== 'walk' || this.walk.away;
+    (this.left.firstChild as HTMLElement).replaceWith(to === 'town' || cell ? button(ICON.who, 'Who is playing?', this.hooks.who, 'violet') : button(ICON.map, 'Town', () => this.go('town'), 'violet'));
+    (this.left.children[1] as HTMLElement).hidden = to === 'walk' || cell; (this.bar.children[1] as HTMLElement).hidden = to !== 'walk' || this.walk.away; (this.bar.children[2] as HTMLElement).hidden = to !== 'walk' && to !== 'town'; (this.bar.children[3] as HTMLElement).hidden = (this.bar.children[4] as HTMLElement).hidden = to !== 'walk' || this.walk.away;
     (this.bar.firstChild as HTMLElement).hidden = to !== 'home'; (this.bar.children[5] as HTMLElement).hidden = to !== 'walk' && to !== 'home'; (this.bar.children[6] as HTMLElement).hidden = to !== 'home' || !!this.visiting; (this.bar.children[7] as HTMLElement).hidden = (to !== 'walk' && to !== 'home') || !!this.visiting;
     if (this.visiting) { for (let i = 0; i < 6; i++) (this.bar.children[i] as HTMLElement).hidden = true; this.purse.hidden = true; (this.left.firstChild as HTMLElement).hidden = to === 'town'; }
     this.tools_();
-    setMood(to === 'home' ? 'cosy' : to === 'town' || to === 'walk' || to === 'park' ? 'town' : 'island');
+    setMood(this.mood());
     this.frameView(now, true);
     if (to === 'town' && !this.walk.away) {
       const pin = (text: string, at: Vector3, f: () => void, cls = '') => { const e = wide(text, f, `place ${cls}`); this.layer.append(e); this.pins.push({ e, at }); };
       pin(this.visiting ? `${this.visiting}'s house` : this.t.jobs ? 'My house' : 'My land', new Vector3((LEFT + right(this.t)) / 2, this.t.parts.walls ? 3.6 : 1.6, 0), () => this.go('home'));
       pin('Bakery', new Vector3(BX, 3.9, 0), () => this.enter('bakery'), this.t.jobs ? '' : 'sun');
       const ch = this.walk.chapters;
-      for (const [to, name] of [['market', 'Market'], ['post', 'Post office'], ['bank', 'Bank'], ['hall', 'Town hall'], ['park', 'Park'], ['school', 'School'], ['film', 'Film studio'], ['law', 'Police'], ['music', 'Music hall'], ['sport', 'Sports club'], ['fight', 'Fight school']] as const) if (ch.door(to) || ch.soon(to)) pin(name, new Vector3(AT[to][0], to === 'park' ? 1.6 : 3.9, AT[to][1]), () => this.enter(to), ch.door(to) ? '' : 'soon');
+      for (const [to, name] of [['market', 'Market'], ['post', 'Post office'], ['bank', 'Bank'], ['hall', 'Town hall'], ['park', 'Park'], ['school', 'School'], ['film', 'Film studio'], ['law', 'Police'], ['music', 'Music hall'], ['sport', 'Sports club'], ['fight', 'Fight school'], ['beauty', 'Beauty parlour']] as const) if (ch.door(to) || ch.soon(to)) pin(name, new Vector3(AT[to][0], to === 'park' ? 1.6 : 3.9, AT[to][1]), () => this.enter(to), ch.door(to) ? '' : 'soon');
     }
     if (to === 'town') this.walk.map();
     if (to === 'walk') this.walk.enter();
     if (to === 'home') this.arrive();
     if (to === 'bakery') this.work();
-    if (isCareer(to)) this.careers.enter(to); else if (isTrade(to)) this.shops.enter(to); else if (!OUT(to) && to !== 'bakery') this.life.enter(to);
+    if (cell) this.walk.jail.enter(); else if (isCareer(to)) this.careers.enter(to); else if (isTrade(to)) this.shops.enter(to); else if (!OUT(to) && to !== 'bakery') this.life.enter(to);
     this.walk.lands.air(now);
     this.life.show();
     this.sync();
@@ -245,9 +253,16 @@ export class Play {
       else { p.to(s.x, 0, s.z, 0, now); if (a.pose === 'sit' || a.pose === 'lie' || a.pose === 'up') a.pose = 'stand'; }
     }
   }
+  /** The tune that fits the place, the hour and the feast. */
+  mood(): Mood {
+    const t = this.t, p = this.place; if (p === 'home') return 'cosy'; const f = t.jobs + t.fate.clock ? feast(t) : null, land = landAt(...t.walk), town = p !== 'walk' || land === 'town' || land === 'city';
+    if (town && !isTrade(p)) { if (f === 'halloween') return 'spooky'; if (f === 'christmas') return 'bells'; if (f && ['newyear', 'holi', 'eid', 'music', 'carnival', 'diwali'].includes(f)) return 'fiesta'; }
+    if (isTrade(p)) return 'market'; if (p !== 'walk') return p === 'town' || p === 'park' ? 'town' : 'island';
+    return ({ town: t.night ? 'evening' : 'town', city: 'city', north: 'snow', hills: 'breeze', stadium: 'beat', fair: 'fiesta', base: 'space', moon: 'space', station: 'space', track: 'neon', country: 'meadow', abroad: 'island' } as const)[land];
+  }
   money(bump = false) {
     this.purse.innerHTML = `${ICON.coin}<span>${this.t.coins}</span>${ICON.star}<span>${this.t.stars}</span>${ICON.heart}<span>${this.t.trust}</span>`;
-    this.purse.setAttribute('aria-label', `${this.t.coins} coins and ${this.t.stars} stars, trust ${this.t.trust}`); this.purse.setAttribute('role', 'img');
+    this.purse.setAttribute('aria-label', `${this.t.coins} coins and ${this.t.stars} stars, trust ${this.t.trust}`); this.purse.setAttribute('role', 'button'); const n = this.t.needs, bars = el('needs'); for (const k of NEED_IDS) { const b = el('need'), i = document.createElement('i'); i.style.height = `${n[k]}%`; i.style.background = n[k] < LOW ? '#ff4d5e' : NEEDS[k].c; b.append(i); bars.append(b); } this.purse.append(bars);
     if (bump) { this.purse.classList.remove('bump'); void this.purse.offsetWidth; this.purse.classList.add('bump'); }
   }
   earn(n: number, from: Object3D) {
@@ -286,7 +301,7 @@ export class Play {
   fill() {
     const t = this.t, list = el('list'), keepAt = [this.panel.querySelector('.list')?.scrollTop ?? 0, this.panel.querySelector('.list')?.scrollLeft ?? 0];
     const tabs = el('tabs'), tab = (id: typeof this.tab, name: string) => { const b = button('', name, () => { this.tab = id; this.choose(null); this.panel.replaceChildren(); this.fill(); this.frameView(); }, `tab ${this.tab === id ? 'chosen' : ''}`); b.textContent = name; tabs.append(b); };
-    if (this.tab === 'look') { const b = wide('Done', () => this.open(false), 'sun'), row = el('tabs'); for (const [id, name] of [['me', 'Me'], ['face', 'Face'], ['hair', 'Hair'], ['clothes', 'Clothes']] as const) { const q = button('', name, () => { this.part = id; this.panel.replaceChildren(); this.fill(); this.frameView(); }, `tab ${this.part === id ? 'chosen' : ''}`); q.textContent = name; row.append(q); } tabs.append(row, b); tabs.className = 'tabs look'; }
+    if (this.tab === 'look') { const b = wide('Done', () => this.open(false), 'sun'), row = el('tabs'); for (const [id, name] of [['me', 'Me'], ['face', 'Face'], ['hair', 'Hair'], ['clothes', 'Clothes'], ['extras', 'Extras']] as const) { const q = button('', name, () => { this.part = id; this.panel.replaceChildren(); this.fill(); this.frameView(); }, `tab ${this.part === id ? 'chosen' : ''}`); q.textContent = name; row.append(q); } tabs.append(row, b); tabs.className = 'tabs look'; }
     else { tab('build', 'Build'); tab('things', 'Things'); tab('colours', 'Style'); }
     const card = (name: string, pic: HTMLElement, price: number, own: string, f: () => void) => {
       const b = button('', own ? `${name}, ${own}` : `${name}, ${price} coins`, f, `card ${!own && price > t.coins ? 'short' : ''}`);
@@ -298,7 +313,7 @@ export class Play {
       const shown = { ...t, parts: { ...(p === 'garden' ? {} : { walls: true as const }), [p]: true as const, ...(p === 'roof' ? { window: true as const } : {}) } };
       card(PARTS[p].name, this.picture(`part${p}`, () => house(shown)), PARTS[p].price, t.parts[p] ? 'mine' : '', () => this.buildPart(p));
     }
-    if (this.tab === 'things') for (const k of (Object.keys(KINDS) as KindId[]).filter((k) => !kind(k).shop || t.stock[k])) card(KINDS[k].name, this.picture(k, () => item(k)), KINDS[k].price, t.stock[k] ? `have ${t.stock[k]}` : '', () => this.buy(k));
+    if (this.tab === 'things') for (const k of (Object.keys(KINDS) as KindId[]).filter((k) => !kind(k).shop || t.stock[k])) card(KINDS[k].name, this.picture(k, () => item(k)), homeCost(t, k), t.stock[k] ? `have ${t.stock[k]}` : '', () => this.buy(k));
     /** One of a few, with a picture. */
     const pick = (name: string, pic: HTMLElement | null, on: boolean, f: () => void) => { const b = button('', name, () => { f(); sfx.dress(); this.keep(); this.fill(); }, `card ${on ? 'chosen' : ''}`); b.append(...(pic ? [pic] : []), el('', name.replace(/^[A-Z][a-z]+: /, ''), 'span')); list.append(b); };
     if (this.tab === 'colours') {
@@ -322,16 +337,24 @@ export class Play {
       if (this.part === 'face') {
         row('Eyes', EYES, l.eyes ?? '', 'Eyes', (c) => { l.eyes = c; }); list.append(el('head', 'Freckles')); pick('No freckles', head('k0', { freckles: undefined }), !l.freckles, () => { delete l.freckles; me(); }); pick('Freckles', head('k1', { freckles: true }), !!l.freckles, () => { l.freckles = true; me(); });
         list.append(el('head', 'Glasses')); pick('No glasses', head('g0', { glasses: undefined }), !l.glasses, () => { delete l.glasses; me(); }); FRAMES.forEach((c, i) => pick(`Glasses ${i + 1}`, head(`g${c}`, { glasses: c }), l.glasses === c, () => { l.glasses = c; me(); }));
-        list.append(el('head', 'Earrings')); pick('No earrings', head('s0', { studs: undefined }), !l.studs, () => { delete l.studs; me(); }); pick('Little gold ones', head('s1', { studs: true }), !!l.studs, () => { l.studs = true; me(); });
+        list.append(el('head', 'Earrings')); const ear = l.ear ?? (l.studs ? 'stud' : 'none'); for (const e of FREE.ear) pick(EARS[e], head(`s${e}`, { ear: e }), ear === e, () => { delete l.studs; l.ear = e; me(); });
       }
       if (this.part === 'hair') {
         for (const h of hairs(form)) pick(`Hair: ${HAIRS_[h]}`, head(`h${h}`, { style: h }), l.style === h, () => { l.style = h; me(); }); row('Hair colour', HAIRS, l.hair, 'Hair colour', (c) => { l.hair = c; });
-        list.append(el('head', 'In the hair')); for (const [id, n] of Object.entries(CLIPS)) pick(`Hair with: ${n}`, head(`c${id}`, { clip: id as Clip }), (l.clip ?? 'none') === id, () => { l.clip = id as Clip; me(); });
+        list.append(el('head', 'A coloured strand')); pick('No strand', head('x0', { streak: undefined }), !l.streak, () => { delete l.streak; me(); }); STREAKS.forEach((c, i) => pick(`Strand ${i + 1}`, head(`x${c}`, { streak: c }), l.streak === c, () => { l.streak = c; me(); }));
+        list.append(el('head', 'In the hair')); for (const id of FREE.clip) pick(`Hair with: ${CLIPS[id]}`, head(`c${id}`, { clip: id }), (l.clip ?? 'none') === id, () => { l.clip = id; me(); }); row('Its colour', TINTS, l.clipc ?? '', 'Hair band', (c) => { l.clipc = c; });
       }
       if (this.part === 'clothes') {
         const worn = this.careers.dressed(); if (worn.coat || worn.top !== l.top) list.append(el('head', 'You wear your work clothes now. These are for your free days.'));
-        for (const [id, n] of Object.entries(CUTS)) pick(`Top: ${n}`, full(`t${id}`, { cut: id as Cut }), (l.cut ?? 'seven') === id, () => { l.cut = id as Cut; me(); }); row('Colour of the top', TOPS, l.top, 'Shirt', (c) => { l.top = c; });
+        for (const id of FREE.cut) pick(`Top: ${CUTS[id]}`, full(`t${id}`, { cut: id }), (l.cut ?? 'seven') === id, () => { l.cut = id; me(); }); row('Colour of the top', TOPS, l.top, 'Shirt', (c) => { l.top = c; });
         list.append(el('head', 'Below')); for (const [id, n] of Object.entries(LOWS)) pick(`Below: ${n}`, full(`l${id}`, { low: id as Low }), (l.low ?? 'trousers') === id, () => { l.low = id as Low; me(); }); row('Colour below', LEGS, l.legs ?? '#34508f', 'Trousers', (c) => { l.legs = c; }); row('Shoes', SHOES, l.shoes ?? '', 'Shoes', (c) => { l.shoes = c; });
+        for (const id of FREE.kick) pick(`Shoes: ${KICKS[id]}`, full(`o${id}`, { kick: id }), (l.kick ?? 'plain') === id, () => { l.kick = id; me(); });
+      }
+      if (this.part === 'extras') {
+        list.append(el('head', 'More of these wait in the shops: NOVA in Sunset Hills and the clothes shop in the big city.'));
+        const some = <K extends 'pack' | 'charm' | 'cuff'>(title: string, key: K, all: Record<string, string>, own: readonly string[], tint: 'packc' | 'charmc' | 'cuffc') => { list.append(el('head', title)); for (const id of own) pick(`${title}: ${all[id]}`, full(`${key}${id}`, { [key]: id }), (l[key] ?? 'none') === id, () => { (l as unknown as Record<string, string>)[key] = id; me(); }); TINTS.forEach((c, i) => swatch(c, l[tint] === c, `${title}, colour ${i + 1}`, () => { l[tint] = c; me(); })); };
+        some('Bag', 'pack', PACKS, FREE.pack, 'packc'); some('Neck', 'charm', CHARMS, FREE.charm, 'charmc'); some('Wrist', 'cuff', CUFFS, FREE.cuff, 'cuffc');
+        list.append(el('head', 'Nails')); pick('Plain nails', null, !l.nails, () => { delete l.nails; me(); }); NAILS.forEach((c, i) => swatch(c, l.nails === c, `Nails ${i + 1}`, () => { l.nails = c; me(); }));
       }
     }
     this.panel.replaceChildren(tabs, list);
@@ -356,7 +379,7 @@ export class Play {
     const t = this.t, kd = kind(k);
     if (kd.wall && !t.parts.walls) return this.say(this.folk.bo.a, 'It needs a wall to hang on. Walls first!', [], 'Bo');
     const got = get(t, k, kd.wall ? -2.4 : (LEFT + right(t)) / 2, kd.wall ? -Z : 0.4);
-    if (got === 'coins') return this.poor(KINDS[k].price);
+    if (got === 'coins') return this.poor(homeCost(t, k));
     if (got === 'space') return this.say(this.folk.bo.a, 'The house is full! Put something away, or build bigger.', [], 'Bo');
     this.bubble.hide(); this.sync(); this.money(true); this.keep(true); this.fill(); sfx.dress(); this.choose(got.id);
   }
@@ -368,6 +391,7 @@ export class Play {
     const o = this.items.get(i.id)!, k = kind(i.kind), row: Node[] = [];
     if ((i.kind === 'mirror' || i.kind === 'dresser') && !this.visiting) row.push(button(ICON.shirt, 'Make-over', () => { this.choose(null); this.open(true, 'look'); }, 'sun'));
     if (i.kind === 'computer' && !this.visiting) row.push(button(ICON.pc, 'Use the computer', () => void this.desk.open(), 'sun'));
+    const use = USES[i.kind]; if (use && !this.visiting) row.push(wide(use[0], () => this.devices.use(i), 'sun'));
     if (!k.wall) row.push(button(ICON.turn, 'Turn', () => { if (turn(this.t, i.id)) { o.p.boing(3); sfx.lift(); } else { o.p.boing(6); this.say(this.folk.bo.a, 'No space to turn here. Move it a little!', [], 'Bo'); } this.sync(); this.keep(); }));
     if (k.colour) row.push(button(ICON.paint, 'Colour', () => { const at = PAINTS.indexOf(i.colour ?? k.colour!); i.colour = PAINTS[(at + 1) % PAINTS.length]; o.p.boing(3); sfx.dress(); this.sync(); this.keep(); }));
     row.push(button(ICON.store, 'Put away', () => { store(this.t, i.id); sfx.land(); this.choose(null); this.sync(); this.keep(); if (!this.panel.hidden) this.fill(); }));
@@ -505,7 +529,7 @@ export class Play {
     // Everything is earned and saved first. The show comes after.
     const done = s.served + 1 >= SHIFT;
     this.earn(PAY, q.a);
-    let paid = { grew: 0, back: 0 };
+    let paid = { grew: 0, back: 0, less: 0 };
     if (done) { paid = payday(this.t, PAY); this.book.shift = null; } else { s.served++; s.box = []; s.order = this.trade.ask(this.book.skill.level); }
     this.keep(true);
     sfx.cheer(); q.a.pose = 'up'; q.p.jump(5);
@@ -519,13 +543,13 @@ export class Play {
     });
   }
   /** The end of every job: a feeling, the wage, and what the bank did. */
-  wage(boss: Person, name: string, pay: number, paid: { grew: number; back: number }, job?: JobId) {
+  wage(boss: Person, name: string, pay: number, paid: { grew: number; back: number; less?: number }, job?: JobId) {
     const here0 = !!job || ['bakery', 'market', 'post'].includes(this.place);
     const step = pay && here0 ? shift(this.t, job ?? this.place) : { bonus: 0, up: '' }; pay += step.bonus; this.keep(true);
     this.money(true);
     if (pay) fly(this.layer, this.stage.point(boss.position.clone().add(new Vector3(0, 1.4, 0))), this.purse.querySelector('svg') as unknown as HTMLElement, Math.min(8, pay));
     const here = this.place, again = () => { this.go(here); if (here === 'market') this.life.work(); };
-    const words = pay ? `Good work! Here are ${pay} coins from me.${step.bonus ? ` You are a ${['', 'senior', 'manager', 'boss'][step.bonus]} now, so ${step.bonus} of them ${step.bonus === 1 ? 'is' : 'are'} extra.` : ''}${paid.back ? ` ${paid.back} went back to the bank.` : ''}${paid.grew ? ` Your savings grew by ${paid.grew}!` : ''}` : 'Thank you! Nobody paid you, and you helped everybody.';
+    const words = pay ? `Good work! Here are ${pay} coins from me.${step.bonus ? ` You are a ${['', 'senior', 'manager', 'boss'][step.bonus]} now, so ${step.bonus} of them ${step.bonus === 1 ? 'is' : 'are'} extra.` : ''}${paid.less ? ` You were so ${weak(this.t) === 'rest' ? 'tired' : 'hungry'} that ${paid.less} ${paid.less === 1 ? 'is' : 'are'} missing. Look after yourself first!` : ''}${paid.back ? ` ${paid.back} went back to the bank.` : ''}${paid.grew ? ` Your savings grew by ${paid.grew}!` : ''}` : 'Thank you! Nobody paid you, and you helped everybody.';
     const end = () => this.careers.shifted(job ?? here, step.up, last), last = () => this.bubble.show(this.head(boss, 2.4), words, { who: name, choices: [wide('Go home', () => this.go('home'), 'sun'), wide('Go outside', () => this.go('walk')), ...(pay ? [wide('Work again', again)] : [wide('To the town', () => this.go('town'))])] });
     const topics = [...new Set(this.did)]; this.did = [];
     const face = (i: string, n: string) => button(i, n, () => { sfx.giggle(); if (topics.length) void keepFelt(this.player, { at: Date.now(), felt: n.toLowerCase() as 'easy', topics }); end(); }, 'plain');
@@ -656,7 +680,7 @@ export class Play {
     for (const p of this.treats) p.tick(dt);
     for (const d of this.drags.values()) if (d.treat) d.p.tick(dt);
     for (const c of Object.values(this.counters)) { c.pack.tick(dt); c.ring.tick(dt); c.boss.tick(dt); }
-    this.life.tick(dt); this.careers.tick(dt); this.shops.tick(dt); this.walk.tick(dt);
+    this.life.tick(dt); this.careers.tick(dt); this.shops.tick(dt); this.walk.tick(dt); this.walk.jail.hold();
     // New walls grow out of the ground with a wobble.
     const h = this.home, v = h.userData as { v?: number };
     if (v.v !== undefined) { v.v += ((1 - h.scale.y) * 170 - v.v * 11) * dt; h.scale.y = Math.max(0.05, h.scale.y + v.v * dt); if (Math.abs(1 - h.scale.y) < 0.002 && Math.abs(v.v) < 0.01) { h.scale.y = 1; delete v.v; } }
@@ -685,7 +709,7 @@ export class Play {
   }
   /** Where things are on the screen. Only the tests use this. */
   where(what: string) {
-    if (/^(walk|folk):/.test(what)) return this.walk.where(what);
+    if (/^(walk|folk):|^(wheels|patrol|party|film|plot:)/.test(what)) return this.walk.where(what);
     if (what.startsWith('task:')) return this.careers.where(what);
     const g = what === 'bell' ? this.c.ring.g : what === 'box' ? this.c.pack.g : /^(sort|shelf):/.test(what) ? null : what.startsWith('tray:') ? this.c.trays.find((t) => t.b === what.slice(5))!.g : what in this.folk ? this.folk[what as PersonId].a : this.items.get(what)?.p.g ?? (what.startsWith('treat:') ? this.treats[Number(what.slice(6))]?.g : undefined);
     if (g === null) return this.life.where(what);

@@ -4,6 +4,8 @@ import { Group, type Object3D } from 'three';
 import { Puppet, type Play } from './play.ts';
 import { keepNote } from './save/family.ts';
 import { sfx, speak } from './sound/sound.ts';
+import { Gait } from './gait.ts';
+import { Shield } from './shield.ts';
 import { Person, type Dress } from './three/person.ts';
 import { Crowd } from './three/venues.ts';
 import { actor, bowl, food, hills, lamp, light, pin } from './three/villa.ts';
@@ -14,22 +16,24 @@ import { HILLS, landAt, near, POOL, ROOMS6, step, VILLA, wet, type Spot2 } from 
 
 const SUIT: Dress = { skin: '#8a5636', hair: '#2d1b3d', style: 'short', top: '#ffffff', legs: '#1d2350', coat: '#1d2350', shades: true };
 const TINT = ['#ff5d5d', '#ffc83d', '#62c76b', '#4fb0f0', '#7b61e0', '#ff7da0'], LANE = VILLA.x0 + 33;
-const TEAM: Dress[] = [{ skin: '#f0c39a', hair: '#c25b2d', style: 'bun', form: 'f', top: '#ffffff', legs: '#1d2350' }, { skin: '#8a5636', hair: '#2d1b3d', style: 'short', form: 'm', top: '#ffffff', legs: '#1d2350' }];
+const TEAM: Dress[] = [{ skin: '#f0c39a', hair: '#c25b2d', style: 'bun', form: 'f', top: '#ffffff', legs: '#1d2350' }, { skin: '#8a5636', hair: '#2d1b3d', style: 'short', form: 'm', top: '#ffffff', legs: '#1d2350' }, { skin: '#c98a5b', hair: '#2d1b3d', style: 'hijab', form: 'f', top: '#ffffff', legs: '#1d2350' }, { skin: '#f7d3b0', hair: '#e0b050', style: 'swept', form: 'm', top: '#ffffff', legs: '#1d2350' }];
 const CODE: Record<Uniform, Partial<Dress>> = { suit: { coat: '#1d2350', shades: true }, team: { top: '#7b61e0', legs: '#5b46c9', cut: 'hoodie', shoes: '#ffffff' }, blue: { top: '#3a55b8', legs: '#1d2350', hat: 'police' }, gala: { coat: '#c9962f', legs: '#26202c', trim: true, chain: true }, vest: { top: '#e2ff5d', legs: '#2d2350', cut: 'stripes', hat: 'hard' }, holiday: { top: '#ff7da0', legs: '#ffe6b8', cut: 'star', low: 'shorts', shades: true, hat: 'brim' } };
 type Act = { name: string; f: () => void } | null;
 export class Villa {
   group = new Group();
   on: { kind: 'sleep' | 'bath' | 'film' | 'slide'; t: number; n: number } | null = null;
-  private crew = TEAM.map(() => { const a = new Person(SUIT); return { a, p: new Puppet(a), x: 0, z: 0 }; }); private worn = '';
+  private crew = TEAM.map(() => { const a = new Person(SUIT); return { a, p: new Puppet(a), x: 0, z: 0, gait: new Gait(), side: 0 }; }); private worn = ''; shield!: Shield;
+  /** Noor and Tomek only come when they are hired. */
+  private hired = (i: number) => i < 2 || this.t.year.more.includes((['noor', 'tomek'] as const)[i - 2]);
   /** Bea and Gus in what the child chose for them. */
-  dressed(): Dress[] { const u = CODE[this.t.guards]; return TEAM.map((d) => ({ ...d, ...u })); }
+  dressed(): Dress[] { const u = CODE[this.t.guards]; return TEAM.map((d) => ({ ...d, ...u, ...(d.style === 'hijab' ? { hat: undefined } : {}) })); }
   private hosts = ([['marlow', HILLS.gate, 'Marlow', { ...SUIT, skin: '#a86b43', hair: '#e8e4ee', beard: '#e8e4ee' }], ['vivi', HILLS.vivi, 'Dame Vivi', { skin: '#8a5636', hair: '#e8e4ee', style: 'bun', top: '#e2466e', legs: '#7b2a5c', shades: true }], ['rio', HILLS.rio, 'Rio', { skin: '#e0a272', hair: '#2d1b3d', style: 'long', top: '#ffc83d', legs: '#2d2350' }]] as [string, Spot2, string, Dress][]).map(([id, at, name, d]) => { const a = new Person(d); a.position.set(at[0] + (id === 'marlow' ? 1.9 : 0), -0.1, at[1]); a.rotation.y = 0.1; this.group.add(a); return { id, at, name, a }; });
   private tiles = Array.from({ length: 15 }, (_, i) => ({ i, g: new Group(), c: -1 })); private ball = new Puppet(lamp()); private party = 0; private beat = 0; private guests = new Crowd(14);
   private pins = [0, 1, 2, 3, 4, 5].map((i) => ({ x: LANE + [-0.5, 0, 0.5, -0.25, 0.25, 0][i], z: [404.4, 404.4, 404.4, 404.9, 404.9, 405.4][i], p: new Puppet(pin()), down: false })); private roll: { t: number; x: number } | null = null; private bowl = new Puppet(bowl('#4fb0f0')); private rest = 0;
   private cast: Object3D[] = []; private film = -1; private clock = 0; private wasWet = false; /** Eyes on the sky, for some seconds. */ gaze = 0;
 
   constructor(private g: Play, private w: Walk) {
-    this.group.add(hills(), this.ball.g, this.guests, this.bowl.g, ...this.crew.map((c) => c.a)); this.guests.visible = false;
+    this.shield = new Shield(g, w); this.group.add(this.shield.group, hills(), this.ball.g, this.guests, this.bowl.g, ...this.crew.map((c) => c.a)); this.guests.visible = false;
     for (const t of this.tiles) { t.g.position.set(VILLA.x0 + 25 + (t.i % 5), -0.1, 406.2 + Math.floor(t.i / 5) * 1.05); this.group.add(t.g); } this.shine(0);
     this.ball.to(VILLA.x0 + 27, 2.7, 407, 0, true); for (const q of this.pins) { q.p.to(q.x, -0.04, q.z, 0, true); this.group.add(q.p.g); } this.bowl.to(LANE + 1.7, 0.14, 408.6, 0, true);
     for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const m = actor(i); m.visible = false; m.userData.film = i; m.userData.n = j; this.cast.push(m); this.group.add(m); }
@@ -114,15 +118,26 @@ export class Villa {
     const mid = (POOL.z0 + POOL.z1) / 2, top = POOL.x1 + 1.8, k = Math.max(0, (o.t - 0.7) / 0.9); if (o.t < 0.7) { a.pose = 'stand'; w.x = top; w.z = mid; p.to(top, 2.3, mid, -Math.PI / 2); return true; }
     a.pose = 'sit'; w.ry = -Math.PI / 2; const q = Math.min(1, k * k); w.x = top - 0.6 - q * 4.4; p.to(w.x, 2.1 - q * 2.6, mid, w.ry, true); if (q >= 1) { this.on = null; a.pose = 'up'; p.to(w.x, this.y, mid, w.ry, true); p.jump(5); sfx.drip(); sfx.giggle(); this.g.later(0.7, () => { if (!this.on) a.pose = 'stand'; }); } return true;
   }
+  /** The guards stand between you and this one. */
+  stops(h: { x: number; z: number }) { return this.shield.blocks(h, this.crew.slice(0, 2)); }
+  /** Only the tests use this. */
+  get posts() { return this.crew.map((c) => ({ x: c.x, z: c.z, pose: c.a.pose, out: c.a.visible })); }
+  get bea() { return this.crew[0].a; }
   tick(dt: number, here: boolean) {
     this.clock += dt; this.gaze = this.g.folk.me.a.walking ? 0 : Math.max(0, this.gaze - dt); const { g, t, w } = this, me = g.folk.me, land = this.here;
     // Security runs along, everywhere outside.
     if (this.worn !== t.guards) { this.worn = t.guards; this.dressed().forEach((d, i) => { const c = this.crew[i], a = new Person(d); a.position.copy(c.a.position); a.rotation.copy(c.a.rotation); this.group.remove(c.a); this.group.add(a); c.a = a; c.p.g = a; a.rotation.order = 'YXZ'; }); }
-    const out = here && !w.worlds.busy && !['moon', 'station'].includes(landAt(w.x, w.z)) && guarded(t) && !w.lands.water.boat && !g.visiting; for (const [i, c] of this.crew.entries()) {
-      c.a.visible = out; if (!out) continue; const s = i ? 1 : -1, sin = Math.sin(w.ry), cos = Math.cos(w.ry), tx = w.x + cos * s * 1.7 - sin * 1.7, tz = w.z - sin * s * 1.7 - cos * 1.7, d = Math.hypot(tx - c.x, tz - c.z);
-      if (d > 9 || !c.x) [c.x, c.z] = near(t, tx, tz); else if (d > 0.35) { const v = Math.min(d, (3 + d * 2.6) * dt); [c.x, c.z] = step(t, c.x, c.z, ((tx - c.x) / d) * v, ((tz - c.z) / d) * v); }
-      c.a.walking = d > 0.4; c.p.to(c.x, -0.1, c.z, d > 0.4 ? Math.atan2(tx - c.x, tz - c.z) : w.ry + s * 0.9, d > 9); c.p.tick(dt); c.a.tick(dt);
+    // In a car they do not run behind you: they are there again when you get out.
+    const out = this.shield.on = here && !w.worlds.busy && !['moon', 'station'].includes(landAt(w.x, w.z)) && guarded(t) && !w.lands.water.boat && !w.bag.driving && !g.visiting, at = g.folk.me.p.g.position, sin = Math.sin(w.ry), cos = Math.cos(w.ry), local = (c: { x: number; z: number }) => (c.x - at.x) * cos - (c.z - at.z) * sin, [A, B] = this.crew;
+    // One left, one right. When you turn around, they keep their place and only change sides.
+    if (!A.side) { A.side = -1; B.side = 1; } if (local(A) - local(B) > 0 !== A.side > B.side && Math.abs(local(A) - local(B)) > 1.2) [A.side, B.side] = [B.side, A.side];
+    for (const [i, c] of this.crew.entries()) {
+      const show = out && this.hired(i); c.a.visible = show; if (!show) { c.gait.put(0, 0); c.x = c.z = 0; continue; } const post = i < 2 ? this.shield.post(i, [A, B]) : null, s = i < 2 ? c.side : i === 2 ? -0.62 : 0.62, far = i < 2 ? 1.5 : 2.9, tx = post?.x ?? at.x + cos * s * 1.6 - sin * far, tz = post?.z ?? at.z - sin * s * 1.6 - cos * far, k = c.gait;
+      const o = i < 2 ? this.crew[1 - i] : this.crew.reduce((b, q) => (q !== c && q.a.visible && Math.hypot(q.x - c.x, q.z - c.z) < Math.hypot(b.x - c.x, b.z - c.z) ? q : b), i === 2 ? B : A), jump = k.go(t, tx, tz, dt, { max: post ? 11 : 9, look: post?.ry ?? w.ry + s * 0.5, me: at, room: 0.85 }), gap = Math.hypot(k.x - o.x, k.z - o.z) || 1; if (gap < 0.8 && o.x) [k.x, k.z] = step(t, k.x, k.z, ((k.x - o.x) / gap) * (0.8 - gap) * 0.5, ((k.z - o.z) / gap) * (0.8 - gap) * 0.5);
+      // Steps as quick as the ground moves. A flat hand says stop: nobody is pushed or hurt.
+      c.x = k.x; c.z = k.z; c.a.walking = k.v > 0.5; c.a.rate = Math.max(0.55, Math.min(1.7, k.v / 5.2)); c.a.pose = post?.stop && !c.a.walking ? 'hold' : 'stand'; c.p.to(k.x, -0.1, k.z, k.ry, true); void jump; c.p.tick(dt); c.a.tick(dt);
     }
+    this.shield.tick(dt, here, [A, B]);
     if (here && !g.visiting && starry(t) && !t.told.includes('star') && g.bubble.e.hidden && !document.querySelector('.page') && !w.sits) { t.told.push('star'); g.keep(true); sfx.cheer(); w.talk2(this.crew[0].a, 'Everybody knows your name now! I am Bea, this is Gus, and we keep you safe. And here is a letter: a villa in Sunset Hills waits for you.', [['Take me there!', () => w.lands.visitHills()], ['Later', () => g.bubble.hide()]], 'Bea', 'You find us, and the villa, with every plane.'); }
     this.guests.visible = land && this.party > 0; if (!land) return;
     if (this.swims !== this.wasWet) { this.wasWet = this.swims; if (here) { sfx.drip(); me.p.boing(5); } }

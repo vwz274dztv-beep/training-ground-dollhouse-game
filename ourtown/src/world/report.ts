@@ -65,6 +65,7 @@ export const TIPS: Record<string, string> = {
 };
 /** What the stories were about, as a question for the dinner table. */
 export const TALKS: Record<string, string> = {
+  jail: 'In the game something was stolen, and it cost a month behind bars. Ask: what would have been a way to get it honestly? And who was hurt?',
   ...Object.fromEntries(Object.entries({ ...CARDS, ...UPS }).map(([k, c]) => [`f-${k}`, c.talk])),
   ...Object.fromEntries(Object.entries(PEOPLE).map(([k, p]) => [`d-${k}`, p.talk])),
   seller: 'A stranger sold a magic box with nothing useful in it. How can you check something before you pay?',

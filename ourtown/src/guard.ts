@@ -1,5 +1,4 @@
 // Thieves in the streets, the police, and what a child can do. Every way ends safe. Nobody hits, and nobody is hurt.
-import { guarded } from './world/rich.ts';
 import { Group } from 'three';
 import { Puppet, type Play } from './play.ts';
 import { sfx } from './sound/sound.ts';
@@ -25,6 +24,15 @@ export class Guard {
   }
   private get t() { return this.g.t; }
   get busy() { return !!this.on; }
+  /** A thief runs towards you right now. */
+  get chasing() { return this.on === 'me' && !this.talked && !this.going && this.robber.a.visible; }
+  /** Bea and Gus were faster. */
+  private kept() {
+    this.talked = true; const { robber: r } = this; r.a.walking = false; r.a.pose = 'up'; sfx.whistle(); this.place(this.police, r.x + (r.x > this.w.x ? 1.3 : -1.3), r.z); this.police.p.jump(3);
+    this.w.talk2(this.w.villa.bea, 'Stop! Not one step closer. Gus, stay with the child. Officer Ray is here already. Are you all right?', [['Yes. Thank you, Bea!', () => { this.g.bubble.hide(); sfx.cheer(); this.g.folk.me.a.pose = 'wave'; this.g.later(1.3, () => { this.g.folk.me.a.pose = 'stand'; }); this.going = 2; }], ['That was scary', () => { this.w.talk2(this.w.villa.bea, 'I believe you. Breathe in slowly, and out again. We are here, and nothing is gone. Good that you say it!', [], 'Bea'); this.going = 2; }]], 'Bea', 'Your guards protect you. Your coins are safe.');
+  }
+  /** An officer was on the round, just around the corner. */
+  private seen() { this.talked = true; const r = this.robber; r.a.walking = false; r.a.pose = 'up'; sfx.whistle(); this.place(this.police, r.x + (r.x > this.w.x ? 1.3 : -1.3), r.z); this.police.p.jump(3); this.w.talk2(this.police.a, 'Stop, police! I saw it from the corner. You are safe, and this one comes with me for a talk. That is why we walk around here every day.', [['Thank you, officer!', () => { this.g.bubble.hide(); sfx.cheer(); this.going = 2; }]], 'Police'); }
   private place(m: Man, x: number, z: number) { [m.x, m.z] = near(this.t, x, z); m.p.to(m.x, -0.1, m.z, 0, true); m.a.visible = true; m.a.pose = 'stand'; }
   private change(m: Man, d: ConstructorParameters<typeof Person>[0]) { this.group.remove(m.a); m.a = new Person(d); m.p.g = m.a; m.a.rotation.order = 'YXZ'; m.a.visible = false; this.group.add(m.a); }
   leave() { this.on = ''; this.fight = null; this.going = 0; this.mark.visible = false; for (const m of [this.robber, this.police, this.victim]) m.a.visible = false; }
@@ -73,7 +81,7 @@ export class Guard {
     if (!here) return; const { t, w, robber: r } = this, talk = !this.g.bubble.e.hidden;
     if (t.lost && !this.on && !talk && (this.back -= dt) <= 0) { const n = bringBack(t); this.place(this.police, w.x + 1.4, w.z + 0.4); this.g.money(true); this.g.keep(true); sfx.count(5); w.talk2(this.police.a, `Here ${n === 1 ? 'is your coin' : `are your ${n} coins`} again! We found the thief. You did the right thing.`, [], 'Officer Ray'); this.on = 'me'; this.talked = true; this.going = 5; }
     if (!this.on) {
-      if (free && !talk && !document.querySelector('.page') && worthIt(t) && this.g.folk.me.a.walking && (this.calm -= dt) < 0 && Math.random() < dt / 9) this.start(!guarded(t) && Math.random() < 0.5 ? 'me' : 'other');
+      if (free && !talk && !document.querySelector('.page') && worthIt(t) && this.g.folk.me.a.walking && (this.calm -= dt) < 0 && Math.random() < dt / 9) this.start(Math.random() < 0.5 ? 'me' : 'other');
       return;
     }
     for (const m of [r, this.police, this.victim]) if (m.a.visible) { m.p.tick(dt); m.a.tick(dt); }
@@ -86,6 +94,8 @@ export class Guard {
     const d = Math.hypot(w.x - r.x, w.z - r.z); face(r); this.wait += dt;
     if (this.talked) { r.a.walking = false; if (!talk) { this.leave(); sfx.giggle(); } return; }
     if (d > 17 || this.wait > 16) { this.leave(); return; }
+    if (this.w.villa.stops(r) && !talk) { this.kept(); return; }
+    if (!talk && d < 7 && this.w.patrol.close(r.x, r.z)) { this.seen(); return; }
     if (d > 1.5) { const v = Math.min(d, 4.1 * dt); [r.x, r.z] = step(t, r.x, r.z, ((w.x - r.x) / d) * v, ((w.z - r.z) / d) * v); r.a.walking = true; r.p.to(r.x, -0.1, r.z, r.p.ry); return; }
     r.a.walking = false; r.a.pose = 'hold'; if (!talk) this.thief(has(t, 'lock') ? 'Give me your coins! Oh no, your bag has a lock.' : 'You there! Give me your coins!', this.ways(false), w.bag.guarded ? 'Your puppy barks loudly.' : 'You can always shout, or give it and stay safe.');
   }
