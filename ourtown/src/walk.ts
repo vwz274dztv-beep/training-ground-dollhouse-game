@@ -1,4 +1,5 @@
 // Out in the streets: running about, meeting neighbours, football, and small stories. Play lends the world and the fingers.
+import { motion } from './three/moves.ts';
 import { Birthday } from './birthday.ts';
 import { Jail } from './jail.ts';
 import { Living } from './living.ts';
@@ -119,7 +120,7 @@ export class Walk {
   /** Anybody can say something here, with answers. */
   talk2(a: Person, words: string, r: [string, () => void][], name: string, small = '') { this.say(a, words, r, name, small); this.speaker = a; const { x, z } = a.position; if (a !== this.me.a) this.ry = Math.atan2(x - this.x, z - this.z); }
   /** The child says something to themself. The big button stays. */
-  think(words: string) { this.say(this.me.a, words, [], '').soft = true; }
+  think(words: string) { this.say(this.me.a, words, [], '').soft = true; this.me.a.speak(0); if (/\?|maybe|wonder|hmm/i.test(words)) this.me.a.act('think'); }
   private save() { this.mark(); this.g.keep(); }
   /** Gets off whatever carries the child, before something new. */
   free() { this.fun.leave(); this.sights.leave(); this.worlds.leave(); this.villa.leave(); this.path = []; }
@@ -191,7 +192,7 @@ export class Walk {
     const up = [0, 1, 2, 3].map((h) => this.g.stage.on(new Plane(new Vector3(0, 1, 0), -h), x, y)).find((q) => q && roomAt(this.t, q.x, q.z)), door = up && roomAt(this.t, up.x, up.z);
     this.go2(door ? DOORS[door] : [at.x, at.z], null);
   }
-  private go2(to: Spot2, then: (() => void) | null) { this.path = this.lands.water.boat ? [float(to[0], to[1], 0, 0)] : route(this.t, [this.x, this.z], to); this.goal = then; if (!this.path.length && then) then(); }
+  go2(to: Spot2, then: (() => void) | null) { this.path = this.lands.water.boat ? [float(to[0], to[1], 0, 0)] : route(this.t, [this.x, this.z], to); this.goal = then; if (!this.path.length && then) then(); }
 
   // ---- every frame
   tick(dt: number) {
@@ -294,7 +295,7 @@ export class Walk {
       const drop = this.phone.action(), help = this.guard.action(), hill = landAt(this.x, this.z) === 'hills', world = isNew(landAt(this.x, this.z)), play = this.games.action() ?? (world ? this.worlds.action() : hill ? this.estates.action() ?? this.villa.action() : this.away ? this.sights.action() : this.lands.water.boat ? null : this.birthday.action() ?? this.street.action() ?? this.party.action() ?? this.fun.action()), life = this.lands.action(), pond = Math.hypot(this.x - POND.x, this.z - POND.z) < POND.r + 1.3;
       const hearts = this.g.visiting ? null : this.fame.action(), game = this.games.busy ? this.games.action() : null;
       const law = this.jail.action(), live = this.alive.action();
-      const shared = this.g.together?.action();
+      const shared = this.g.together?.action() ?? this.g.together?.hands();
       if (law) { name = law.name; f = law.f; }
       else if (shared) { name = shared.name; f = shared.f; }
       else if (help) { name = help.name; f = help.f; }
@@ -317,21 +318,27 @@ export class Walk {
       else { const pet = this.zoo.action(); if (pet) { name = pet.name; f = pet.f; } }
     }
     if (name === this.doing) return;
-    this.doing = name; this.act.replaceChildren(...(name ? [wide(name, () => { this.path = []; f(); }, 'sun')] : []));
+    this.doing = name; this.act.replaceChildren(...(name ? [wide(name, () => { this.path = []; this.me.a.act(motion(name)); f(); }, 'sun')] : []));
   }
 
   // ---- talking
   private say(who: Person, words: string, replies: [string, () => void][], name: string, small = '') {
-    const now: NonNullable<Walk['talking']> = this.talking = { x: this.x, z: this.z, w: this.folk.find((f) => f.a === who) ?? null }; this.path = []; this.goal = null;
-    this.g.bubble.show(this.g.head(who), words, { who: name, small, tools: replies.length ? [] : [button(ICON.close, 'Okay', () => this.end(), 'plain')], choices: replies.length ? replies.map(([a, f]) => wide(a, f)) : undefined });
+    const now: NonNullable<Walk['talking']> = this.talking = { x: this.x, z: this.z, w: this.folk.find((f) => f.a === who) ?? null }; this.path = []; this.goal = null; who.speak(Math.min(6, 1.2 + words.length / 26));
+    this.g.bubble.show(this.g.head(who), words, { who: name, small, tools: replies.length ? [] : [button(ICON.close, 'Okay', () => this.end(), 'plain')], choices: replies.length ? replies.map(([a, f]) => wide(a, () => { const m = motion(a); if (m !== 'shake' || who === this.me.a || !this.greet({ x: who.position.x, z: who.position.z, a: who })) this.me.a.act(m ?? 'talk'); f(); })) : undefined });
     return now;
   }
   private end() { this.g.bubble.hide(); this.talking = null; }
   private star() { sfx.cheer(); this.g.money(true); this.g.keep(true); }
+  /** Goes close to somebody and shakes hands. Two who know each other well only wave. */
+  greet(w: { x: number; z: number; a: Person }, far = 0.82, shake = true) {
+    const d = Math.hypot(w.x - this.x, w.z - this.z); if (!shake || d > 3 || this.sits || this.bag.riding || this.fun.riding) return false; const s = d > 0.01 ? far / d : 0, x = w.x + (this.x - w.x) * s, z = w.z + (this.z - w.z) * s; [this.x, this.z] = this.next(x, z); this.ry = Math.atan2(w.x - this.x, w.z - this.z);
+    this.g.later(0.3, () => { this.me.a.act('shake'); w.a.act('shake'); }); return true;
+  }
+  /** That spot, or where the child stands when a wall is in the way. */
+  private next(x: number, z: number): [number, number] { const q = step(this.t, this.x, this.z, x - this.x, z - this.z); return [q[0], q[1]]; }
   private talk(w: Walker) {
     const t = this.t, n = NEIGHBOURS[w.id], first = meet(t, w.id), say = (words: string, r: [string, () => void][] = [], small = '') => this.say(w.a, words, r, n.name, small);
-    w.path = []; w.a.pose = 'wave'; this.g.later(1.3, () => { w.a.pose = 'stand'; }); sfx.giggle();
-    this.ry = Math.atan2(w.x - this.x, w.z - this.z);
+    w.path = []; sfx.giggle(); this.ry = Math.atan2(w.x - this.x, w.z - this.z); if (!this.greet(w, 0.82, first)) w.a.act('wave');
     const next = () => this.tale(w, say);
     if (first) { this.g.keep(true); say(n.hello, [['Nice to meet you!', next]], `You know ${t.met.length} of ${FOLK_IDS.length} neighbours now.`); } else next();
   }

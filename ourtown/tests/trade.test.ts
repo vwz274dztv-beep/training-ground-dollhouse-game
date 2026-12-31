@@ -23,7 +23,7 @@ test('first learn, then ask: every job needs its lessons and its trust', () => {
   assert.equal(mend({ post: 'doctor' } as never).post, '');
 });
 test('shopping never loses or invents coins', () => {
-  const t = newTown(); t.coins = 2000; for (const w of WARE_IDS) { const c = t.coins, p = cost(t, w); assert.ok(p > 0 && p <= ware(w).price); assert.equal(buy(t, w), 'yes'); assert.equal(t.coins, c - p); if (ware(w).use !== 'eat') assert.equal(buy(t, w), 'have'); }
+  const t = newTown(); t.coins = 9000; for (const w of WARE_IDS) { const c = t.coins, p = cost(t, w); assert.ok(p > 0 && p <= ware(w).price); assert.equal(buy(t, w), 'yes'); assert.equal(t.coins, c - p); if (ware(w).use !== 'eat') assert.equal(buy(t, w), 'have'); }
   wear(t, 'cap'); wear(t, 'crown'); assert.deepEqual(t.wear, ['crown']); wear(t, 'crown'); assert.deepEqual(t.wear, []); assert.ok(eat(t, 'apple') && !has(t, 'apple') && !eat(t, 'apple'));
   assert.ok(readBook(t, 'bookhealth') && !readBook(t, 'bookhealth')); assert.equal(t.study.health.n, 1); assert.deepEqual(mend(JSON.parse(JSON.stringify(t))), t);
   assert.ok(saleOf(t, 'bikes')); const poor = newTown(); assert.equal(buy(poor, 'bike'), 'coins'); assert.deepEqual(mend({ bag: { bike: 7, x: 2, apple: -3 }, wear: ['cap', 'x'], study: 4, lost: 'a' } as never).bag, { bike: 1 });

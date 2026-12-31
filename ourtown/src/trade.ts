@@ -46,7 +46,7 @@ const STAFF: Record<At, { name: string; at: [number, number]; hi: string; d: Dre
   news: { name: 'Editor Sol', at: [3.3, -1.5], hi: 'What is new? And who says so? Those are my two questions.', d: { skin: '#a86b43', hair: '#e8e4ee', style: 'curly', top: '#ffffff', legs: '#2d2350' } },
 };
 const DYES: Partial<Record<WareId, string[]>> = { gown: ['#8f1f4a', '#1f4f8f', '#0f6b5a', '#e8b33c', '#1d1a24', '#f0a8c0'], tux: ['#5b1834', '#1d2350', '#0f4f45', '#1d1a24', '#e8e4ee', '#6a3fa0'], handbag: ['#e8b33c', '#c8243c', '#1d1a24', '#f0a8c0', '#dfe4ec'], sport: ['#ff7a1f', '#c8243c', '#f2c81e', '#1f7fd0', '#1d1a24', '#ffffff'], classic: ['#2f6f73', '#7a1f2c', '#e9dcc6', '#1d2350', '#5f7a3a'],
-  sequin: ['#c0307a', '#2a5fd0', '#0f8f7a', '#e8b33c', '#1d1a24', '#8a4fe0'], cape: ['#8f1f2f', '#24357f', '#0f5b4a', '#5b3fa8', '#1d1a24', '#f4efe8'], mini: ['#7fd0c4', '#ffd45e', '#ff9db8', '#a8c8f5', '#ffffff', '#d85a4a'], buggy: ['#ffb52e', '#e2466e', '#35b0c8', '#8ccf58', '#ffffff'], jeep: ['#4f7a4a', '#c9a45e', '#3a55a0', '#a83a2a', '#26232b', '#f4efe8'], comet: ['#eef3fb', '#7b61e0', '#1f7fd0', '#e2466e', '#26304a'], limo: ['#1d1a24', '#ffffff', '#ff9dc0', '#5b1834', '#24357f'] };
+  sequin: ['#c0307a', '#2a5fd0', '#0f8f7a', '#e8b33c', '#1d1a24', '#8a4fe0'], cape: ['#8f1f2f', '#24357f', '#0f5b4a', '#5b3fa8', '#1d1a24', '#f4efe8'], mini: ['#7fd0c4', '#ffd45e', '#ff9db8', '#a8c8f5', '#ffffff', '#d85a4a'], buggy: ['#ffb52e', '#e2466e', '#35b0c8', '#8ccf58', '#ffffff'], jeep: ['#4f7a4a', '#c9a45e', '#3a55a0', '#a83a2a', '#26232b', '#f4efe8'], comet: ['#eef3fb', '#7b61e0', '#1f7fd0', '#e2466e', '#26304a'], limo: ['#1d1a24', '#ffffff', '#ff9dc0', '#5b1834', '#24357f'], suv: ['#2f6fc9', '#f4efe8', '#26232b', '#c8243c', '#5f8f5a', '#c9a45e'], royal: ['#18302a', '#1d1a24', '#5b1834', '#24357f', '#e9e4da'], night: ['#2a1f5c', '#1d1a24', '#c8243c', '#0f8f7a', '#ffc83d', '#ffffff'], riviera: ['#f3ead8', '#ffb8cc', '#a8d8f0', '#c8243c', '#26304a'], pickup: ['#d9502e', '#35b0c8', '#5f7a3a', '#f0c24a', '#26232b'] };
 const EVERY = ['#ff7da0', '#ff5d5d', '#ff9d2e', '#ffd45e', '#8fd8a8', '#4fb0f0', '#c4a8ff', '#7b61e0', '#2d2350', '#ffffff']; for (const w of Object.keys(FIRST_DYE) as (keyof typeof FIRST_DYE)[]) DYES[w] = [...new Set([FIRST_DYE[w] as string, ...EVERY])];
 const isShop = (p: string): p is ShopId => WARE_IDS.some((w) => ware(w).shop === p);
 export const isTrade = (p: Place): p is At => p !== 'fight' && (HOUSE_IDS as string[]).includes(p);
@@ -54,7 +54,7 @@ export const isTrade = (p: Place): p is At => p !== 'fight' && (HOUSE_IDS as str
 export class Trade {
   private staff = {} as Record<At, Person>; private show: { p: Puppet; w: WareId }[] = [];
   private stay: Stay; private parlour: Parlour;
-  constructor(private g: Play) { this.stay = new Stay(g); this.parlour = new Parlour(g); for (const h of Object.keys(STAFF) as At[]) { const s = STAFF[h], a = new Person(s.d); a.position.set(AT[h][0] + s.at[0], 0, AT[h][1] + s.at[1]); a.rotation.y = -0.3; this.staff[h] = a; g.world.add(a); } }
+  constructor(private g: Play) { this.stay = new Stay(g); this.parlour = new Parlour(g); for (const h of Object.keys(STAFF) as At[]) { const s = STAFF[h], a = new Person(s.d); a.position.set(AT[h][0] + s.at[0], 0, AT[h][1] + s.at[1]); a.rotation.y = -0.3; a.busy = h === 'dine' ? 'stir' : h === 'hotel' || h === 'cars' ? 'type' : 'wipe'; this.staff[h] = a; g.world.add(a); } }
   private get t() { return this.g.t; }
   private get h() { return this.g.place as At; }
   private get who() { return this.staff[this.h]; }
@@ -83,7 +83,7 @@ export class Trade {
     const every = WARE_IDS.filter((w) => ware(w).shop === shop), l = shop === 'cars' ? [0, 1].map((i) => every[(this.t.jobs * 2 + i + 3) % every.length]) : every.slice(0, 5), [x, z] = AT[shop];
     // Precious little things lie on a cushion, not on the floor.
     const fine = shop === 'lux' || shop === 'jewel'; if (fine) l.forEach((_, i) => { const s = drawn('stand', (k) => { k.tube(0, 0, 0, 0.26, 0.05, '#c9962f').tube(0, 0, 0.05, 0.055, 0.62, '#c9962f').tube(0, 0, 0.67, 0.3, 0.05, '#fffaf0').form(20, 10, '#7a1f2c', (d) => [d.x * 0.26, d.y * 0.24, 0.76 + d.z * 0.06]); }); s.position.set(x - 2.7 + i * 1.15, 0, z + 1.5); this.g.world.add(s); this.stands.push(s); });
-    l.forEach((w, i) => { const p = new Puppet(gear(w)); p.size = 0.2; p.want = ['bike', 'skis', 'skate'].includes(w) ? 0.9 : shop === 'cars' ? (w === 'limo' ? 0.62 : 0.85) : 1.35; if (shop === 'cars') { p.to(x - 2.8 + i * 3.4, 0.12, z - 0.6, 0.6 - i * 1.2, true); this.g.world.add(p.g); this.show.push({ p, w }); return; }
+    l.forEach((w, i) => { const p = new Puppet(gear(w)); p.size = 0.2; p.want = ['bike', 'skis', 'skate'].includes(w) ? 0.9 : shop === 'cars' ? (w === 'limo' ? 0.56 : 0.78) : 1.35; if (shop === 'cars') { p.to(x - 2.8 + i * 3.4, 0.12, z - 0.6, 0.6 - i * 1.2, true); this.g.world.add(p.g); this.show.push({ p, w }); return; }
       p.to(x - 2.7 + i * 1.15, fine ? 0.82 : w === 'kite' ? 0.7 : 0, z + 1.5, w === 'bike' || w === 'skis' || w === 'skate' ? 0.9 : -0.2, true); this.g.world.add(p.g); this.show.push({ p, w }); });
   }
   private shop(s: DoorShop) {

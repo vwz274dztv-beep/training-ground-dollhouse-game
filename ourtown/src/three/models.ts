@@ -153,10 +153,11 @@ export function house(t: Town) {
 }
 /** A tree with a crooked trunk and leaves in clumps, lighter where the sun is. */
 export const tree = (k: Kit, x: number, y: number, s: number, c: string) => {
-  const turn_ = (x * 7.3 + y * 3.1) % 6.28; k.bend([[x, y, -0.08], [x + 0.03 * s, y, 0.35 * s], [x - 0.02 * s, y, 0.75 * s], [x, y, 1.25 * s]], (t) => (0.17 - t * 0.08 + 0.05 * Math.max(0, 0.25 - t) * 4) * s, '#85583a', 8, (q, t, a) => { q.multiplyScalar(0.85 + 0.2 * Math.sin(a * 4 + t * 9)); });
+  const from = k.count, turn_ = (x * 7.3 + y * 3.1) % 6.28; k.bend([[x, y, -0.08], [x + 0.03 * s, y, 0.35 * s], [x - 0.02 * s, y, 0.75 * s], [x, y, 1.25 * s]], (t) => (0.17 - t * 0.08 + 0.05 * Math.max(0, 0.25 - t) * 4) * s, '#85583a', 8, (q, t, a) => { q.multiplyScalar(0.85 + 0.2 * Math.sin(a * 4 + t * 9)); });
   for (const [a, b, z, r] of [[0, 0, 1.45, 0.62], [0.42, 0.1, 1.2, 0.42], [-0.4, 0.15, 1.22, 0.44], [0.05, -0.4, 1.15, 0.4], [0, 0.32, 1.78, 0.42]]) k.form(15, 11, c, (d) => { const n = 1 + 0.09 * Math.sin(d.x * 9 + turn_) * Math.sin(d.y * 8 + z) + 0.07 * Math.sin(d.z * 11 + d.x * 6 + turn_); return [x + (a + d.x * r * n) * s, y + (b + d.y * r * n) * s, (z + d.z * r * n * 0.92) * s]; }, (q, d) => { q.multiplyScalar(0.8 + 0.24 * d.z + 0.1 * Math.sin(d.x * 13 + d.y * 11 + d.z * 9)); });
+  k.sway(from, 0.5 * s, 0.075);
 };
-export const flower = (k: Kit, x: number, y: number, c: string) => { k.link([x, y, 0], [x, y, 0.3], 0.02, '#3fa65a').ball(x + 0.08, y, 0.12, 0.06, '#5cc267', [1.4, 0.7, 0.5]); for (let i = 0; i < 5; i++) k.ball(x + Math.cos(i * 1.257) * 0.075, y - 0.02, 0.34 + Math.sin(i * 1.257) * 0.075, 0.055, c, [1, 0.6, 1]); k.ball(x, y - 0.05, 0.34, 0.04, '#ffb000'); };
+export const flower = (k: Kit, x: number, y: number, c: string) => { const from = k.count; k.link([x, y, 0], [x, y, 0.3], 0.02, '#3fa65a').ball(x + 0.08, y, 0.12, 0.06, '#5cc267', [1.4, 0.7, 0.5]); for (let i = 0; i < 5; i++) k.ball(x + Math.cos(i * 1.257) * 0.075, y - 0.02, 0.34 + Math.sin(i * 1.257) * 0.075, 0.055, c, [1, 0.6, 1]); k.ball(x, y - 0.05, 0.34, 0.04, '#ffb000').sway(from, 0, 0.16); };
 
 export const BX = 17; // the middle of the bakery
 /** The bakery, open at the front. */

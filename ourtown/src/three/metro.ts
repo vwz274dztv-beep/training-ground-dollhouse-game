@@ -1,6 +1,6 @@
 // The new houses of the bigger world, and everything that is sold in them. All original, drawn with the kit.
 import { apple } from './fruit.ts';
-import { auto } from './villa.ts';
+import { auto } from './cars.ts';
 import { Group } from 'three';
 import { FIRST_DYE, isCar, ware, WARE_IDS, type WareId } from '../world/goods.ts';
 import { shown } from './wear.ts';

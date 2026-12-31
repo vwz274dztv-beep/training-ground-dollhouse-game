@@ -1,4 +1,5 @@
 // The wide world: twenty-five countries, each with a greeting, something to eat, something to see and something to do. No drawing here.
+import { mendFly, type Fly } from './airport.ts';
 import type { Town } from './town.ts';
 
 export type Fun = 'ride' | 'dance' | 'fly' | 'boat' | 'make' | 'look';
@@ -33,11 +34,11 @@ export const COUNTRIES = {
 } as const satisfies Record<string, Place>;
 export type CountryId = keyof typeof COUNTRIES; export const COUNTRY_IDS = Object.keys(COUNTRIES) as CountryId[]; export const place = (c: CountryId): Place => COUNTRIES[c];
 
-export interface Globe { at: CountryId; /** Countries with a stamp in the passport. */ pass: CountryId[]; /** What was done in the country of today. */ did: string[]; miles: number }
+export interface Globe { at: CountryId; /** Countries with a stamp in the passport. */ pass: CountryId[]; /** What was done in the country of today. */ did: string[]; miles: number; /** The ticket in your pocket. */ fly?: Fly }
 export const newGlobe = (): Globe => ({ at: 'india', pass: [], did: [], miles: 0 });
 export const PRICE = { economy: 4, business: 14 } as const; export type Cabin = keyof typeof PRICE;
 export function board(t: Town, c: CountryId, cabin: Cabin, free = false): boolean { if (!free) { if (t.coins < PRICE[cabin]) return false; t.coins -= PRICE[cabin]; } t.globe.at = c; t.globe.did = []; t.globe.miles += cabin === 'business' ? 2 : 1; return true; }
 /** Greet somebody, and then two things more: that makes a stamp. */
 export const NEED = 3;
 export function did(t: Town, what: string): 'stamp' | 'new' | '' { const g = t.globe; if (g.did.includes(what)) return ''; g.did.push(what); if (g.did.length < NEED || g.pass.includes(g.at)) return 'new'; g.pass.push(g.at); t.stars++; if (g.pass.length % 5 === 0) t.coins += 15; return 'stamp'; }
-export function mendGlobe(s: unknown): Globe { const o = (s && typeof s === 'object' ? s : {}) as Partial<Globe>, is = (x: unknown): x is CountryId => Object.hasOwn(COUNTRIES, String(x)); return { at: is(o.at) ? o.at : 'india', pass: [...new Set((Array.isArray(o.pass) ? o.pass : []).filter(is))], did: (Array.isArray(o.did) ? o.did : []).map(String).slice(0, 12), miles: Number.isFinite(Number(o.miles)) ? Math.max(0, Math.min(1e5, Math.round(Number(o.miles)))) : 0 }; }
+export function mendGlobe(s: unknown): Globe { const o = (s && typeof s === 'object' ? s : {}) as Partial<Globe>, is = (x: unknown): x is CountryId => Object.hasOwn(COUNTRIES, String(x)); const fly = mendFly(o.fly); return { at: is(o.at) ? o.at : 'india', pass: [...new Set((Array.isArray(o.pass) ? o.pass : []).filter(is))], did: (Array.isArray(o.did) ? o.did : []).map(String).slice(0, 12), miles: Number.isFinite(Number(o.miles)) ? Math.max(0, Math.min(1e5, Math.round(Number(o.miles)))) : 0 , ...(fly ? { fly } : {}) }; }

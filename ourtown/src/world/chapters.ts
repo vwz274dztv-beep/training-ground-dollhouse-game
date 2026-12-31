@@ -16,7 +16,7 @@ export const CHAPTERS: Chapter[] = [
 ];
 export { LAST };
 const HERE: Partial<Record<Door, number>> = { home: 1, bakery: 1, market: 2, post: 2, bank: 2, hall: 2, park: 2 };
-const LANDS: Record<Land, number> = { town: 1, north: 4, fair: 4, stadium: 4, city: 5, base: 5, moon: 5, station: 5, track: 4, hills: 6, country: 2, abroad: 4 };
+const LANDS: Record<Land, number> = { town: 1, north: 4, fair: 4, stadium: 4, city: 5, base: 5, moon: 5, station: 5, track: 4, hills: 6, country: 2, abroad: 4, airport: 4 };
 /** In which chapter a door opens. */
 export const chapterOf = (d: Door): number => { const l = landAt(...DOORS[d]); return l === 'town' ? HERE[d] ?? 3 : LANDS[l]; };
 export const chapterFor = (l: Land) => LANDS[l];

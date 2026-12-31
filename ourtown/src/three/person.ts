@@ -6,6 +6,7 @@ import type { Look } from '../world/town.ts';
 import type { Shirt } from '../world/strip.ts';
 import type { Hat } from '../world/visit.ts';
 import { Kit } from './kit.ts';
+import { LONG, shape, type Arm, type Move, type Shape } from './moves.ts';
 import { charm, clip, cloth, cuff, deep, hat as shopHat, kick, pack, SHAPED, sleeve, tops } from './wear.ts';
 
 const INK = '#2d1b3d', GOLD = '#e8b33c';
@@ -30,7 +31,7 @@ const BUILD: Record<Form, { sh: number; wa: number; hip: number; neck: number; j
   f: { sh: -0.022, wa: -0.024, hip: 0.012, neck: 0.063, jaw: 0.37, chin: 0.4, brow: 0.78, nose: 0.86 }, m: { sh: 0.028, wa: 0.008, hip: -0.008, neck: 0.083, jaw: 0.2, chin: 1.7, brow: 1.45, nose: 1.16 }, n: { sh: 0, wa: -0.004, hip: 0, neck: 0.073, jaw: 0.3, chin: 1, brow: 1, nose: 1 } };
 type V3 = [number, number, number];
 /** Where the head sits, how big it is drawn, and the joints. */
-const HEAD = 1.45, SIZE = 0.6, HIP = 0.74, SHOULDER = 1.1, KNEE = 0.34, SINK = 0.26;
+const HEAD = 1.45, SIZE = 0.6, HIP = 0.74, SHOULDER = 1.1, KNEE = 0.34, SINK = 0.26, NECK = 1.2;
 const grain = (x: number, y: number, z: number) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 const bump = (d: Vector3, x: number, z: number, w: number, h = w) => (d.y < 0 ? Math.exp(-(((Math.abs(d.x) - x) / w) ** 2) - ((d.z - z) / h) ** 2) : 0);
 const soft = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -139,9 +140,11 @@ function head(d: Dress) {
   return h;
 }
 
+/** Where the arm bends, from the shoulder: to the side, down, back. */
+const ELBOW = [0.045, 0.197, 0.01], rest = (): Shape => ({ arms: [{ x: 0, z: 0, e: 0, f: 0 }, { x: 0, z: 0, e: 0, f: 0 }], lean: 0, twist: 0, tilt: 0, crouch: 0, nod: 0, look: 0, roll: 0 }), PARTS = ['lean', 'twist', 'tilt', 'crouch', 'nod', 'look', 'roll'] as const, JOINT = ['x', 'z', 'e', 'f'] as const;
 export class Person extends Group {
   readonly body = new Group();
-  private arms: Mesh[] = [];
+  private arms: Mesh[] = []; private fores: Mesh[] = []; private neck = new Group();
   private legs: Mesh[] = [];
   private shins: Mesh[] = [];
   private lids: Mesh;
@@ -149,7 +152,7 @@ export class Person extends Group {
   walking = false;
   private t = Math.random() * 9;
   private blink = 2;
-  private sink = 0;
+  private sink = 0; private hips = [0, 0]; private knees = [0, 0];
   constructor(d: Dress) {
     super();
     const k = new Kit(), { skin, top } = d, B = BUILD[build(d)], frock = !d.gown && !d.coat && d.cut === 'dress', skirt = !d.gown && (frock || d.low === 'skirt' || d.low === 'pleats' || d.low === 'long'), low = skirt ? (d.legs === '#2d2350' ? '#5d5478' : '#2d2350') : d.legs ?? '#34508f', cut = d.coat || d.gown ? undefined : d.cut, shaped = !!cut && !d.strip && SHAPED.includes(cut), sl = shaped ? sleeve(cut, top) : null, over = d.coat ?? sl?.c ?? top;
@@ -182,19 +185,20 @@ export class Person extends Group {
     if (d.chain) for (let i = 0; i < 15; i++) { const a = -Math.PI * (0.1 + (i / 14) * 0.8); k.ball(Math.cos(a) * 0.1, -0.03 + Math.sin(a) * 0.125, 1.15 + Math.sin(a) * 0.1, 0.014, GOLD, [1, 1, 1], { glow: 1.15 }); }
     if (d.glow) for (let i = 0; i < 12; i++) k.ball(Math.cos(i * 2.4) * 0.215, Math.sin(i * 2.4) * 0.15, 0.78 + i * 0.026, 0.014, '#fff3a0', [1, 1, 1], { glow: 1.6 });
     if (d.belt) k.ring(0, 0, 0.8, 0.175, 0.027, d.belt, { s: [1.03, 0.82, 1] }).box(0.05, -0.165, 0.62, 0.05, 0.02, 0.17, d.belt, { bev: 0.008 }).box(-0.04, -0.165, 0.64, 0.05, 0.02, 0.15, d.belt, { bev: 0.008 });
-    k.take(head(d).fit(SIZE, 0, 0, HEAD)); this.body.add(k.done());
+    this.body.add(k.done()); const face = head(d).fit(SIZE, 0, 0, HEAD).done(); face.position.y = -NECK; this.neck.position.y = NECK; this.neck.add(face); this.body.add(this.neck);
     const L = new Kit(); for (const i of [-1, 1]) L.ball(i * 0.125, -0.302, 0.02, 0.067, skin, [1.08, 0.82, 0.86]).link([i * 0.08, -0.35, -0.005], [i * 0.17, -0.34, -0.005], 0.008, INK);
-    this.lids = L.fit(SIZE, 0, 0, HEAD).done(); this.lids.visible = false; this.lids.castShadow = false; this.body.add(this.lids);
+    this.lids = L.fit(SIZE, 0, 0, HEAD).done(); this.lids.visible = false; this.lids.castShadow = false; this.lids.position.y = -NECK; this.neck.add(this.lids);
     const shoe = d.shoes ?? (d.coat && d.trim ? '#1d1a24' : '#e85a3c'), nail = d.nails ?? `#${new Color(skin).lerp(new Color('#ffffff'), 0.35).getHexString()}`, bare = skirt || !!d.gown || !!d.coat ? 'trousers' : d.low ?? 'trousers', kk = d.kick && d.kick !== 'plain' && !st && d.hat !== 'space' ? d.kick : null, leg = bare === 'wide' ? [0.012, 0.03] : bare === 'cargo' ? [0.012, 0.012] : bare === 'joggers' ? [0.008, 0.008] : bare === 'leggings' ? [-0.012, -0.016] : [0, 0];
     for (const i of [-1, 1]) {
       const long = !!d.coat || d.style === 'hijab' || cut === 'hoodie' || cut === 'shirt' || !!sl?.long, fat = sl?.fat ?? 0, shorts = d.low === 'shorts' && !skirt && !d.gown && !d.coat, m = new Kit(), line = (a: V3, b: V3): V3[] => [0, 1, 2, 3, 4, 5].map((n) => a.map((v, j) => v + ((b[j] - v) * n) / 5) as V3), x = i * 0.075;
       m.ball(0, 0, -0.005, 0.07, over).bend(line([0, 0, 0], [i * 0.045, 0.01, -0.2]), (t) => 0.064 - t * 0.016 + (long ? fat + (sl?.puff ? 0.009 * Math.abs(Math.sin(t * 8)) : 0) : 0), long ? over : skin, 10); if (!long) m.bend(line([0, 0, 0.01], [i * 0.032, 0.006, -0.135]), (t) => 0.07 + t * 0.006 + fat, top, 12, (c, t) => { c.multiplyScalar(t > 0.85 ? 0.82 : 1); });
-      m.bend(line([i * 0.045, 0.01, -0.19], [x, -0.012, -0.38]), (t) => 0.05 - t * 0.017 + (long ? fat * (1 - t * 0.5) + (sl?.puff ? 0.008 * Math.abs(Math.sin(t * 8)) : 0) : 0), long ? over : skin, 10).form(12, 10, skin, (q) => [x + q.x * 0.024, -0.016 + q.y * 0.042, -0.425 + q.z * 0.05]);
-      for (let n = 0; n < 4; n++) { const y = -0.048 + n * 0.022; m.link([x, y, -0.455], [x - i * 0.006, y - 0.003, -0.5 + Math.abs(n - 1.4) * 0.008], 0.0105, skin).ball(x + i * 0.007, y - 0.003, -0.503 + Math.abs(n - 1.4) * 0.008, 0.006, nail); } m.link([x - i * 0.01, -0.045, -0.405], [x - i * 0.022, -0.075, -0.45], 0.0125, skin);
-      if (sl?.long) m.ring(x, -0.012, -0.375, 0.036 + fat * 0.6, 0.012, sl.cuff); if (sl?.line) m.link([i * 0.068, 0.005, -0.02], [i * 0.1, 0.01, -0.2], 0.008, sl.line).link([i * 0.1, 0.01, -0.2], [x + i * 0.042, -0.01, -0.36], 0.008, sl.line);
-      if (d.cuff && i < 0) cuff(m, d.cuff, d.cuffc ?? '#ff7da0', x, sl?.long ? -0.41 : -0.385);
-      if (d.watch && i > 0) m.ring(x, -0.012, -0.365, 0.04, 0.011, GOLD).ball(x + 0.038, -0.012, -0.365, 0.024, '#fffbe8', [0.4, 1, 1]); if (d.bag && i < 0) m.form(18, 12, d.bag, (q) => { const p = (v: number) => Math.sign(v) * Math.abs(v) ** 0.45; return [x + p(q.x) * 0.045, p(q.y) * 0.13, -0.68 + p(q.z) * 0.1]; }).ring(x, 0, -0.555, 0.075, 0.01, GOLD, { rot: [0, Math.PI / 2, 0] }).ball(x - 0.045, 0, -0.63, 0.018, GOLD);
-      const a = m.done(); a.position.set(i * (0.225 + B.sh * 0.95), SHOULDER, 0); this.arms.push(a); this.body.add(a);
+      const w = new Kit(); w.ball(i * 0.045, 0.01, -0.197, (long ? 0.05 + fat : 0.049), long ? over : skin);
+      w.bend(line([i * 0.045, 0.01, -0.19], [x, -0.012, -0.38]), (t) => 0.05 - t * 0.017 + (long ? fat * (1 - t * 0.5) + (sl?.puff ? 0.008 * Math.abs(Math.sin(t * 8)) : 0) : 0), long ? over : skin, 10).form(12, 10, skin, (q) => [x + q.x * 0.024, -0.016 + q.y * 0.042, -0.425 + q.z * 0.05]);
+      for (let n = 0; n < 4; n++) { const y = -0.048 + n * 0.022; w.link([x, y, -0.455], [x - i * 0.006, y - 0.003, -0.5 + Math.abs(n - 1.4) * 0.008], 0.0105, skin).ball(x + i * 0.007, y - 0.003, -0.503 + Math.abs(n - 1.4) * 0.008, 0.006, nail); } w.link([x - i * 0.01, -0.045, -0.405], [x - i * 0.022, -0.075, -0.45], 0.0125, skin);
+      if (sl?.long) w.ring(x, -0.012, -0.375, 0.036 + fat * 0.6, 0.012, sl.cuff); if (sl?.line) m.link([i * 0.068, 0.005, -0.02], [i * 0.1, 0.01, -0.2], 0.008, sl.line), w.link([i * 0.1, 0.01, -0.2], [x + i * 0.042, -0.01, -0.36], 0.008, sl.line);
+      if (d.cuff && i < 0) cuff(w, d.cuff, d.cuffc ?? '#ff7da0', x, sl?.long ? -0.41 : -0.385);
+      if (d.watch && i > 0) w.ring(x, -0.012, -0.365, 0.04, 0.011, GOLD).ball(x + 0.038, -0.012, -0.365, 0.024, '#fffbe8', [0.4, 1, 1]); if (d.bag && i < 0) w.form(18, 12, d.bag, (q) => { const p = (v: number) => Math.sign(v) * Math.abs(v) ** 0.45; return [x + p(q.x) * 0.045, p(q.y) * 0.13, -0.68 + p(q.z) * 0.1]; }).ring(x, 0, -0.555, 0.075, 0.01, GOLD, { rot: [0, Math.PI / 2, 0] }).ball(x - 0.045, 0, -0.63, 0.018, GOLD);
+      const a = m.done(); a.position.set(i * (0.225 + B.sh * 0.95), SHOULDER, 0); this.arms.push(a); this.body.add(a); const e = w.done(); e.geometry.translate(-i * ELBOW[0], ELBOW[1], ELBOW[2]); e.position.set(i * ELBOW[0], -ELBOW[1], -ELBOW[2]); this.fores.push(e); a.add(e);
       const wrinkle = (c: Color, t: number) => { c.multiplyScalar(1 - 0.09 * Math.max(0, Math.sin(t * 26)) * soft(0.6, 1, t)); };
       const l = new Kit().bend(line([0, 0, 0.03], [0, 0, -KNEE - 0.02]), (t) => 0.092 - t * 0.024 + leg[0], low, 12, wrinkle).ball(0, 0, -KNEE, shorts ? 0.062 : 0.069 + leg[0], shorts ? skin : low).done(), foot = new Kit(), fz = KNEE - HIP;
       foot.bend(line([0, 0, 0.01], [0, 0.012, fz + 0.085]), (t) => (shorts ? 0.06 - t * 0.016 : 0.069 - t * 0.008 + leg[0] + (leg[1] - leg[0]) * t - (bare === 'joggers' && t > 0.75 ? 0.014 : 0)) + 0.008 * Math.sin(t * 3.1), shorts ? skin : low, 12, st ? (c, t) => { if (t > 0.3) c.set(t < 0.45 ? st.c2 : d.top); } : shorts ? undefined : wrinkle).bend(line([0, 0.012, fz + 0.1], [0, 0.012, fz + 0.045]), () => 0.045, st ? d.top : '#ffffff', 10);
@@ -210,24 +214,44 @@ export class Person extends Group {
   /** A hand that holds a lead: left, right. */
   lead = [false, false];
   /** Where the left or the right hand is. */
-  hand(n: number) { return this.arms[n].localToWorld(new Vector3((n ? 1 : -1) * 0.07, -0.47, 0.04)); }
+  hand(n: number) { return this.fores[n].localToWorld(new Vector3((n ? 1 : -1) * 0.025, -0.27, 0.05)); }
+  /** Behind the wheel: how far beside the middle of the car, and where the wheel is turned. */
+  drive: { x: number; z: number; turn: number } | null = null;
+  /** A move with the whole body, once. What somebody does with the hands between two moves is `busy`. */
+  busy: Move | null = null; doing: { m: Move; t: number; n: number } | null = null; private talks = 0; private turns = 0; private s = rest(); private stands = 0;
+  act(m: Move | null) { if (m) this.doing = { m, t: 0, n: this.turns++ }; return this; }
+  /** Talks for so many seconds, with both hands. */
+  speak(sec = 3) { this.talks = Math.max(this.talks, sec); }
   tick(dt: number) {
     this.t += dt; this.pace += dt * 11 * this.rate;
     if ((this.blink -= dt) < 0) { this.blink = 2 + Math.random() * 4; }
     this.lids.visible = this.blink < 0.12 || this.pose === 'lie';
-    const { t, pose } = this, ease = 1 - Math.exp(-dt * 14), step = this.pace, swing = this.walking ? Math.sin(step) * (0.4 + 0.22 * Math.min(1.2, this.rate)) : 0;
-    this.arms.forEach((a, n) => {
-      const i = n ? 1 : -1;
-      const z = pose === 'up' ? i * 2.6 + Math.sin(t * 15) * 0.25 : pose === 'wave' && n ? 2.45 + Math.sin(t * 9) * 0.35 : this.lead[n] && pose === 'stand' ? i * 0.28 : i * (0.05 + Math.sin(t * 2) * 0.02);
-      const x = pose === 'hold' ? -1.2 : pose === 'sit' ? -0.75 : this.lead[n] && pose === 'stand' ? -0.42 + swing * i * 0.15 : swing * i;
-      a.rotation.x += (x - a.rotation.x) * ease; a.rotation.z += (z - a.rotation.z) * ease;
+    const { t, pose, walking, s } = this, ease = 1 - Math.exp(-dt * 13), step = this.pace, run = Math.min(1.2, this.rate), swing = walking ? Math.sin(step) * (0.4 + 0.22 * run) : 0, want = rest(), still = !walking && pose === 'stand', calm = Math.sin(t * 0.55), [l, r] = want.arms;
+    // what the pose says
+    want.arms.forEach((a: Arm, n) => {
+      const i = n ? 1 : -1; a.x = swing * i; a.z = 0.05 + Math.sin(t * 2) * 0.02; a.e = walking ? -0.3 - 0.35 * Math.max(0, -swing * i) - 0.3 * Math.max(0, run - 0.7) : -0.13;
+      if (pose === 'up') { a.x = 0; a.z = 2.45 + Math.sin(t * 15 + n) * 0.2; a.e = -0.15; a.f = 0.2; } else if (pose === 'hold') { a.x = -0.95; a.e = -0.5; a.f = -0.08; } else if (pose === 'sit') { a.x = -0.5; a.e = -0.62; a.f = -0.12; } else if (pose === 'lie') { a.x = 0; a.e = -0.1; }
+      if (this.lead[n] && pose === 'stand') { a.x = -0.3 + swing * i * 0.15; a.z = 0.24; a.e = -0.3; }
     });
-    this.legs.forEach((l, n) => {
-      const i = n ? 1 : -1, x = pose === 'sit' ? -1.45 : pose === 'up' ? Math.sin(t * 15 + n * 3) * 0.4 : -swing * i, bend = pose === 'sit' ? 1.4 : pose === 'up' ? 0.3 : this.walking ? 0.12 + Math.max(0, Math.cos(step) * i) * 0.85 : 0;
-      l.rotation.x += (x - l.rotation.x) * ease; this.shins[n].rotation.x += (bend - this.shins[n].rotation.x) * ease;
+    if (walking) { want.lean = 0.05 + 0.05 * Math.max(0, run - 0.6); want.twist = Math.sin(step) * 0.09; } else if (pose !== 'lie') { want.tilt = calm * 0.012; want.look = Math.sin(t * 0.43) * Math.sin(t * 0.19 + 1) * 0.3; want.nod = Math.sin(t * 0.31) * 0.03; }
+    if (pose === 'wave') shape('wave', 0.8 + (t % 0.6283), want);
+    // moves on top of it: one that was asked for, talking, or the work of somebody behind a counter
+    this.stands = still ? this.stands + dt : 0; if (this.talks > 0) this.talks -= dt; if (!this.doing && this.talks > 0 && (still || pose === 'sit')) this.act('talk'); if (!this.doing && this.busy && this.stands > 1 && Math.sin(t * 0.6) > -0.35) this.act(this.busy);
+    const d = this.doing; if (d) { d.t += dt; if (d.t >= LONG[d.m]) this.doing = null; else if (!this.drive && (pose === 'stand' || pose === 'sit')) { const lead = this.lead.map((on, n) => (on ? { ...want.arms[n] } : null)); shape(d.m, d.t, want, d.n); if (walking || pose === 'sit') { want.crouch = 0; want.lean = Math.min(want.lean, 0.1); } lead.forEach((a, n) => { if (a) want.arms[n] = a; }); } }
+    // Both hands on the wheel. They go round with it, and the eyes look where the car goes.
+    if (this.drive) { const w = this.drive.turn; for (const [a, i] of [[l, -1], [r, 1]] as const) { a.x = -0.62 + i * w * 0.3; a.e = -0.72 + i * w * 0.22; a.z = -0.12; a.f = -0.3 - i * w * 0.12; } want.look = w * 0.42; want.tilt = -w * 0.05; want.lean = 0.03; want.nod = 0.02; }
+    for (const q of PARTS) s[q] += (want[q] - s[q]) * ease; for (const n of [0, 1]) for (const q of JOINT) s.arms[n][q] += (want.arms[n][q] - s.arms[n][q]) * ease;
+    this.arms.forEach((a, n) => { const i = n ? 1 : -1, q = s.arms[n]; a.rotation.set(q.x, 0, i * q.z); this.fores[n].rotation.set(q.e, 0, i * q.f); });
+    this.neck.rotation.set(s.nod, s.look, s.roll, 'YXZ');
+    const c = s.crouch, thigh = -0.95 * c, knee = 1.65 * c;
+    this.legs.forEach((l_, n) => {
+      const i = n ? 1 : -1, x = pose === 'sit' ? -1.45 : pose === 'up' ? Math.sin(t * 15 + n * 3) * 0.4 : -swing * i, bend = pose === 'sit' ? 1.4 : pose === 'up' ? 0.3 : walking ? 0.12 + Math.max(0, Math.cos(step) * i) * 0.85 : 0;
+      this.hips[n] += (x - this.hips[n]) * ease; this.knees[n] += (bend - this.knees[n]) * ease; l_.rotation.set(this.hips[n] + thigh - s.lean, -s.twist, 0); this.shins[n].rotation.x = this.knees[n] + knee;
     });
     this.sink += ((pose === 'sit' ? SINK : 0) - this.sink) * ease;
-    this.body.position.y = (this.walking ? Math.abs(Math.cos(step)) * 0.035 : 0) - this.sink; this.body.rotation.x = this.walking ? 0.05 : 0;
+    // The back bends at the hips, and the feet stay where they are.
+    const down = HIP - KNEE * Math.cos(thigh) - (HIP - KNEE) * Math.cos(thigh + knee);
+    this.body.rotation.set(s.lean, s.twist, s.tilt); this.body.position.set((this.drive?.x ?? 0) + Math.sin(s.tilt) * HIP, (walking ? Math.abs(Math.cos(step)) * 0.035 : 0) - this.sink - down + HIP * (1 - Math.cos(s.lean)), (this.drive?.z ?? 0) - Math.sin(s.lean) * HIP);
     this.body.scale.y = 1 + Math.sin(t * 2.2) * 0.004;
   }
 }

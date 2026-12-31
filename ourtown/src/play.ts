@@ -128,7 +128,7 @@ export class Play {
         const s = sign(tag(k), 0.72, 0.3, '#ffffff', '#3b2a4a'); s.position.set(x + TRAY(i), 0.72, -2.1); this.world.add(s);
         return { b: k, g, at: g.position.clone() };
       });
-      const boss = new Person(d); boss.position.set(x + 2.2, 0, -0.9); boss.rotation.y = -0.35;
+      const boss = new Person(d); boss.busy = 'wipe'; boss.position.set(x + 2.2, 0, -0.9); boss.rotation.y = -0.35;
       const c = { x, trays, boss, name, pack: new Puppet(hold).to(x + BOX.x, BOX.y, BOX.z, 0, true), ring: new Puppet(bell()).to(x + 1.35, 1.01, 1.1, 0, true) };
       this.world.add(c.pack.g, c.ring.g, boss);
       return c;
@@ -261,7 +261,7 @@ export class Play {
     const t = this.t, p = this.place; if (p === 'home') return 'cosy'; const f = t.jobs + t.fate.clock ? feast(t) : null, land = landAt(...t.walk), town = p !== 'walk' || land === 'town' || land === 'city';
     if (town && !isTrade(p)) { if (f === 'halloween') return 'spooky'; if (f === 'christmas') return 'bells'; if (f && ['newyear', 'holi', 'eid', 'music', 'carnival', 'diwali'].includes(f)) return 'fiesta'; }
     if (isTrade(p)) return 'market'; if (p !== 'walk') return p === 'town' || p === 'park' ? 'town' : 'island';
-    return ({ town: t.night ? 'evening' : 'town', city: 'city', north: 'snow', hills: 'breeze', stadium: 'beat', fair: 'fiesta', base: 'space', moon: 'space', station: 'space', track: 'neon', country: 'meadow', abroad: 'island' } as const)[land];
+    return ({ town: t.night ? 'evening' : 'town', city: 'city', north: 'snow', hills: 'breeze', stadium: 'beat', fair: 'fiesta', base: 'space', moon: 'space', station: 'space', track: 'neon', country: 'meadow', abroad: 'island', airport: 'breeze' } as const)[land];
   }
   money(bump = false) {
     this.purse.innerHTML = `${ICON.coin}<span>${this.t.coins}</span>${ICON.star}<span>${this.t.stars}</span>${ICON.heart}<span>${this.t.trust}</span>`;
@@ -274,7 +274,7 @@ export class Play {
     this.later(1, () => this.money(true));
     this.keep(true);
   }
-  head = (g: Object3D, up = 1.95) => () => this.stage.point(g.position.clone().add(new Vector3(0, up, 0)));
+  head = (g: Object3D, up = 1.95) => { if (g instanceof Person) g.speak(); return () => this.stage.point(g.position.clone().add(new Vector3(0, up, 0))); };
   picture(key: string, make: () => Object3D, back?: string) {
     let c = this.thumbs.get(key + back);
     if (!c) this.thumbs.set(key + back, (c = this.stage.thumb(make(), back)));
@@ -293,6 +293,7 @@ export class Play {
   }
   say(who: Object3D, words: string, choices: Node[] = [], name = '') {
     const calls = who === this.folk.bo.a && !who.visible; // Bo went home, but Bo still helps
+    const mouth = calls ? this.folk.me.a : who; if (mouth instanceof Person) mouth.speak(Math.min(6, 1.2 + words.length / 26));
     this.bubble.show(this.head(calls ? this.folk.me.a : who), words, { who: calls ? 'Bo on the phone' : name, choices, tools: choices.length ? [] : [button(ICON.close, 'Okay', () => this.bubble.hide(), 'plain')] });
     const f = Object.values(this.folk).find((x) => x.a === who);
     if (f && !f.p.held && f.a.pose === 'stand') { f.a.pose = 'wave'; this.later(1.6, () => { if (f.a.pose === 'wave') f.a.pose = 'stand'; }); }

@@ -136,7 +136,7 @@ void navigator.storage?.persist?.();
 void openFamily().then(async (f) => {
   family = f; setSound(f.sound); setMusic(f.music);
   if (location.hash === '#test') stage.sun.shadow.mapSize.set(512, 512); // test computers have no graphics chip
-  if (location.hash === '#test') Object.assign(window, { town: { blank: () => WARE_IDS.filter((w) => { try { gear(w); return false; } catch { return true; } }), visit: () => visits.state(), where: (w: string) => play?.where(w), game: () => play && JSON.parse(JSON.stringify(play.game)), place: () => play?.place, load: () => ({ calls: stage.renderer.info.render.calls, corners: stage.renderer.info.render.triangles }), story: () => play?.go('home'), newTown, clock, days: (n: number) => { if (play) play.t.fate.clock += n; }, earn: (coins: number, jobs: number) => { if (play) { play.t.coins += coins; play.t.jobs += jobs; } } } });
+  if (location.hash === '#test') Object.assign(window, { town: { body: () => play?.folk.me.a, face: (r: number) => { if (play) play.walk.ry = r; }, blank: () => WARE_IDS.filter((w) => { try { gear(w); return false; } catch { return true; } }), visit: () => visits.state(), where: (w: string) => play?.where(w), game: () => play && JSON.parse(JSON.stringify(play.game)), place: () => play?.place, load: () => ({ calls: stage.renderer.info.render.calls, corners: stage.renderer.info.render.triangles }), story: () => play?.go('home'), newTown, clock, days: (n: number) => { if (play) play.t.fate.clock += n; }, earn: (coins: number, jobs: number) => { if (play) { play.t.coins += coins; play.t.jobs += jobs; } } } });
   const p = f.players.find((x) => x.id === f.last) ?? f.players[0];
   if (p) { await start(p); if (f.players.length > 1) who(); } else newPlayer();
 });

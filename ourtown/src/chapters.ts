@@ -5,7 +5,7 @@ import { sfx, speak } from './sound/sound.ts';
 import { bake, drawn, item, sign } from './three/models.ts';
 import { bauble, bus, trophyBall } from './three/venues.ts';
 import { flame } from './three/places.ts';
-import { auto } from './three/villa.ts';
+import { auto } from './three/cars.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import { NAMES, type Walk } from './walk.ts';
 import { chapterFor, chapterOf, CHAPTERS, doorOpen, invited, LAST, landOpen, next, now, ready, turn } from './world/chapters.ts';

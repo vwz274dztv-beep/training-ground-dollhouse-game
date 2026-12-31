@@ -218,3 +218,7 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 .pair.three { flex-wrap: nowrap; gap: 8px; } .pair.three .btn { flex: 1 1 0; padding: 8px 4px; font-size: 21px; }
 #ui:has(.layer.match) .visits { display: none; }
 .layer.posing > :not(.poses):not(.finder):not(.page):not(.flash):not(.shout), #ui:has(.layer.posing) .visits { display: none !important; }
+/* The airport: the big board and the boarding card. */
+.board { width: 100%; background: #1d2350; color: #fff; border-radius: 18px; padding: 8px 14px; } .flight { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr; gap: 8px; align-items: center; padding: 9px 6px; border-top: 2px solid #ffffff1f; font-size: 21px; font-weight: 700; } .flight:first-child { border: 0; } .flight b { color: #ffd84d; } .flight.mine { background: #1f8f5a; border-radius: 10px; }
+.boarding { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 18px; width: 100%; padding: 16px 20px; border-radius: 20px; background: #fff; border: 3px solid #7b61e0; border-left-width: 26px; text-align: left; } .boarding.business { border-color: #d9a520; } .boarding .cell { display: grid; } .boarding small { color: #7a6b8c; font-size: 16px; } .boarding b { font-size: 24px; color: #3b2a4a; }
+@media (max-width: 600px) { .flight { font-size: 16px; grid-template-columns: 1fr 1.1fr 1.5fr 1fr; } .boarding { grid-template-columns: repeat(2, 1fr); padding: 12px; } .boarding b { font-size: 19px; } }

@@ -28,7 +28,7 @@ export class Home {
   private say(words: string) { this.g.say(this.g.folk.me.a, words); }
   private body(i: Item) { return this.g.items.get(i.id)?.p; }
   use(i: Item) {
-    const { g } = this, p = this.body(i), k = i.kind; g.choose(null); p?.boing(3);
+    const { g } = this, p = this.body(i), k = i.kind; g.choose(null); p?.boing(3); g.folk.me.a.act(k === 'sink' || k === 'plant' || k === 'ivy' || k === 'cat' || k === 'dog' || k === 'rabbit' ? 'wash' : k === 'cooker' || k === 'counter' ? 'stir' : k === 'fridge' || k === 'blocks' || k === 'snowglobe' ? 'pick' : k === 'fish' ? 'give' : k === 'picture' ? 'think' : 'point');
     if (k === 'fridge') { sfx.lift(); this.door(i, true); this.fridge(i); return; } if (k === 'cooker' || k === 'counter') { this.stove(i); return; } if (k === 'television') { this.tv(); return; }
     if (k === 'piano' || k === 'grand') { g.jam.open('piano'); return; } if (k === 'drums' || k === 'guitar') { g.jam.open(k); return; }
     if (k === 'bed' || k === 'bunk' || k === 'starbed') { this.sleep(i); return; } if (k === 'wardrobe') { g.open(true, 'look'); return; }

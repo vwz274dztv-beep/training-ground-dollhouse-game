@@ -7,6 +7,22 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export const PAINT = new MeshLambertMaterial({ vertexColors: true });
 /** For wet, waxed and polished things: fruit, cars, gold. */
 export const SHINE = new MeshPhongMaterial({ vertexColors: true, specular: '#5a5a5a', shininess: 46 });
+/** The wind of the whole world. Leaves carry a number that says how far they swing. */
+export const WIND = { value: 0 };
+for (const m of [PAINT, SHINE]) m.onBeforeCompile = (s) => {
+  s.uniforms.wind = WIND; s.vertexShader = `attribute float sway;\nuniform float wind;\n${s.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+  if (sway > 0.0) {
+    #ifdef USE_INSTANCING
+      vec4 root = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+    #else
+      vec4 root = modelMatrix * vec4(floor(position.x * 0.4), 0.0, floor(position.z * 0.4), 1.0);
+    #endif
+    float gust = wind * 1.25 + root.x * 0.31 + root.z * 0.23, strong = 0.65 + 0.35 * sin(wind * 0.37 + root.x * 0.05);
+    transformed.x += sway * strong * (sin(gust) + 0.35 * sin(gust * 2.3) + 0.5);
+    transformed.z += sway * strong * 0.5 * cos(gust * 0.8);
+    transformed.y += sway * 0.16 * sin(wind * 5.0 + position.x * 7.0 + position.z * 9.0);
+  }`);
+};
 type V3 = [number, number, number];
 interface Opt { rot?: V3; bev?: number; glow?: number; s?: V3 }
 const UP = new Vector3(0, 0, 1);
@@ -88,7 +104,11 @@ export class Kit {
   /** Everything so far becomes smaller or bigger and moves. Used to set a head on a neck. */
   fit(s: number, x: number, y: number, z: number) { const m = new Matrix4().compose(new Vector3(x, y, z), new Quaternion(), new Vector3(s, s, s)); for (const p of this.parts) p.applyMatrix4(m); return this; }
   take(k: Kit) { this.parts.push(...k.parts); return this; }
+  get count() { return this.parts.length; }
+  /** Everything added since then moves in the wind: the higher above `foot`, the more. */
+  sway(since: number, foot: number, much: number) { for (const g of this.parts.slice(since)) { const q = g.attributes.position, a = new Float32Array(q.count); for (let i = 0; i < a.length; i++) a[i] = Math.max(0, q.getZ(i) - foot) * much; g.setAttribute('sway', new Float32BufferAttribute(a, 1)); } return this; }
   geometry() {
+    if (this.parts.some((g) => g.attributes.sway)) for (const g of this.parts) if (!g.attributes.sway) g.setAttribute('sway', new Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
     const g = mergeGeometries(this.parts)!.applyMatrix4(new Matrix4().makeRotationX(-Math.PI / 2));
     if (this.gloss) g.userData.shine = true;
     g.computeBoundingSphere();

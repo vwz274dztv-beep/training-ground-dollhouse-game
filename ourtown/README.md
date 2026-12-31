@@ -23,6 +23,10 @@ An original, offline 3D town for the iPad. Children earn coins by working, then 
 - `src/play.ts` one child's town: fingers, stories, the job. `src/main.ts` who is playing, and offline use.
 - `src/sound` sounds and music made in code, silent until switched on
 - `src/save` everything is kept on the iPad only
+- `src/airport.ts` the big airport: check-in, scales, security, departures board, lounge and gates; rules in `src/world/airport.ts`
+- `src/three/cars.ts` every car you can drive, with a cabin, a steering wheel and turning wheels; `src/smoke.ts` exhaust, hot tyres and chimneys
+- `src/three/moves.ts` how people move: waving, shaking hands, picking up, working, talking with their hands
+- `src/snaps.ts` the camera of the phone and the album; `src/together.ts` what friends do together: football, campfire, pictures, a handshake
 - `src/visit.ts` visits between two, three or four iPads: the picture code, the knock, the friends in the streets; rules in `src/world/visit.ts`
 - `server/room.ts` the little room on Cloudflare (free plan) that passes messages between two iPads and stores no names, looks or towns
 - `tests` rule tests, and a robot player that plays by touch

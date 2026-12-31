@@ -1,4 +1,5 @@
 // The bag: what you bought and use outside. Bike, skis, kite, umbrella, lamp, puppy, food to eat or to share, books and camera.
+import { cockpit, roll } from './three/cars.ts';
 import { Camera, whereAmI } from './snaps.ts';
 import { Group, Mesh, MeshBasicMaterial, SphereGeometry, CircleGeometry, Vector3 } from 'three';
 import { Puppet, type Play } from './play.ts';
@@ -13,21 +14,21 @@ import type { Ride } from './world/visit.ts';
 export class Bag {
   group = new Group();
   riding: '' | 'bike' | 'skate' | 'skis' | CarId = ''; private held: WareId | '' = ''; dog = false; private full = 0;
-  private seat = new Group(); private hand = new Group(); private pup = new Puppet(gear('puppy')); private clock = 0; private next = 0;
+  private turn = 0; private was = 0; private seat = new Group(); private hand = new Group(); private pup = new Puppet(gear('puppy')); private clock = 0; private next = 0;
   private foam: { m: Mesh; t: number; dx: number; dz: number }[] = []; private glow = new Mesh(new CircleGeometry(3.2, 28).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.32, depthWrite: false }));
   private string = new Mesh(new SphereGeometry(1, 4, 3), new MeshBasicMaterial({ color: '#ffffff' }));
   constructor(private g: Play, private w: Walk) { this.pup.g.visible = this.glow.visible = this.string.visible = false; this.group.add(this.seat, this.hand, this.pup.g, this.glow, this.string); }
   private get t() { return this.g.t; }
   get speed() { const safe = this.t.wear.includes('helmet'); return (this.riding === 'bike' ? (safe ? 2.1 : 1.35) : this.riding === 'skate' ? (safe ? 1.75 : 1.25) : this.riding === 'skis' ? 2 : isCar(this.riding) ? CARS[this.riding] : 1) * (this.full > 0 && !this.riding ? 1.25 : 1); }
   get y() { return (this.driving ? this.w.wheels.alt : 0) + this.low; }
-  private get low() { return this.riding === 'bike' ? 0.34 : this.riding === 'skate' ? 0.06 : this.driving ? (this.riding === 'jeep' ? 0.52 : this.riding === 'comet' ? 0.2 : 0.26) : -0.06; }
+  private get low() { return this.riding === 'bike' ? 0.34 : this.riding === 'skate' ? 0.06 : isCar(this.riding) ? cockpit(this.riding).y : -0.06; }
   get driving() { return isCar(this.riding); }
   /** A dog that is with you, or waits in the bag, smells a thief first. */
   get guarded() { return this.dog && has(this.t, 'puppy'); }
   /** After a good sleep or a good dinner. */
   fresh() { this.full = 90; }
   leave() { if (this.riding) this.stop(); }
-  stop() { this.riding = ''; this.seat.clear(); this.g.folk.me.a.pose = 'stand'; sfx.land(); }
+  stop() { this.riding = ''; this.seat.clear(); this.g.folk.me.a.drive = null; this.g.folk.me.a.pose = 'stand'; sfx.land(); }
 
   page() {
     const t = this.t, page = el('page dreams bag'), sheet = el('sheet wide'), grid = el('grid'), list = WARE_IDS.filter((w) => has(t, w)), close = () => page.remove();
@@ -76,7 +77,7 @@ export class Bag {
   tick(dt: number, here: boolean) {
     const { w } = this, me = this.g.folk.me, p = me.p.g.position; this.clock += dt; this.full = Math.max(0, this.full - dt); this.group.visible = here; if (!here) return;
     if (this.riding === 'skis' && w.lands.land !== 'north') this.stop();
-    this.seat.position.set(p.x, -0.12 + me.p.hop + (this.driving ? w.wheels.alt : 0), p.z); this.seat.rotation.order = 'YXZ'; this.seat.rotation.z = this.driving ? -w.wheels.q.slip * 0.16 : 0; this.seat.rotation.y = w.ry;
+    this.seat.position.set(p.x, -0.12 + me.p.hop + (this.driving ? w.wheels.alt : 0), p.z); this.seat.rotation.order = 'YXZ'; this.seat.rotation.z = this.driving ? -w.wheels.q.slip * 0.16 : 0; this.seat.rotation.y = w.ry; const car = isCar(this.riding) ? this.riding : null, v = w.wheels.q.v; if (car) { const c = cockpit(car); this.turn += (Math.max(-1, Math.min(1, Math.atan2(Math.sin(w.ry - this.was), Math.cos(w.ry - this.was)) / Math.max(dt, 0.004) / 2.4)) - this.turn) * Math.min(1, dt * 9); me.a.drive = { x: c.x, z: c.z, turn: this.turn }; roll(this.seat.children[0], v * dt, this.turn * 0.5); } else if (me.a.drive) me.a.drive = null; this.was = w.ry;
     const h = this.held, s = Math.sin(w.ry), c = Math.cos(w.ry); this.hand.visible = !!h; this.glow.visible = h === 'torch' || h === 'lantern'; this.string.visible = h === 'kite';
     if (h === 'umbrella') { this.hand.position.set(p.x + c * 0.2, p.y + 1.0, p.z - s * 0.2); this.hand.rotation.set(0, w.ry, 0); }
     else if (h === 'kite') { const up = me.a.walking || this.riding ? 3.4 : 1.7, k = 1 - Math.exp(-dt * 2.2), q = this.hand.position; q.x += (p.x - s * 1.6 + 0.8 - q.x) * k; q.z += (p.z - c * 1.6 - q.z) * k; q.y += (up + Math.sin(this.clock * 2.4) * 0.2 - q.y) * k; if (q.distanceTo(p) > 9) q.set(p.x, 2, p.z); this.hand.rotation.set(0, 0, Math.sin(this.clock * 1.7) * 0.25); const a = new Vector3(p.x + c * 0.25, p.y + 0.6, p.z - s * 0.25), d = q.clone().sub(a); this.string.position.copy(a).addScaledVector(d, 0.5); this.string.scale.set(0.012, d.length() / 2, 0.012); this.string.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), d.normalize()); }

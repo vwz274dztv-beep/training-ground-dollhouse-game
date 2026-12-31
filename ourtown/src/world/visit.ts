@@ -1,4 +1,5 @@
 // The rules of a visit between two, three or four iPads. The game and the little room on the server both read them. No drawing here.
+import { MOVES, type Move } from '../three/moves.ts';
 import { HAIRS_, mendLook } from './style.ts';
 import { CUTS, type Shirt } from './strip.ts';
 import { FOLK_IDS } from './neighbours.ts';
@@ -27,15 +28,15 @@ export const colour = (id: number) => id % (FRIENDS + 1);
 export const BIG = 48_000, SMALL = 600;
 
 export const POSES = ['stand', 'up', 'sit', 'hold', 'wave', 'lie'] as const;
-export const RIDES = ['', 'scooter', 'deer', 'kayak', 'sail', 'board', 'bike', 'skate', 'skis', 'car', 'sport', 'classic', 'mini', 'buggy', 'jeep', 'comet', 'limo'] as const;
-export const DEEDS = ['wave', 'jump', 'cheer'] as const;
+export const RIDES = ['', 'scooter', 'deer', 'kayak', 'sail', 'board', 'bike', 'skate', 'skis', 'car', 'sport', 'classic', 'mini', 'buggy', 'jeep', 'comet', 'limo', 'suv', 'royal', 'night', 'riviera', 'pickup'] as const;
+export const DEEDS = ['wave', 'jump', 'cheer', 'shake'] as const;
 export type Pose = (typeof POSES)[number]; export type Ride = (typeof RIDES)[number]; export type Deed = (typeof DEEDS)[number];
 export const HATS = ['hard', 'top', 'chef', 'santa', 'police', 'cap', 'helmet', 'beanie', 'crown', 'brim', 'space', 'tiara', 'bucket', 'beret', 'visor', 'witch', 'ghost', 'pumpkin', 'party'] as const; export type Hat = (typeof HATS)[number];
 /** Only how the avatar looks. The nickname is the only word that ever travels. */
 export interface Guise extends Look { legs?: string; num?: boolean; hat?: Hat; shades?: boolean; apron?: string; coat?: string; glow?: boolean; gown?: string; trim?: boolean; chain?: boolean; watch?: boolean; shoes?: string; bag?: string; hatc?: string; cape?: string; pearls?: boolean; bones?: boolean; strip?: Shirt }
 /** What friends can do together, and what they play on. */
 export const GAMES = ['ball', 'fire', 'photo', 'race', 'quiz', 'jam'] as const, SAYS = ['ask', 'yes', 'no', 'go', 'step', 'end'] as const, TOOLS = ['piano', 'guitar', 'drums', 'synth'] as const; export type GameId = (typeof GAMES)[number];
-export interface At { x: number; y: number; z: number; r: number; pose: Pose; walk: boolean; ride: Ride }
+export interface At { x: number; y: number; z: number; r: number; pose: Pose; walk: boolean; ride: Ride; /** What the hands do. */ act?: Move }
 export type Msg =
   | { k: 'code'; code: string } | { k: 'in'; /** Your own number. */ you?: number } | { k: 'no' } | { k: 'out' } | { k: 'bye' } | { k: 'ask' } | { k: 'door' } | { k: 'shut' } | { k: 'here'; names: string[] }
   | { k: 'me'; name: string; dress: Guise; tall: number }
@@ -96,7 +97,7 @@ function message(m: Record<string, unknown>): Msg | null {
   if (m.k !== 'at') return null;
   const x = within(m.x, -120, 1700), y = within(m.y, -4, 12), z = within(m.z, -40, 660), r = within(m.r, -100, 100);
   if (x === null || y === null || z === null || r === null) return null;
-  return { k: 'at', x, y, z, r, pose: POSES.includes(m.pose as Pose) ? (m.pose as Pose) : 'stand', walk: !!m.walk, ride: RIDES.includes(m.ride as Ride) ? (m.ride as Ride) : '' };
+  return { k: 'at', x, y, z, r, pose: POSES.includes(m.pose as Pose) ? (m.pose as Pose) : 'stand', walk: !!m.walk, ride: RIDES.includes(m.ride as Ride) ? (m.ride as Ride) : '', ...(MOVES.includes(m.act as Move) ? { act: m.act as Move } : {}) };
 }
 
 /** What a guest may see of a town: houses and weather. Not the coins, the bank, the stories or the decisions. */

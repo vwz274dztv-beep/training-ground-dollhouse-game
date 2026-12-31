@@ -38,7 +38,7 @@ export class Society {
   constructor(private g: Play) {
     const add = (o: Object3D, p: keyof typeof AT, y = 0) => { o.position.set(AT[p][0], y, AT[p][1]); g.world.add(o); };
     add(market(), 'market'); add(post(), 'post'); add(bank(), 'bank'); add(hall(), 'hall'); add(park(), 'park', -0.15);
-    for (const p of ['post', 'bank', 'hall', 'park'] as const) { const s = STAFF[p], a = new Person(s.d); a.position.set(AT[p][0] + s.at[0], p === 'park' ? -0.14 : 0, AT[p][1] + s.at[1]); a.rotation.y = s.at[2]; g.world.add(a); this.staff[p] = a; }
+    for (const p of ['post', 'bank', 'hall', 'park'] as const) { const s = STAFF[p], a = new Person(s.d); a.position.set(AT[p][0] + s.at[0], p === 'park' ? -0.14 : 0, AT[p][1] + s.at[1]); a.rotation.y = s.at[2]; a.busy = p === 'park' ? null : p === 'post' ? 'give' : 'type'; g.world.add(a); this.staff[p] = a; }
     for (let i = 0; i < 4; i++) { const b = bin(i, litter().shelves[i]), [x, , z] = BINS(i); b.position.set(AT.park[0] + x, -0.15, AT.park[1] + z); g.world.add(b); this.spots.push(new Puppet(b).to(b.position.x, b.position.y, b.position.z, 0, true)); }
     this.jar = new Puppet(new Group()).to(AT.bank[0] + JAR.x, JAR.y, AT.bank[1] + JAR.z, 0, true);
     this.glint.position.set(AT.park[0] - 2.6, -0.14, AT.park[1] - 0.2); this.glint.rotation.y = 0.3;

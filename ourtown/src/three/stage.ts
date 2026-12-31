@@ -1,4 +1,5 @@
 // Camera, light and fingers. It knows nothing about the rules of the game.
+import { WIND } from './kit.ts';
 import { Color, DirectionalLight, Fog, HemisphereLight, type Object3D, OrthographicCamera, PCFSoftShadowMap, PerspectiveCamera, SphereGeometry, Mesh, ShaderMaterial, BackSide, Plane, Raycaster, Scene, SRGBColorSpace, Vector2, Vector3, Box3, WebGLRenderer } from 'three';
 
 /** Look at x, y, z and show at least w by h around it. */
@@ -73,6 +74,7 @@ export class Stage {
   pinch(k: number) { this.zoom = Math.max(0.5, Math.min(1.25, this.zoom / k)); }
 
   frame(dt: number) {
+    WIND.value += dt;
     const k = 1 - Math.exp(-dt * 6), a = this.at, g = this.goal;
     for (const n of ['x', 'y', 'z', 'w', 'h'] as const) a[n] += (g[n] - a[n]) * k;
     a.pitch += (g.pitch + this.pitch - a.pitch) * k; a.yaw += (this.yaw - a.yaw) * k; a.zoom += (this.zoom - a.zoom) * k;

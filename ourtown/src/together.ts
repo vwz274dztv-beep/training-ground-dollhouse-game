@@ -12,7 +12,7 @@ import { FUN, landAt, PITCH } from './world/streets.ts';
 import { NAMES_, TUNES, WHITE } from './world/tunes.ts';
 import { colour, type GameId, type Msg } from './world/visit.ts';
 
-export interface Ties { play: () => Play | null; send: (m: Msg) => void; pals: () => Pal[]; me: () => number; show: (...n: Node[]) => void; ask: (g: GameId, n?: number) => void }
+export interface Ties { shake: () => void; play: () => Play | null; send: (m: Msg) => void; pals: () => Pal[]; me: () => number; show: (...n: Node[]) => void; ask: (g: GameId, n?: number) => void }
 const VOICES = ['piano', 'guitar', 'flute', 'synth'] as const, POSE = [['wave', 'Wave'], ['up', 'Hands up'], ['sit', 'Sit down'], ['stand', 'Stand still']] as const;
 const spark = () => drawn('firespark', (k) => { k.ball(0, 0, 0, 0.055, '#ffd84d', [1, 1, 1.4]); for (let i = 0; i < 4; i++) k.ball(Math.cos(i * 1.57) * 0.05, Math.sin(i * 1.57) * 0.05, 0.02, 0.025, '#fff6d8'); });
 const stick = (brown: number) => drawn(`marsh${brown}`, (k) => { k.link([0, 0, 0], [0, -0.75, 0.16], 0.014, '#8a5636').tube(0, -0.8, 0.1, 0.075, 0.13, ['#fffaf0', '#fff0d2', '#f0c47a', '#d9923f', '#3a2a24'][brown], { r2: 0.07 }).ball(0, -0.8, 0.235, 0.055, ['#ffffff', '#fff6e2', '#f7d79a', '#eeb060', '#5a4338'][brown], [1, 1, 0.5]); });
@@ -95,6 +95,13 @@ export class Together {
     const q = aim(this.ball, w.ry, side, this.l.pals().filter((p) => team.includes(p.id)), this.g.player.mode === 'easy');
     return { name: q.to !== null ? `Pass to ${this.name(q.to)}` : q.goal ? 'Shoot!' : 'Kick it far', f: () => { if (!this.near()) return; kick(this.ball, me, q.dx, q.dz, q.power); sfx.bounce(); this.g.folk.me.p.jump(2.6); this.tell(); } };
   }
+
+  /** Two friends who stand close can shake hands. */
+  hands(): { name: string; f: () => void } | null {
+    const w = this.g.walk; if (w.sits || w.bag.riding || this.match) return null; const p = this.l.pals().find((q) => q.pose === 'stand' && Math.hypot(q.x - w.x, q.z - w.z) < 1.5); return p ? { name: `Shake hands with ${p.name}`, f: () => { this.l.shake(); this.turn(p); } } : null;
+  }
+  /** Looks at a friend and gives a hand. */
+  turn(p: { x: number; z: number }) { const w = this.g.walk; w.ry = Math.atan2(p.x - w.x, p.z - w.z); this.g.folk.me.a.act('shake'); }
 
   // ---- the campfire
   /** The seat is the same on every iPad, because the colour of a friend is. */
