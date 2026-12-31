@@ -23,7 +23,7 @@ const SELLERS: Record<StallId, { name: string; hi: string; d: Dress }> = {
 export class Market {
   group = new Group(); private folk = new Map<StallId, Person>(); private crowd = new Crowd(7); private clock = 0; private cart: Cart = {}; private plan: Food | null = null; private tasted = new Set<StallId>();
   constructor(private g: Play, private w: Walk) {
-    this.group.add(market(), this.crowd); for (const id of STALL_IDS) { const a = new Person(SELLERS[id].d); a.position.set(STALLS[id].at[0], -0.1, STALLS[id].at[1] - 0.85); a.busy = id === 'fish' || id === 'dairy' ? 'wipe' : 'give'; this.folk.set(id, a); this.group.add(a); }
+    this.group.add(market(), this.crowd); for (const id of STALL_IDS) { const a = new Person(SELLERS[id].d); a.position.set(STALLS[id].at[0], -0.1, STALLS[id].at[1] - 0.85); a.busy = id === 'fish' || id === 'dairy' ? 'wipe' : 'give'; a.traverse((o) => { o.castShadow = false; }); this.folk.set(id, a); this.group.add(a); }
   }
   private get t() { return this.g.t; }
   private near = (x: number, z: number, r: number) => Math.hypot(x - this.w.x, z - this.w.z) < r;
@@ -69,8 +69,9 @@ export class Market {
     const page = this.page(food(d).name, this.g.stage.thumb(produce(d), '#fff6da', 220), el('said', less.length ? `Still missing: ${less.map(([f, n]) => count(f, n)).join(', ')}.` : 'Everything is there. Off to the cooker at home!'), grid, foot);
   }
   tick(dt: number, here: boolean) {
-    this.clock += dt; const { w } = this, c = this.clock; this.group.visible = Math.abs(w.x - 23) < 46 || !here; if (!this.group.visible) return;
-    for (const [id, a] of this.folk) { const d = Math.hypot(a.position.x - w.x, a.position.z - w.z); a.visible = d < 24; if (!a.visible) continue; const want = here && d < 5 ? Math.atan2(w.x - a.position.x, w.z - a.position.z) : 0; a.rotation.y += Math.atan2(Math.sin(want - a.rotation.y), Math.cos(want - a.rotation.y)) * Math.min(1, dt * 7); a.pose = here && d < 5.4 && d > 3.6 && Math.sin(c + STALL_IDS.indexOf(id)) > 0.2 ? 'wave' : 'stand'; a.tick(dt); }
+    this.clock += dt; const { w } = this, c = this.clock; this.group.visible = !here || Math.abs(w.x - 23) < 24 && w.z > 17; if (!this.group.visible) return;
+    const busy = !!this.g.together?.state().match; this.crowd.visible = !busy; // during a match the football has the picture for itself
+    for (const [id, a] of this.folk) { const d = Math.hypot(a.position.x - w.x, a.position.z - w.z); a.visible = !busy && (!here || d < 9); if (!a.visible) continue; const want = here && d < 5 ? Math.atan2(w.x - a.position.x, w.z - a.position.z) : 0; a.rotation.y += Math.atan2(Math.sin(want - a.rotation.y), Math.cos(want - a.rotation.y)) * Math.min(1, dt * 7); a.pose = here && d < 5.4 && d > 3.6 && Math.sin(c + STALL_IDS.indexOf(id)) > 0.2 ? 'wave' : 'stand'; a.tick(dt); }
     const l: One[] = []; for (let i = 0; i < 7; i++) { if (i < 4) { const s = STALLS[STALL_IDS[(i * 2 + Math.floor(c / 14)) % 5]].at; l.push({ x: s[0] + 1.05, y: -0.1, z: 36 + (i % 2) * 0.12, ry: Math.PI - 0.2 }); } else { const way = i % 2 ? 1 : -1, u = ((c * 0.8 * way + i * 9) % 22 + 22) % 22; l.push({ x: 12 + u, y: -0.1, z: 37.7 + (i - 4) * 0.55, ry: way * Math.PI / 2 }); } }
     this.crowd.put(this.g.camera ? l.filter((o) => o.z < w.z - 1) : l.filter((o) => Math.hypot(o.x - w.x, o.z - w.z) > 0.9));
   }
