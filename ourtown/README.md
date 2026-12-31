@@ -9,6 +9,9 @@ An original, offline 3D town for the iPad. Children earn coins by working, then 
 - `src/grown.ts` the grown-up page: report, reminder, backup and reset. `src/world/report.ts` holds its rules
 - `src/trade.ts` shops, college, job centre and workplaces; `src/bag.ts` what you own and ride; `src/guard.ts` thieves and helpers; `src/sights.ts` wheel, ramp, sledge hill and more. Rules in `goods.ts`, `study.ts`, `safe.ts`
 - `src/villa.ts` Sunset Hills: villa, pool, kitchen, party, security; `src/games.ts` marathon, hide and seek, hoop, treasure. Rules in `src/world/rich.ts`
+- `src/street.ts` the street of friends: houses of the other players next to your own; rules in `src/world/street.ts`
+- `src/estates.ts` Palm Avenue and Sunset Walk: villas for sale, invented stars, guards and appointments; rules in `src/world/estate.ts`
+- `src/deeds.ts` and `src/jail.ts` bad ideas and what follows: taking, pushing, closed gardens, warnings, a month behind bars; rules in `src/world/crime.ts`
 - `src/desk.ts` the computer at home: strengths, what to learn next, who am I, my story. Rules in `src/world/self.ts`
 - `src/phone.ts` the phone: calls with real decisions, results that come days later, falling and climbing back up, town talk, radio, errands. Rules in `src/world/fate.ts` and `src/world/errands.ts`
 - `src/fame.ts` being known: posters and banners, fans, people who are no fans, parties, autographs, helping in town. Rules in `src/world/fans.ts`
@@ -24,7 +27,7 @@ An original, offline 3D town for the iPad. Children earn coins by working, then 
 - `tests` rule tests, and a robot player that plays by touch
 
 `npm install`, then `npm run dev` to play.
-To check: `npm test`, then `npm run build` and `node tests/browser.mjs` (add `ending`, `chapters`, `job`, `big`, `till`, `post`, `bank`, `hall`, `house`, `room`, `people`, `mash`, `mash2`, `grown`, `files`, `walk`, `meet`, `fun`, `career`, `school`, `law`, `fly`, `choice`, `water`, `keep`, `shops`, `study`, `fight`, `rob`, `hero`, `wide`, `desk`, `rich`, `villa`, `run`, `play`, `fate`, `fine`, `drive` or `taxi`, `makeover`, `fans`, `known`, `doubt` for one part).
+To check: `npm test`, then `npm run build` and `node tests/browser.mjs` (add `ending`, `chapters`, `job`, `big`, `till`, `post`, `bank`, `hall`, `house`, `room`, `people`, `mash`, `mash2`, `grown`, `files`, `walk`, `meet`, `fun`, `career`, `school`, `law`, `fly`, `choice`, `water`, `keep`, `shops`, `study`, `fight`, `rob`, `hero`, `wide`, `desk`, `rich`, `villa`, `run`, `play`, `fate`, `fine`, `drive` or `taxi`, `makeover`, `fans`, `known`, `doubt`, `street`, `avenue`, `gate`, `shove`, `jail` and more, see `PARTS`, for one part).
 To try visits on one computer: `npm run build`, `npm run room`, then open http://localhost:8787 in two different browsers and switch visits on in the grown-up area of both. `node tests/visit.mjs` plays two iPads (parts `door`, `walk`, `home`, `drop`) and four (`four`, `four2`).
 Visits need the room, so the site must be put online with `wrangler.jsonc` (a Worker with a Durable Object, both FREE on the free plan). The `dist` folder alone still works, but without visits.
 The finished site is the `dist` folder. It holds no names, no keys and no trackers.

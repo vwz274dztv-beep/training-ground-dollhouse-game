@@ -40,7 +40,7 @@ export class Room extends DurableObject<Env> {
     if (now - p.from > SPAN) { p.from = now; p.n = 0; } p.n++; this.pace.set(ws, p);
     if (p.n > MOST || typeof text !== 'string' || text.length > BIG) { ws.close(END.much); await this.gone(ws); return; }
     let m: Record<string, unknown>; try { m = JSON.parse(text) as Record<string, unknown>; } catch { return; }
-    const kind = m?.k; if (!allowed(kind, me.host, me.inside) || (kind !== 'town' && text.length > SMALL)) return;
+    const kind = m?.k; if (!allowed(kind, me.host, me.inside) || (kind !== 'town' && kind !== 'home' && text.length > SMALL)) return;
     if (kind === 'door') { this.note(ws, { open: now + WAIT }); return; }
     if (kind === 'shut') { this.note(ws, { open: 0 }); return; }
     const { to, ...rest } = m, out = JSON.stringify({ ...rest, f: me.id }), inside = this.all.filter((w) => w !== ws && who(w).inside);

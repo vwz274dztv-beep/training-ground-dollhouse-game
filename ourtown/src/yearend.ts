@@ -28,7 +28,7 @@ export class YearEnd {
   }
   /** What happens without the money. Nobody is angry, but it has an effect. */
   private after(left: LineId[]) {
-    const words: Record<LineId, string> = { guards: `${team(this.t).map((g) => GUARDS[g].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}: "We like you, really. But we have families, and we worked a whole month. Without our wage we have to go. Call us when you can pay."`, villa: 'Marlow turned off the pool lights to save money. He is worried about the villa.', cars: 'The garage keeps your car keys until the insurance is paid. That is the law.', animals: 'The animal doctor helps your animals anyway, and writes it down for later.', home: 'The water company sends a friendly letter. They wait a little.' };
+    const words: Record<LineId, string> = { guards: `${team(this.t).map((g) => GUARDS[g].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}: "We like you, really. But we have families, and we worked a whole month. Without our wage we have to go. Call us when you can pay."`, villa: 'Marlow turned off the pool lights to save money. He is worried about the villa.', cars: 'The garage keeps your car keys until the insurance is paid. That is the law.', animals: 'The animal doctor helps your animals anyway, and writes it down for later.', home: 'The water company sends a friendly letter. They wait a little.', houses: 'The gardener of your other villas stays at home until you pay. The hedges grow and grow.' };
     sfx.drip(); this.page('Not everything is paid', ...left.map((l) => el('', words[l], 'p')), el('said', 'You find what is open on your phone, under "My year". You can pay it any day.'), wide('I understand', () => { this.g.dress(); this.close(); }, 'sun'));
   }
   /** The page on the phone. */

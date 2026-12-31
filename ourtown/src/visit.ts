@@ -15,6 +15,7 @@ import { button, el, ICON, wide } from './ui.ts';
 import { tall } from './world/career.ts';
 import { landAt } from './world/streets.ts';
 import { Duel } from './duel.ts';
+import { front, moveNext, type Front } from './world/street.ts';
 import { borrowed, colour, END, FRIENDS, PICTURES, read, shown, Trail, VERSION, type Deed, type Guise, type Msg, type Ride } from './world/visit.ts';
 
 const MODEL: Record<(typeof PICTURES)[number], () => Object3D> = { ball: () => item('ball'), cat: () => item('cat', '#ff9d4d'), duck, balloon: () => balloon('#ff5d5d'), carrot, boat: () => boat('sail'), plant: () => item('plant'), bell, sheep, scooter, lamp: () => item('lamp'), cake: () => bake('cupcake') };
@@ -145,11 +146,12 @@ export class Visits {
     else if (m.k === 'do') this.deed(m.deed, f);
     else if (m.k === 'note') { if (f?.inside) this.duel.note(m.tool, m.n); }
     else if (m.k === 'game') { if (f?.inside && !this.waiting.length) this.duel.hear(m, id); }
+    else if (m.k === 'home' && host) { const f = this.friends.get(id); if (f?.inside) { moveNext(g.t, f.name, m.front); g.walk.street.show(); g.keep(true); } }
     else if (m.k === 'town' && !host && this.inside) {
       if (g.visiting) { g.renew(borrowed(m.town, g.t)); return; }
       const skill = () => ({ level: 0, smooth: 0 as const }), name = f?.name ?? 'Friend';
-      await this.h.move({ host: name, game: { town: borrowed(m.town, g.t), skill: skill(), shift: null, till: { skill: skill(), shift: null }, post: { skill: skill(), round: null }, park: null } });
-      const n = this.h.play(); if (this.ws !== line || !n) { if (n?.visiting) await this.h.move(null); return; }
+      const mine = front(g.t); this.next = { name, front: front(borrowed(m.town, g.t)) }; await this.h.move({ host: name, game: { town: borrowed(m.town, g.t), skill: skill(), shift: null, till: { skill: skill(), shift: null }, post: { skill: skill(), round: null }, park: null } });
+      const n = this.h.play(); if (this.ws !== line || !n) { if (n?.visiting) await this.back(); return; } this.send({ k: 'home', front: mine });
       this.came = performance.now(); this.show(); for (const x of this.friends.values()) x.join(n); this.find(); this.me(true); this.sentAt = 0; sfx.cheer();
       n.say(n.folk.me.a, `Welcome to ${name}'s town! You are the guest here.`);
     }
@@ -185,12 +187,15 @@ export class Visits {
   /** The visit is over, whoever ended it. Nobody loses anything. */
   private async over(why: number) {
     const was = this.inside, role = this.role, host = this.friends.get(0)?.name ?? 'Your friend', name = [...this.friends.values()][0]?.name ?? (this.last || 'Your friend'), next = this.most > 1 ? ' Whose town do you visit next time?' : ''; this.hang(); this.most = 0; this.last = '';
-    if (this.h.play()?.visiting) await this.h.move(null);
+    if (this.h.play()?.visiting) await this.back();
     if (was) this.note(why === END.left ? 'What a nice visit!' : why === END.out ? `${host} says goodbye for today!` : 'The visit is over', role === 'guest' ? `You are back in your own town, and everything is as you left it.${next}` : next ? `Your friends went home. Your town is safe.${next}` : `${name} went home. Your town is safe.`);
     else this.note('Oh!', WORDS[why] ?? 'The other town does not answer. Check the internet, and try again.');
   }
   /** Stops everything quietly, and brings a guest home. */
-  async stop() { this.show(); this.hang(); this.most = 0; this.last = ''; if (this.h.play()?.visiting) await this.h.move(null); }
+  async stop() { this.show(); this.hang(); this.most = 0; this.last = ''; if (this.h.play()?.visiting) await this.back(); }
+  /** Home again. The friend's house stays: from now on it stands in your street. */
+  private next: { name: string; front: Front } | null = null;
+  private async back() { const was = this.h.play(); if (was?.visiting && this.next) this.next.front = front(was.t); await this.h.move(null); const g = this.h.play(), n = this.next; this.next = null; if (g && !g.visiting && n) { moveNext(g.t, n.name, n.front); g.walk.street.show(); g.keep(true); } }
 
   // ---- together
   private act(deed: Deed) {
@@ -208,7 +213,7 @@ export class Visits {
     for (const f of this.here) {
       const row = el('mate'), face = g.stage.thumb(new Person(f.dress), '#ffffff', 200), who = el('', f.name, 'b'); row.style.borderColor = COLOURS[colour(f.id)];
       const go = wide('Go there', () => { this.show(); this.find(f); sfx.whee(); }, 'sun'); go.setAttribute('aria-label', `Go to ${f.name}`); row.append(face, who, go);
-      if (host) { const bye = wide('Send home', () => this.show(el('', `Say goodbye to ${f.name}?`, 'h1'), this.pair(wide('Stay', () => this.list()), wide('Bye-bye!', () => { this.show(); this.send({ k: 'out' }, f.id); }, 'sun')))); bye.setAttribute('aria-label', `Send ${f.name} home`); row.append(bye); }
+      if (host) { const bye = wide('Send home', () => this.show(el('', `Say goodbye to ${f.name}?`, 'h1'), this.pair(wide('Stay', () => this.list()), wide('Bye-bye!', () => { if (this.max < 2) { void this.stop(); return; } this.show(); this.send({ k: 'out' }, f.id); }, 'sun')))); bye.setAttribute('aria-label', `Send ${f.name} home`); row.append(bye); }
       rows.append(row);
     }
     const more = host && this.here.length < this.max ? [wide('Invite another friend', () => { this.send({ k: 'door' }); this.door(); }, 'violet')] : [];
@@ -216,7 +221,7 @@ export class Visits {
   }
   /** The buttons on the left: one to begin, five during a visit. */
   private paint() {
-    const g = this.h.play(), out = !!g && (g.place === 'town' || g.place === 'walk'), here = this.here, many = here.length > 1 || (this.role === 'host' && this.max > 1), key = !g || this.page ? '' : this.inside ? `on ${many} ${here[0]?.name}` : this.h.on() && out ? 'off' : ''; if (key === this.drawn) return; this.drawn = key;
+    const g = this.h.play(), out = !!g && (g.place === 'town' || g.place === 'walk'), here = this.here, many = here.length > 1 || this.role === 'host', key = !g || this.page ? '' : this.inside ? `on ${many} ${here[0]?.name}` : this.h.on() && out ? 'off' : ''; if (key === this.drawn) return; this.drawn = key;
     const name = here[0]?.name ?? 'your friend';
     this.box.replaceChildren(...(key === 'off' ? [button(ICON.friend, 'Visit a friend', () => this.open(), 'violet')] : key ? [button(ICON.wave, 'Wave', () => this.act('wave'), 'sun'), button(ICON.up, 'Jump', () => this.act('jump')), button(ICON.star, 'Cheer', () => this.act('cheer')), button(ICON.music, 'Play together', () => this.duel.menu(), 'sun'), many ? button(ICON.friend, 'Friends', () => this.list(), 'violet') : button(ICON.friend, `Go to ${name}`, () => { this.find(); sfx.whee(); }, 'violet'), button(ICON.home, g!.visiting ? 'Go home' : 'End the visit', () => this.sure())] : []));
   }

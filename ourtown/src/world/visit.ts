@@ -3,10 +3,11 @@ import { HAIRS_, mendLook } from './style.ts';
 import { CUTS, type Shirt } from './strip.ts';
 import { FOLK_IDS } from './neighbours.ts';
 import { PEOPLE_IDS } from './choices.ts';
+import { front, mendFront, type Front } from './street.ts';
 import { CATCH, mend, newTown, type Look, type Town } from './town.ts';
 
 /** Both iPads need the same one. Raise it when the messages change. */
-export const VERSION = 4;
+export const VERSION = 5;
 /** A code is three pictures and three numbers, like "abk407". */
 export const PICTURES = ['ball', 'cat', 'duck', 'balloon', 'carrot', 'boat', 'plant', 'bell', 'sheep', 'scooter', 'lamp', 'cake'] as const;
 export const isCode = (s: string) => /^[a-l]{3}\d{3}$/.test(s);
@@ -37,7 +38,7 @@ export interface At { x: number; y: number; z: number; r: number; pose: Pose; wa
 export type Msg =
   | { k: 'code'; code: string } | { k: 'in' } | { k: 'no' } | { k: 'out' } | { k: 'bye' } | { k: 'ask' } | { k: 'door' } | { k: 'shut' } | { k: 'here'; names: string[] }
   | { k: 'me'; name: string; dress: Guise; tall: number }
-  | ({ k: 'at' } & At) | { k: 'do'; deed: Deed } | { k: 'note'; tool: (typeof TOOLS)[number]; n: number } | { k: 'game'; game: GameId; s: (typeof SAYS)[number]; n: number } | { k: 'town'; town: Partial<Town> };
+  | ({ k: 'at' } & At) | { k: 'do'; deed: Deed } | { k: 'note'; tool: (typeof TOOLS)[number]; n: number } | { k: 'game'; game: GameId; s: (typeof SAYS)[number]; n: number } | { k: 'town'; town: Partial<Town> } | { k: 'home'; front: Front };
 /** A message with the number of the one who sent it. The room writes that number, so nobody can speak for somebody else. */
 export type Heard = Msg & { f?: number };
 
@@ -48,6 +49,7 @@ export function allowed(kind: unknown, host: boolean, inside: boolean) {
   if (kind === 'in' || kind === 'no' || kind === 'here' || kind === 'door' || kind === 'shut') return host;
   if (kind === 'out') return host && inside;
   if (kind === 'town') return host && inside;
+  if (kind === 'home') return !host && inside;
   return (kind === 'at' || kind === 'do' || kind === 'note' || kind === 'game') && inside;
 }
 export const name = (s: unknown) => String(s ?? '').replace(/[^\p{L}\p{M}\p{N} ]/gu, '').trim().slice(0, 12) || 'Friend';
@@ -80,6 +82,7 @@ function message(m: Record<string, unknown>): Msg | null {
   if (m.k === 'note') { const n = within(m.n, 0, 96); return TOOLS.includes(m.tool as 'piano') && n !== null ? { k: 'note', tool: m.tool as 'piano', n: Math.round(n) } : null; }
   if (m.k === 'game') { const n = within(m.n, 0, 100000); return GAMES.includes(m.game as GameId) && SAYS.includes(m.s as 'ask') && n !== null ? { k: 'game', game: m.game as GameId, s: m.s as 'ask', n: Math.round(n) } : null; }
   if (m.k === 'town') return m.town && typeof m.town === 'object' ? { k: 'town', town: m.town as Partial<Town> } : null;
+  if (m.k === 'home') return m.front && typeof m.front === 'object' ? { k: 'home', front: mendFront(m.front) } : null;
   if (m.k !== 'at') return null;
   const x = within(m.x, -120, 1700), y = within(m.y, -4, 12), z = within(m.z, -40, 660), r = within(m.r, -100, 100);
   if (x === null || y === null || z === null || r === null) return null;
@@ -98,7 +101,7 @@ export function borrowed(seen: Partial<Town>, mine: Town): Town {
   t.met = [...FOLK_IDS]; t.fish = Object.keys(CATCH); t.jobs = 1;
   for (const id of PEOPLE_IDS) t.life[id] = { pick: 0, at: 0, told: true };
   t.look = { ...mine.look }; t.dream = mine.dream; t.age = mine.age; t.paths = structuredClone(mine.paths); t.work = { ...mine.work }; t.wear = [...mine.wear]; t.post = mine.post;
-  t.people.me = { x: -0.4, z: 2.8 };
+  t.people.me = { x: -0.4, z: 2.8 }; t.street = mine.street[0]?.name === '' ? mine.street : [{ name: '', front: front(mine) }]; // the guest's own house stands next door
   return t;
 }
 

@@ -73,6 +73,7 @@ const PAINTS = ['#7b61e0', '#3b82f6', '#1fae9b', '#62c76b', '#ffc83d', '#ff7a59'
 
 /** Where a sign may go when its own place is full, in widths and heights of the sign, nearest first. */
 const SHIFTS: [number, number][] = [[0, 0], [0, 0.5], [0, -0.5], [0.35, 0], [-0.35, 0], [0, 1], [0, -1], [0.7, 0], [-0.7, 0], [0.5, 0.8], [-0.5, 0.8], [0.5, -0.8], [-0.5, -0.8], [0, 1.6], [0, -1.6], [1.1, 0], [-1.1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2.4], [0, -2.4], [1.6, 0], [1.6, 1]];
+const FRIENDS_: Record<'bo' | 'nana', Dress> = { bo: { skin: '#e0a272', hair: '#c25b2d', style: 'bun', top: '#ff9d2e', legs: '#3a55b8', hat: 'hard' }, nana: { skin: '#f0c39a', hair: '#e8e4ee', style: 'bob', top: '#3fae7a', legs: '#4b3a86' } };
 export class Play {
   place: Place = 'town';
   t: Town;
@@ -95,7 +96,7 @@ export class Play {
   hands = new Map<number, { x: number; y: number }>();
   layer = el('layer');
   bubble: Bubble; second: Bubble; tools: Bubble;
-  purse = el('purse'); left = el('bar left'); bar = el('bar right');
+  private door!: HTMLElement; purse = el('purse'); left = el('bar left'); bar = el('bar right');
   panel = el('panel'); pins: { e: HTMLElement; at: Vector3; w?: number; h?: number; spot?: number }[] = [];
   tab: 'build' | 'things' | 'colours' | 'look' = 'build'; private part: 'me' | 'face' | 'hair' | 'clothes' | 'extras' = 'me'; private before: Before | null = null;
   chosen: string | null = null;
@@ -136,11 +137,11 @@ export class Play {
     };
     this.life = new Society(this); this.careers = new Careers(this); this.world.add(houses()); this.shops = new Trade(this); this.desk = new Desk(this); this.walk = new Walk(this);
     const person = (d: Dress) => { const a = new Person(d); this.world.add(a); return { a, p: new Puppet(a) }; };
-    this.folk = { me: person(outfit(this.t)), bo: person({ skin: '#e0a272', hair: '#c25b2d', style: 'bun', top: '#ff9d2e', legs: '#3a55b8', hat: 'hard' }), nana: person({ skin: '#f0c39a', hair: '#e8e4ee', style: 'bob', top: '#3fae7a', legs: '#4b3a86' }) };
+    this.folk = { me: person(outfit(this.t)), bo: person(FRIENDS_.bo), nana: person(FRIENDS_.nana) };
     stage.scene.add(this.world);
     this.rebuild(); this.sync(true);
     this.left.append(button(ICON.map, 'Town', () => this.go('town'), 'violet'), button(ICON.walk, 'Go outside', () => this.go('walk'), 'sun'), this.purse); this.purse.addEventListener('click', () => { if (!this.visiting && this.place !== 'town') { sfx.lift(); this.walk.living.page(); } });
-    this.bar.append(button(ICON.build, 'Build and buy', () => this.open(!!this.panel.hidden), 'sun'), button(ICON.shirt, 'My look', () => { this.go('home'); this.ask(null); this.waits = []; this.open(true, 'look'); }), button(ICON.dream, 'My dream', () => this.careers.dreams()), button(ICON.sun, 'Weather', () => { this.t.weather = WEATHER[(WEATHER.indexOf(this.t.weather) + 1) % WEATHER.length]; sfx.lift(); this.walk.lands.air(); this.keep(); }), button(ICON.moon, 'Day or night', () => { this.t.night = !this.t.night; sfx.lift(); this.walk.lands.air(); this.keep(); }), button(ICON.bag, 'My bag', () => this.walk.bag.page()), button(ICON.pc, 'My computer', () => void this.desk.open()), button(ICON.phone, 'My phone', () => this.walk.phone.home(), 'phone'), ...audio(hooks.audio));
+    this.bar.append(button(ICON.build, 'Build and buy', () => this.open(!!this.panel.hidden), 'sun'), button(ICON.shirt, 'My look', () => { this.go('home'); this.ask(null); this.waits = []; this.open(true, 'look'); }), button(ICON.dream, 'My dream', () => this.careers.dreams()), button(ICON.sun, 'Weather', () => { this.t.weather = WEATHER[(WEATHER.indexOf(this.t.weather) + 1) % WEATHER.length]; sfx.lift(); this.walk.lands.air(); this.keep(); }), button(ICON.moon, 'Day or night', () => { this.t.night = !this.t.night; sfx.lift(); this.walk.lands.air(); this.keep(); }), button(ICON.bag, 'My bag', () => this.walk.bag.page()), button(ICON.pc, 'My computer', () => void this.desk.open()), button(ICON.phone, 'My phone', () => this.walk.phone.home(), 'phone'), this.door = button(ICON.friend, 'My guests', () => this.guests()), ...audio(hooks.audio));
     this.panel.hidden = true;
     this.layer.append(this.left, this.bar, this.panel);
     this.money();
@@ -178,7 +179,7 @@ export class Play {
     (this.left.children[1] as HTMLElement).hidden = to === 'walk' || cell; (this.bar.children[1] as HTMLElement).hidden = to !== 'walk' || this.walk.away; (this.bar.children[2] as HTMLElement).hidden = to !== 'walk' && to !== 'town'; (this.bar.children[3] as HTMLElement).hidden = (this.bar.children[4] as HTMLElement).hidden = to !== 'walk' || this.walk.away;
     (this.bar.firstChild as HTMLElement).hidden = to !== 'home'; (this.bar.children[5] as HTMLElement).hidden = to !== 'walk' && to !== 'home'; (this.bar.children[6] as HTMLElement).hidden = to !== 'home' || !!this.visiting; (this.bar.children[7] as HTMLElement).hidden = (to !== 'walk' && to !== 'home') || !!this.visiting;
     if (this.visiting) { for (let i = 0; i < 6; i++) (this.bar.children[i] as HTMLElement).hidden = true; this.purse.hidden = true; (this.left.firstChild as HTMLElement).hidden = to === 'town'; }
-    this.tools_();
+    this.door.hidden = to !== 'home' || !!this.visiting; this.tools_();
     setMood(this.mood());
     this.frameView(now, true);
     if (to === 'town' && !this.walk.away) {
@@ -243,7 +244,7 @@ export class Play {
     for (const who of ['me', 'bo', 'nana'] as const) {
       const { p, a } = this.folk[who], s = this.t.people[who], on = s.seat && seat(this.t, s.seat);
       if (who === 'me' && this.walk.sync(now)) continue;
-      a.visible = who !== 'nana' || this.t.told.includes('nana') || this.guest?.a === a;
+      a.visible = (who !== 'nana' || this.t.told.includes('nana') || this.guest?.a === a) && (who === 'me' || !this.t.out.includes(who) || this.guest?.a === a);
       if (p.held || this.guest?.a === a) continue;
       p.rx = 0;
       p.want = who === 'me' ? tall(this.t.age) : 1;
@@ -289,7 +290,8 @@ export class Play {
     else this.later(1.6, () => this.story());
   }
   say(who: Object3D, words: string, choices: Node[] = [], name = '') {
-    this.bubble.show(this.head(who), words, { who: name, choices, tools: choices.length ? [] : [button(ICON.close, 'Okay', () => this.bubble.hide(), 'plain')] });
+    const calls = who === this.folk.bo.a && !who.visible; // Bo went home, but Bo still helps
+    this.bubble.show(this.head(calls ? this.folk.me.a : who), words, { who: calls ? 'Bo on the phone' : name, choices, tools: choices.length ? [] : [button(ICON.close, 'Okay', () => this.bubble.hide(), 'plain')] });
     const f = Object.values(this.folk).find((x) => x.a === who);
     if (f && !f.p.held && f.a.pose === 'stand') { f.a.pose = 'wave'; this.later(1.6, () => { if (f.a.pose === 'wave') f.a.pose = 'stand'; }); }
   }
@@ -397,6 +399,17 @@ export class Play {
     row.push(button(ICON.store, 'Put away', () => { store(this.t, i.id); sfx.land(); this.choose(null); this.sync(); this.keep(); if (!this.panel.hidden) this.fill(); }));
     this.tools.show(this.head(o.p.g, k.wall ? 0.6 : k.top ? k.top + 0.5 : 1.3), '', {});
     const r = el('row'); r.append(...row); this.tools.e.replaceChildren(r);
+  }
+
+  // ---- who is in the house
+  /** Everybody who is here now, and a kind way to say goodbye. */
+  guests() {
+    if (this.guest) { this.say(this.folk.me.a, 'Somebody is at the door right now. I answer first.', []); return; }
+    const { t } = this, page = el('page'), sheet = el('sheet wide'), rows = el('mates'), close = () => page.remove(), again = () => { close(); this.guests(); };
+    const row = (e: Node, name: string, label: string, f: () => void, sun = false) => { const r = el('mate'), b = wide(label, f, sun ? 'sun' : ''); b.setAttribute('aria-label', `${label}: ${name}`); r.style.borderColor = '#e6dfff'; r.append(e, el('', name, 'b'), b); rows.append(r); };
+    for (const [w, name] of [['bo', 'Bo'], ['nana', 'Nana Plum']] as const) { if (w === 'nana' && !t.told.includes('nana')) continue; const out = t.out.includes(w), face = this.stage.thumb(new Person(FRIENDS_[w]), '#ffffff', 200); row(face, name, out ? 'Invite in' : 'Send home', () => { if (out) { t.out = t.out.filter((x) => x !== w); t.people[w] = { x: 1.4, z: 2.6 }; } else { t.out.push(w); delete t.people[w].seat; } this.sync(); this.keep(true); if (out) { sfx.bell(); close(); this.folk[w].p.jump(3); this.say(this.folk[w].a, 'You called, and here I am!', [], name); } else { sfx.lift(); close(); this.say(this.folk.me.a, `Bye-bye, ${name}! Thank you for coming. See you another day.`, []); } }, out); }
+    for (const f of t.street) row(this.stage.thumb(item('plant'), '#ffffff', 200), `${f.name}'s house`, 'Move away', () => { t.street = t.street.filter((x) => x !== f); this.walk.street.show(); this.keep(true); sfx.lift(); again(); });
+    sheet.append(el('', 'Who is at my house?', 'h1'), el('task', 'It is your house. You may say goodbye at any time, and everybody comes back when you ask.', 'p'), rows, wide('Okay', close, 'sun')); page.append(sheet); this.layer.append(page);
   }
 
   // ---- little stories about people
@@ -689,7 +702,7 @@ export class Play {
   }
   /** After the camera has moved. */
   after() {
-    const { w, h } = this.stage, end = w - this.stage.inset.right, top = 92;
+    const { w, h } = this.stage, end = w - this.stage.inset.right, coins = this.bubble.at && h > 700 ? this.purse.getBoundingClientRect() : null, top = coins && coins.top > 80 ? coins.bottom + 8 : 92; // on a tall screen the coins sit under the buttons
     this.bubble.follow(end, h - this.stage.inset.bottom, top); this.second.follow(end, h, top); this.tools.follow(end, h - this.stage.inset.bottom, top);
     this.signs(w, h, top);
   }

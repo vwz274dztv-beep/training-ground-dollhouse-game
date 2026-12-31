@@ -10,6 +10,8 @@ import { Stage } from './three/stage.ts';
 import { el, wide } from './ui.ts';
 import { Group } from 'three';
 import { bakery, BX, house, town } from './three/models.ts';
+import { gear } from './three/metro.ts';
+import { WARE_IDS } from './world/goods.ts';
 import { newTown } from './world/town.ts';
 import type { Mode } from './world/bakery.ts';
 
@@ -134,7 +136,7 @@ void navigator.storage?.persist?.();
 void openFamily().then(async (f) => {
   family = f; setSound(f.sound); setMusic(f.music);
   if (location.hash === '#test') stage.sun.shadow.mapSize.set(512, 512); // test computers have no graphics chip
-  if (location.hash === '#test') Object.assign(window, { town: { visit: () => visits.state(), where: (w: string) => play?.where(w), game: () => play && JSON.parse(JSON.stringify(play.game)), place: () => play?.place, load: () => ({ calls: stage.renderer.info.render.calls, corners: stage.renderer.info.render.triangles }), story: () => play?.go('home'), newTown, clock, days: (n: number) => { if (play) play.t.fate.clock += n; }, earn: (coins: number, jobs: number) => { if (play) { play.t.coins += coins; play.t.jobs += jobs; } } } });
+  if (location.hash === '#test') Object.assign(window, { town: { blank: () => WARE_IDS.filter((w) => { try { gear(w); return false; } catch { return true; } }), visit: () => visits.state(), where: (w: string) => play?.where(w), game: () => play && JSON.parse(JSON.stringify(play.game)), place: () => play?.place, load: () => ({ calls: stage.renderer.info.render.calls, corners: stage.renderer.info.render.triangles }), story: () => play?.go('home'), newTown, clock, days: (n: number) => { if (play) play.t.fate.clock += n; }, earn: (coins: number, jobs: number) => { if (play) { play.t.coins += coins; play.t.jobs += jobs; } } } });
   const p = f.players.find((x) => x.id === f.last) ?? f.players[0];
   if (p) { await start(p); if (f.players.length > 1) who(); } else newPlayer();
 });

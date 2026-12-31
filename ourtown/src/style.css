@@ -78,6 +78,8 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 .grid.eight { max-width: 640px; margin-inline: auto; }
 .price s { opacity: .6; font-size: .8em; margin-right: 4px; }
 .act { z-index: 2; }
+.deed { position: absolute; right: calc(28px + env(safe-area-inset-right)); bottom: calc(30px + env(safe-area-inset-bottom)); z-index: 2; opacity: .92; }
+.layer.scene > .deed, .layer.match > .deed, .layer:has(> .page) > .deed { display: none; }
 .sheet.photo canvas { width: min(60vh, 78vw); border: 12px solid #fff; border-radius: 10px; box-shadow: 0 6px 0 #d9d0f2; transform: rotate(-2deg); }
 
 .desk { background: rgb(43 27 74 / .55); flex-direction: column; gap: 0; }
@@ -187,3 +189,7 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 @media (min-width: 1101px) and (max-width: 1260px) { .purse { font-size: 24px; gap: 6px; padding-right: 14px; } .purse svg { width: 32px; height: 32px; } .purse svg ~ svg { margin-left: 5px; } }
 @media (max-height: 500px) { .bubble { font-size: 17px; padding: 4px 14px 10px; border-radius: 22px; } .bubble .btn.wide { min-height: 54px; font-size: 18px; padding: 6px 16px; } }
 .page.cost .line { width: min(460px, 78vw); text-align: left; margin: 0 auto; padding: 4px 0; } .page.cost .sheet { max-height: 96dvh; overflow: auto; }
+.layer:has(> .bubble:not([hidden]) .choices > button) > .fanfare { visibility: hidden; }
+@media (max-width: 760px) { .deed { bottom: calc(128px + env(safe-area-inset-bottom)); right: calc(14px + env(safe-area-inset-right)); } }
+.bubble .choices .btn.wide { max-width: 100%; white-space: normal; }
+@media (max-width: 430px) { .bar { gap: 6px; } .bar .btn { width: 46px; height: 50px; padding: 9px; } .bar.right { max-width: calc(100vw - 126px - env(safe-area-inset-right)); } }

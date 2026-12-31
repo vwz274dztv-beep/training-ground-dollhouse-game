@@ -71,6 +71,8 @@ export class Villa {
     if (this.swims) return { name: 'Splash!', f: () => { sfx.drip(); me.p.jump(4.5); sfx.giggle(); } };
     return null;
   }
+  /** Somebody who stands close. */
+  friend() { const h = this.hosts.find((q) => Math.hypot(q.a.position.x - this.w.x, q.a.position.z - this.w.z) < 3); return h ? { name: h.name, a: h.a } : null; }
   private say(id: string, words: string, r: [string, () => void][] = [], small = '') { const h = this.hosts.find((q) => q.id === id)!; this.w.talk2(h.a, words, r, h.name, small); }
   private talk(id: string) {
     const { t, g } = this;

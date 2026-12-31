@@ -1,6 +1,8 @@
 // The child's house and purse: plain data and rules, with no drawing. This part can be shared between iPads later.
 
 import { mendCrime, newCrime, type Crime } from './crime.ts';
+import { mendEstate, newEstate, type Estate } from './estate.ts';
+import { mendStreet, type Friend } from './street.ts';
 import { mendFans, newFans, type Fans } from './fans.ts';
 import { mendDeco, mendLook, newDeco, type Charm, type Clip, type Cuff, type Cut, type Deco, type Ear, type Form, type Kick, type Low, type Pack, type Paint } from './style.ts';
 import { mendFate, newFate, type Fate } from './fate.ts';
@@ -118,7 +120,7 @@ export interface Town {
   version: 1; coins: number; stars: number; parts: Partial<Record<PartId, true>>; wall: string; floor: string; deco: Deco;
   items: Item[]; stock: Partial<Record<KindId, number>>; people: Record<PersonId, Spot>; next: number;
   /** Which little stories have happened: seller, nana. */
-  told: string[]; jobs: number; look: Look;
+  /** Who was asked to go home for now. */ out: PersonId[]; told: string[]; jobs: number; look: Look;
   bank: { saved: number; owe: number; grew: number; visits: number };
   /** What the town builds together, and the swap a neighbour offers today. */
   hall: { built: ProjectId[]; now: ProjectId | null; fund: number; deal: Deal | null; dealAt: number };
@@ -148,7 +150,7 @@ export interface Town {
   /** Decisions that come back later, debts, and the way up again. The colours of fine clothes. */
   fate: Fate; /** Who follows you, and why they came or left. */ fans: Fans; /** Errands done. */ drops: number; /** How far the story is. Each chapter opens more doors. */ chap: number; /** The evening at the fire has been. */ ended: boolean; dye: Partial<Record<WareId, string>>;
   /** The football player, the animals, the trips into space, and how far the hard nuts are. */
-  pro: Pro; zoo: Zoo; space: Space; mind: Mind; /** What the two guards wear. */ guards: Uniform; /** Your football shirt. */ strip: Strip; /** The racing car. */ racing: Racing; /** The game year: bills, guards and feasts. */ year: Year; /** Food, sleep, washing and fun. */ needs: Life; /** The fields, the basket and the fridge. */ farm: Farm; /** Travelling the world, and the passport. */ globe: Globe; /** What was stolen, and the month behind bars. */ crime: Crime;
+  pro: Pro; zoo: Zoo; space: Space; mind: Mind; /** What the two guards wear. */ guards: Uniform; /** Your football shirt. */ strip: Strip; /** The racing car. */ racing: Racing; /** The game year: bills, guards and feasts. */ year: Year; /** Food, sleep, washing and fun. */ needs: Life; /** The fields, the basket and the fridge. */ farm: Farm; /** Travelling the world, and the passport. */ globe: Globe; /** What was stolen, and the month behind bars. */ crime: Crime; /** Other villas, rent, and famous friends. */ estate: Estate; /** Friends from other iPads whose houses stand in your street. */ street: Friend[];
 }
 /** What bites: name, colour, and what to know about it. */
 export const CATCH: Record<string, { name: string; colour: string; say: string; where: 'sea' | 'lake' | 'both' }> = {
@@ -160,10 +162,10 @@ export const WEATHER = ['sun', 'rain', 'snow'] as const;
 export type Weather = (typeof WEATHER)[number];
 export const newTown = (): Town => ({
   version: 1, coins: 0, stars: 0, parts: {}, wall: '#9fdcf2', floor: '#eec088', deco: newDeco(), items: [], stock: {},
-  people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], jobs: 0,
+  people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], out: [], jobs: 0,
   look: { skin: '#c98a5b', hair: '#4a2c1d', style: 'curly', top: '#ffffff' },
   bank: { saved: 0, owe: 0, grew: 0, visits: 0 }, hall: { built: [], now: null, fund: 0, deal: null, dealAt: -1 }, clean: -1, walk: [0, 4.8], met: [], garden: [0, 0, 0, 0, 0, 0], castles: [],
-  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), year: newYear(), needs: newNeeds(), farm: newFarm(), globe: newGlobe(), crime: newCrime(), fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit', strip: newStrip(), racing: newRacing(),
+  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), year: newYear(), needs: newNeeds(), farm: newFarm(), globe: newGlobe(), crime: newCrime(), estate: newEstate(), street: [], fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit', strip: newStrip(), racing: newRacing(),
 });
 
 export const Z = 3, LEFT = -4, WINDOW = 1; // the window is two wide around x = 1
@@ -362,7 +364,7 @@ export function mend(s: Partial<Town> | undefined): Town {
   for (const p of Object.keys(PARTS) as PartId[]) if (s.parts?.[p]) t.parts[p] = true;
   t.wall = hex(s.wall, t.wall); t.floor = hex(s.floor, t.floor);
   t.deco = mendDeco(s.deco);
-  t.told = Array.isArray(s.told) ? s.told.map(String) : [];
+  t.told = Array.isArray(s.told) ? s.told.map(String) : []; t.out = (['bo', 'nana'] as const).filter((w) => Array.isArray(s.out) && s.out.includes(w));
   for (const k of ['skin', 'hair', 'style', 'top'] as const) if (typeof s.look?.[k] === 'string') t.look[k] = k === 'style' ? s.look[k] : hex(s.look[k], t.look[k]);
   mendLook(t.look, s.look);
   for (const k of Object.keys(KINDS) as KindId[]) { const n = Math.round(num(s.stock?.[k])); if (n > 0) t.stock[k] = n; }
@@ -388,7 +390,7 @@ export function mend(s: Partial<Town> | undefined): Town {
   t.self = mendSelf(s.self); t.lost = whole(s.lost, 99); t.safe = whole(s.safe); mendStudy(t, s); mendBag(t, s);
   mendFate(t, s); mendFans(t, s.fans); t.drops = Math.max(0, Math.round(Number(s.drops) || 0)); for (const k of ['gown', 'tux', 'handbag', 'sequin', 'cape', 'classic', 'sport', 'mini', 'buggy', 'jeep', 'comet', 'limo', ...Object.keys(FIRST_DYE)] as WareId[]) { const c = s.dye?.[k]; if (c && /^#[0-9a-f]{6}$/i.test(c)) t.dye[k] = c; }
   mendRich(t, s); mendLife(t, s); mendWalk(t, s); mendChapter(t, s.chap); t.ended = s.ended === true;
-  t.pro = mendPro(s.pro); t.zoo = mendZoo(s.zoo); t.space = mendSpace(s.space); t.mind = mendMind(s.mind); t.strip = mendStrip(s.strip); t.racing = mendRacing(s.racing); t.farm = mendFarm(s.farm); t.globe = mendGlobe(s.globe); t.crime = mendCrime(s.crime); mendYear(t, s); t.needs = mendNeeds(t, s.needs); if (Object.hasOwn(UNIFORMS, String(s.guards))) t.guards = s.guards!;
+  t.pro = mendPro(s.pro); t.zoo = mendZoo(s.zoo); t.space = mendSpace(s.space); t.mind = mendMind(s.mind); t.strip = mendStrip(s.strip); t.racing = mendRacing(s.racing); t.farm = mendFarm(s.farm); t.globe = mendGlobe(s.globe); t.crime = mendCrime(s.crime); t.estate = mendEstate(t, s.estate); t.street = mendStreet(s.street); mendYear(t, s); t.needs = mendNeeds(t, s.needs); if (Object.hasOwn(UNIFORMS, String(s.guards))) t.guards = s.guards!;
   uncover(t);
   return t;
 }

@@ -14,10 +14,12 @@ const palm = (k: Kit, x: number, y: number, h = 3.4) => {
   for (let i = 0; i < 4; i++) k.ball(X + Math.cos(i * 1.6) * 0.13, y + Math.sin(i * 1.6) * 0.13, h - 0.1, 0.1, '#7a4a2c');
 };
 const R = [0, 1, 2, 3, 4, 5].map((i) => VILLA.x0 + 3 + i * 6);
+/** A palm with a trunk that leans a little. */
+export const palm_ = palm;
 export function hills() {
   const g = new Group(), k = new Kit(), cx = 374;
-  k.box(cx, -424, -0.95, 156, 58, 0.8, '#9ad36a', { bev: 0.3 }).box(cx, -424, -1.5, 155, 57, 0.8, '#c99a63', { bev: 0.3 }).box(cx, -431, -0.17, 156, 5.4, 0.05, '#efe0c8', { bev: 0.01 }).box(cx, -431, -0.155, 156, 0.3, 0.04, '#ffffff', { bev: 0.01 });
-  k.box(cx, -462, -1.2, 236, 26, 0.3, '#ff9f7a', { bev: 0.1 }); for (let i = 0; i < 40; i++) k.box(300 + i * 4, -(451 + ((i * 5) % 17)), -0.89, 2.2, 0.12, 0.02, '#ffe0a8', { bev: 0, glow: 1.2 });
+  k.box(cx, -458.5, -0.95, 156, 127, 0.8, '#9ad36a', { bev: 0.3 }).box(cx, -458.5, -1.5, 155, 126, 0.8, '#c99a63', { bev: 0.3 }).box(cx, -431, -0.17, 156, 5.4, 0.05, '#efe0c8', { bev: 0.01 }).box(cx, -431, -0.155, 156, 0.3, 0.04, '#ffffff', { bev: 0.01 });
+  k.box(cx, -533, -1.2, 236, 26, 0.3, '#ff9f7a', { bev: 0.1 }); for (let i = 0; i < 40; i++) k.box(300 + i * 4, -(523 + ((i * 5) % 17)), -0.89, 2.2, 0.12, 0.02, '#ffe0a8', { bev: 0, glow: 1.2 });
   for (const [x, y, r, c] of [[300, -384, 17, '#7fbf62'], [326, -378, 22, '#6fb05a'], [356, -380, 19, '#7fbf62'], [384, -382, 21, '#6fb05a'], [408, -390, 15, '#7fbf62']] as const) k.ball(x, y, -6, r, c, [1.5, 0.7, 0.85]); k.ball(339, -352, 11.5, 6, '#fff0b8', [1, 0.2, 1], { glow: 1.5 });
   // the boulevard: pale stone, flower tubs, and neon that burns all evening
   for (const x of [384, 400, 416, 432]) { for (const a of [-3.4, 3.4]) k.tube(x + a, -445.4, -0.1, 0.34, 0.5, '#ffffff', { r2: 0.42 }).ball(x + a, -445.4, 0.62, 0.34, '#4fa95a').ball(x + a + 0.1, -445.6, 0.8, 0.1, '#ff5fa2').ball(x + a - 0.16, -445.55, 0.68, 0.09, '#ffffff'); } k.box(408, -446.6, -0.16, 62, 5.6, 0.05, '#f3e3d6', { bev: 0.01 });

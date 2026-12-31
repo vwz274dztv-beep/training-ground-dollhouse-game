@@ -1,5 +1,6 @@
 // The game year has twelve months. Each month what you own sends a bill, and whoever is not paid goes home. After December comes New Year. No drawing here.
 import { isCar, ware, WARE_IDS, type WareId } from './goods.ts';
+import { upkeep } from './estate.ts';
 import type { Town } from './town.ts';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] as const;
@@ -9,7 +10,7 @@ export const yearOf = (t: Town) => Math.floor(today(t) / 12), monthOf = (t: Town
 /** Two come as soon as you are known. The others you hire. */
 export const GUARDS = { bea: { name: 'Bea', wage: 2 }, gus: { name: 'Gus', wage: 2 }, noor: { name: 'Noor', wage: 3 }, tomek: { name: 'Tomek', wage: 3 } } as const;
 export type GuardId = keyof typeof GUARDS; export const GUARD_IDS = Object.keys(GUARDS) as GuardId[], MORE = ['noor', 'tomek'] as const;
-export const LINES = { guards: 'Your guards', villa: 'The villa: light, water and the pool', cars: 'Your cars: insurance and repairs', animals: 'The animal doctor', home: 'Your house: light and water' } as const;
+export const LINES = { guards: 'Your guards', villa: 'The villa: light, water and the pool', cars: 'Your cars: insurance and repairs', animals: 'The animal doctor', home: 'Your house: light and water', houses: 'Your other villas: garden and repairs' } as const;
 export type LineId = keyof typeof LINES; export const LINE_IDS = Object.keys(LINES) as LineId[];
 export interface Year { /** Up to which month everything is billed. */ done: number; /** Bills that are still open. */ open: Partial<Record<LineId, number>>; more: GuardId[]; /** What the last festivals were. */ feasts: string[]; /** How often the guards came back. */ back: number }
 export const newYear = (): Year => ({ done: 0, open: {}, more: [], feasts: [], back: 0 });
@@ -20,7 +21,7 @@ export const wages = (t: Town) => team(t).reduce((n, g) => n + GUARDS[g].wage, 0
 /** What a month costs, or two or three together. */
 export function costs(t: Town, months = 1): Partial<Record<LineId, number>> {
   const o: Partial<Record<LineId, number>> = {}, cars = WARE_IDS.filter((w) => isCar(w) && t.bag[w]).length;
-  if (known(t) && t.crew && !t.year.open.guards) o.guards = wages(t); if (t.villa) o.villa = 3; if (cars) o.cars = cars; if (t.zoo.own.length) o.animals = Math.min(5, Math.ceil(t.zoo.own.length / 2)); if (t.parts.walls) o.home = 1; for (const l of LINE_IDS) if (o[l]) o[l]! *= months; return o;
+  if (known(t) && t.crew && !t.year.open.guards) o.guards = wages(t); if (t.villa) o.villa = 3; if (cars) o.cars = cars; if (t.zoo.own.length) o.animals = Math.min(5, Math.ceil(t.zoo.own.length / 2)); if (t.parts.walls) o.home = 1; const more = upkeep(t.estate); if (more) o.houses = more; for (const l of LINE_IDS) if (o[l]) o[l]! *= months; return o;
 }
 export const sum = (o: Partial<Record<LineId, number>>) => Object.values(o).reduce((a, b) => a + b, 0);
 /** A new month has begun, and somebody has to pay. While you are down nobody sends a bill. */

@@ -4,6 +4,7 @@ import { musicOn, setMusic, setSound, sfx, soundOn, speak, wake } from './sound/
 const svg = (inner: string) => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 const face = (fill: string, mouth: string) => svg(`<circle cx="24" cy="24" r="21" fill="${fill}" stroke="none"/><path d="M17 18v3M31 18v3${mouth}" stroke="#3b2a4a"/>`);
 export const ICON = {
+  hand: svg('<path d="M14 25V13a3 3 0 016 0v8-12a3 3 0 016 0v12-10a3 3 0 016 0v12-5a3 3 0 016 0v12c0 9-5 15-12 15-7 0-10-4-14-11l-4-7c-1-4 3-6 6-3z"/>'),
   phone: svg('<rect x="13" y="4" width="22" height="40" rx="5" fill="#7b61e0"/><path d="M18 10h12v24H18z" fill="#dff0fb"/><path d="M22 39h4"/>'),
   pc: svg('<path d="M6 9h36v24H6zM24 33v7M15 41h18"/><path d="M14 26l6-7 6 4 8-8"/>'),
   bag: svg('<path d="M10 18h28l-3 23H13z" fill="#ff9d2e"/><path d="M17 22v-7a7 7 0 0114 0v7"/>'), heart: svg('<path d="M24 41C8 29 6 23 6 17.500 6 12 10.500 8 15 8c4 0 7 2 9 5.500C26 10 29 8 33 8c4.500 0 9 4 9 9.500C42 23 40 29 24 41z" fill="#ff7da0" stroke="none"/>'),
@@ -67,6 +68,8 @@ export class Bubble {
     this.e.classList.remove('pop'); void this.e.offsetWidth; this.e.classList.add('pop');
   }
   hide() { this.e.hidden = true; this.at = null; }
+  /** Nobody waits for an answer: it is closed, or only a thought. */
+  get idle() { return this.e.hidden || !this.e.querySelector('.choices button'); }
   follow(w: number, h: number, top: number) {
     if (!this.at) return;
     const p = this.at(), b = this.e, bw = b.offsetWidth, bh = b.offsetHeight;
