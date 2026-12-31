@@ -13,14 +13,16 @@ export type CropId = keyof typeof CROPS; export const CROP_IDS = Object.keys(CRO
 /** What animals give, and what comes out of the pot. */
 export const MADE = {
   egg: { name: 'Egg', many: 'Eggs', sell: 1, c: '#f6e2c4' }, milk: { name: 'Milk', many: 'Milk', sell: 2, c: '#ffffff' }, wool: { name: 'Wool', many: 'Wool', sell: 4, c: '#fff6e6' },
+  onion: { name: 'Onion', many: 'Onions', sell: 0, c: '#d98a4a' }, mushroom: { name: 'Mushroom', many: 'Mushrooms', sell: 0, c: '#e8d8c0' }, apple: { name: 'Apple', many: 'Apples', sell: 0, c: '#d8322e' }, banana: { name: 'Banana', many: 'Bananas', sell: 0, c: '#ffd83d' }, cheese: { name: 'Cheese', many: 'Cheese', sell: 0, c: '#ffc83d' }, bread: { name: 'Bread', many: 'Bread', sell: 0, c: '#c98a4a' }, rice: { name: 'Rice', many: 'Rice', sell: 0, c: '#fbf6ea' }, honey: { name: 'Honey', many: 'Honey', sell: 0, c: '#f2a01e' }, fish: { name: 'Fish', many: 'Fish', sell: 0, c: '#8fb8d0' },
+  sandwich: { name: 'Cheese sandwich', many: 'Cheese sandwiches', sell: 0, c: '#d9a05a' }, honeybread: { name: 'Honey bread', many: 'Honey bread', sell: 0, c: '#f2a01e' }, fruitsalad: { name: 'Fruit salad', many: 'Fruit salad', sell: 0, c: '#ff8fa8' }, pizza: { name: 'Pizza', many: 'Pizza', sell: 0, c: '#ffb04a' }, fishrice: { name: 'Fish with rice', many: 'Fish with rice', sell: 0, c: '#ffd9a0' }, ricepan: { name: 'Mushroom rice', many: 'Mushroom rice', sell: 0, c: '#e8cf9a' }, applepie: { name: 'Apple pie', many: 'Apple pie', sell: 0, c: '#d9a05a' },
   soup: { name: 'Vegetable soup', many: 'Vegetable soup', sell: 0, c: '#f0903a' }, salad: { name: 'Fresh salad', many: 'Fresh salad', sell: 0, c: '#8ccf58' }, pancakes: { name: 'Pancakes', many: 'Pancakes', sell: 0, c: '#eab765' }, omelette: { name: 'Omelette', many: 'Omelette', sell: 0, c: '#ffd45e' }, shake: { name: 'Berry milk', many: 'Berry milk', sell: 0, c: '#ffb0c4' }, pie: { name: 'Pumpkin pie', many: 'Pumpkin pie', sell: 0, c: '#d9762a' }, fries: { name: 'Oven potatoes', many: 'Oven potatoes', sell: 0, c: '#e8b84a' },
 } as const;
 export type Food = CropId | keyof typeof MADE; export const FOOD_IDS = [...CROP_IDS, ...(Object.keys(MADE) as (keyof typeof MADE)[])] as Food[];
 export const food = (f: Food): { name: string; many: string; sell: number; c: string } => (f in CROPS ? CROPS[f as CropId] : MADE[f as keyof typeof MADE]);
 export const eatable = (f: Food) => f !== 'wool' && f !== 'wheat' && f !== 'sunflower';
-/** Raw potatoes and eggs go into the pot first. */
-export const raw = (f: Food) => f === 'potato' || f === 'egg' || f === 'pumpkin';
-export const RECIPES: Partial<Record<Food, Partial<Record<Food, number>>>> = { soup: { carrot: 2, potato: 1 }, salad: { tomato: 2, corn: 1 }, pancakes: { wheat: 1, egg: 2, milk: 1 }, omelette: { egg: 3, tomato: 1 }, shake: { berry: 4, milk: 1 }, pie: { pumpkin: 1, egg: 2, wheat: 1 }, fries: { potato: 3 } };
+/** Raw potatoes, eggs and fish go into the pot first. */
+export const raw = (f: Food) => f === 'potato' || f === 'egg' || f === 'pumpkin' || f === 'onion' || f === 'mushroom' || f === 'rice' || f === 'fish';
+export const RECIPES: Partial<Record<Food, Partial<Record<Food, number>>>> = { soup: { carrot: 2, potato: 1 }, salad: { tomato: 2, corn: 1 }, pancakes: { wheat: 1, egg: 2, milk: 1 }, omelette: { egg: 3, tomato: 1 }, shake: { berry: 4, milk: 1 }, pie: { pumpkin: 1, egg: 2, wheat: 1 }, fries: { potato: 3 }, sandwich: { bread: 1, cheese: 1, tomato: 1 }, honeybread: { bread: 1, honey: 1 }, fruitsalad: { apple: 1, banana: 1, berry: 2 }, pizza: { wheat: 1, tomato: 2, cheese: 1 }, fishrice: { fish: 1, rice: 1, onion: 1 }, ricepan: { rice: 1, mushroom: 2, onion: 1 }, applepie: { apple: 3, wheat: 1, egg: 1 } };
 export type DishId2 = keyof typeof RECIPES;
 
 export interface Plot { crop: CropId; /** When it was sown, in milliseconds. */ at: number; wet: boolean }

@@ -98,7 +98,7 @@ export const FUN = { slide: [54, 1], swing: [60.5, 1], tramp: [67, 1.6], music: 
 export const TRAMP = 1.9, SAND = 37.6, SEA = 43.2;
 export const BEDS: Spot2[] = [0, 1, 2, 3, 4, 5].map((i) => [53.4 + (i % 3) * 1.6, 25.4 + Math.floor(i / 3) * 2.2]);
 /** Quick ways from the map. */
-export const TRIPS: Record<string, Spot2> = { 'Street of friends': [-20, 5.4], Playground: [60.5, 5], Farm: [59.6, 24], Campfire: [75, 30.6], Beach: [22, 39.5], Harbour: [39, 40.6], Airport: [126, 5], Lake: [118.6, 28.6], 'Festival beach': [122, 40.9] };
+export const TRIPS: Record<string, Spot2> = { 'Street of friends': [-20, 5.4], Playground: [60.5, 5], Farm: [59.6, 24], 'Farmers market': [31.8, 36.6], Campfire: [75, 30.6], Beach: [22, 39.5], Harbour: [39, 40.6], Airport: [126, 5], Lake: [118.6, 28.6], 'Festival beach': [122, 40.9] };
 /** The wooden stage at the beach. */
 export const BEACH: Spot2 = [122, 36.1];
 /** Boats wait at the harbour. The lighthouse stands on a rock in the sea. */
@@ -136,6 +136,7 @@ export function open(t: Town, x: number, z: number) {
   if (land !== 'town') return !FAR[land].round.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + BODY) && !FAR[land].box.some((r) => inside(r, x, z, BODY)) && !ROOMS.some(([, r]) => r[2] > 200 && inside(r, x, z, BODY));
   if (inside([120, 132, -9, 2.6], x, z, BODY) || inside([121.5, 132.5, 18.2, 21.8], x, z, BODY)) return false; // the airport and its plane
   if (inside(house(t), x, z, BODY) || ROOMS.some(([, r]) => inside(r, x, z, BODY))) return false;
+  if (z > 32 && z < 37 && (Math.abs(x - 13.2) < 1 + BODY && Math.abs(z - 34.8) < 0.3 + BODY || [17, 20.7, 24.4, 28.1, 31.8].some((s) => inside([s - 1.65, s + 1.65, 32.9, 35.4], x, z, 0.3)))) return false; // the farmers market
   if (inside([7.6, 9.4, 12.3, 12.9], x, z, 0.25)) return false; // the park bench
   if (TREES.some(([a, b]) => Math.hypot(x - a, z - b) < 0.3 + BODY)) return false;
   if (inside([117.2, 126.8, 34.9, 37.4], x, z, BODY)) return false; // the festival stage

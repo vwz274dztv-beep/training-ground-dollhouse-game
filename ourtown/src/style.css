@@ -230,3 +230,7 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 .pane { position: absolute; inset: 0; pointer-events: none; } .pane::before { content: ''; position: absolute; left: 50%; top: 5%; width: min(74vw, 78vh); height: 70%; transform: translateX(-50%); border-radius: 34% / 30%; border: 16px solid #cdd4e2; box-shadow: 0 0 0 200vmax #f4f6fb, inset 0 0 40px #2d235030; }
 @media (max-height: 500px) and (orientation: landscape) { .pane::before { left: calc(50% - 175px); width: min(46vw, 78vh); height: 84%; } }
 @media (orientation: portrait) { .pane::before { height: 54%; width: 82vw; } }
+
+/* A card with a picture is as high as its picture, on a phone too. */
+.home .grid .card, .world .grid .card { height: auto; } .home .grid { padding-bottom: 6px; }
+.market .sheet > .pair:last-child { position: sticky; bottom: -22px; z-index: 3; width: 100%; padding: 10px 0 16px; background: #fff; }

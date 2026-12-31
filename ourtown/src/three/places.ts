@@ -187,7 +187,7 @@ export function fun() {
   // beach and sea
   const b = new Kit(); b.box(57, -(SAND + 5), -0.19, 174, 10.6, 0.08, '#f7e2ae', { bev: 0.05 }).box(57, -(SEA + 24), -0.13, 174, 48, 0.05, '#4fc0ee', { bev: 0.02 }).box(57, -(SEA + 0.5), -0.09, 174, 0.5, 0.02, '#e6f8ff', { bev: 0 }).box(57, -(SEA + 2.6), -0.09, 174, 0.16, 0.02, '#bfeaff', { bev: 0 });
   TREES.slice(30).forEach(([a, z]) => { b.link([a, -z, -0.1], [a + 0.25, -z, 1.5], 0.15, '#b98550').link([a + 0.25, -z, 1.5], [a + 0.65, -z, 2.9], 0.12, '#b98550'); for (let i = 0; i < 7; i++) { const q = i * 0.9; b.link([a + 0.65, -z, 2.95], [a + 0.65 + Math.cos(q) * 0.8, -z + Math.sin(q) * 0.8, 3.1], 0.12, '#3fae5a').link([a + 0.65 + Math.cos(q) * 0.8, -z + Math.sin(q) * 0.8, 3.1], [a + 0.65 + Math.cos(q) * 1.45, -z + Math.sin(q) * 1.45, 2.6], 0.08, '#4fc26b'); } });
-  for (const [x, c1] of [[16, '#ff5d5d'], [31, '#4fb0f0'], [60, '#ffc83d']] as const) { b.link([x, -39, -0.1], [x, -39, 2.2], 0.05, '#ffffff').tube(x, -39, 1.9, 1.4, 0.55, c1, { r2: 0.05, n: 8 }).box(x + 0.9, -39.7, -0.12, 0.9, 2, 0.05, '#ffffff', { bev: 0.02 }).box(x + 0.9, -39.7, -0.1, 0.45, 2, 0.05, c1, { bev: 0.02 }); }
+  for (const [x, c1] of [[6.5, '#ff5d5d'], [38, '#4fb0f0'], [60, '#ffc83d']] as const) { b.link([x, -39, -0.1], [x, -39, 2.2], 0.05, '#ffffff').tube(x, -39, 1.9, 1.4, 0.55, c1, { r2: 0.05, n: 8 }).box(x + 0.9, -39.7, -0.12, 0.9, 2, 0.05, '#ffffff', { bev: 0.02 }).box(x + 0.9, -39.7, -0.1, 0.45, 2, 0.05, c1, { bev: 0.02 }); }
   for (let i = 0; i < 36; i++) b.ball(-11 + i * 4.2, -(38.4 + ((i * 13) % 9) * 0.45), -0.08, 0.1, ['#ffd1dc', '#ffffff', '#ffb27a'][i % 3], [1.2, 1, 0.5]); g.add(b.done());
   return g;
 }

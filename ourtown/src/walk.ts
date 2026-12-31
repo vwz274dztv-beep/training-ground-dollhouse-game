@@ -13,6 +13,7 @@ import { Games } from './games.ts';
 import { Villa } from './villa.ts';
 import { Box3, Group, Plane, Quaternion, Vector3 } from 'three';
 import { Fun } from './fun.ts';
+import { Market } from './market.ts';
 import { Lands } from './lands.ts';
 import { Bag } from './bag.ts';
 import { Guard } from './guard.ts';
@@ -60,7 +61,7 @@ function rolling() {
 }
 export class Walk {
   x: number; z: number; ry = 0.3;
-  fun: Fun; lands: Lands; sights: Sights; worlds: Worlds; zoo: Zoo; brains: Brains; villa: Villa; games: Games; bag: Bag; wheels: Wheels; yearend: YearEnd; jail: Jail; street: Street; estates: Estates; deeds: Deeds; alive: Streetlife; living: Living; birthday: Birthday; patrol: Patrol; party: Party; guard: Guard; phone: Phone; fame: Fame; chapters: Chapters; ending: Ending; private map_ = { x: 17, z: 9.4 };
+  fun: Fun; lands: Lands; sights: Sights; worlds: Worlds; zoo: Zoo; brains: Brains; villa: Villa; games: Games; bag: Bag; wheels: Wheels; yearend: YearEnd; jail: Jail; street: Street; private stalls: Market; estates: Estates; deeds: Deeds; alive: Streetlife; living: Living; birthday: Birthday; patrol: Patrol; party: Party; guard: Guard; phone: Phone; fame: Fame; chapters: Chapters; ending: Ending; private map_ = { x: 17, z: 9.4 };
   private group = new Group();
   private folk: Walker[] = [];
   private cat = new Puppet(item('cat', '#ff9d4d')); private purse = new Puppet(purse());
@@ -74,7 +75,7 @@ export class Walk {
 
   constructor(private g: Play) {
     [this.x, this.z] = open(g.t, ...g.t.walk) ? g.t.walk : near(g.t, ...g.t.walk);
-    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.worlds = new Worlds(g, this); this.zoo = new Zoo(g, this); this.brains = new Brains(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.wheels = new Wheels(g, this); this.yearend = new YearEnd(g, this); this.living = new Living(g, this); this.jail = new Jail(g, this); this.group.add(this.jail.group); this.street = new Street(g, this); this.estates = new Estates(g, this); this.deeds = new Deeds(g, this); this.alive = new Streetlife(g, this); this.group.add(this.alive.group, this.street.group, this.estates.group); this.birthday = new Birthday(g, this); g.world.add(this.birthday.group); this.patrol = new Patrol(g, this); this.party = new Party(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.chapters = new Chapters(g, this); this.ending = new Ending(g, this); this.group.add(this.phone.group, this.fame.group, this.chapters.group, this.ending.group, green(), this.fun.group, this.lands.group, this.sights.group, this.worlds.group, this.zoo.group, this.villa.group, this.games.group, this.bag.group, this.guard.group, this.wheels.group, this.patrol.group, this.party.group);
+    this.fun = new Fun(g, this); this.lands = new Lands(g, this); this.sights = new Sights(g, this); this.worlds = new Worlds(g, this); this.zoo = new Zoo(g, this); this.brains = new Brains(g, this); this.villa = new Villa(g, this); this.games = new Games(g, this); this.bag = new Bag(g, this); this.wheels = new Wheels(g, this); this.yearend = new YearEnd(g, this); this.living = new Living(g, this); this.jail = new Jail(g, this); this.group.add(this.jail.group); this.street = new Street(g, this); this.stalls = new Market(g, this); this.group.add(this.stalls.group); this.estates = new Estates(g, this); this.deeds = new Deeds(g, this); this.alive = new Streetlife(g, this); this.group.add(this.alive.group, this.street.group, this.estates.group); this.birthday = new Birthday(g, this); g.world.add(this.birthday.group); this.patrol = new Patrol(g, this); this.party = new Party(g, this); this.guard = new Guard(g, this); this.phone = new Phone(g, this); this.fame = new Fame(g, this); this.chapters = new Chapters(g, this); this.ending = new Ending(g, this); this.group.add(this.phone.group, this.fame.group, this.chapters.group, this.ending.group, green(), this.fun.group, this.lands.group, this.sights.group, this.worlds.group, this.zoo.group, this.villa.group, this.games.group, this.bag.group, this.guard.group, this.wheels.group, this.patrol.group, this.party.group);
     for (const a of [-1, 1]) { const m = item('goal'); m.scale.setScalar(1.7); m.position.set(PITCH.x + a * PITCH.w, -0.12, PITCH.z); m.rotation.y = -a * Math.PI / 2; this.group.add(m); }
     for (const id of FOLK_IDS) {
       const a = new Person(DRESS[id]), [x, z] = NEIGHBOURS[id].haunts[0], mark = new Group(), s = sign('!', 0.42, 0.5, '#ffc83d', '#3b2a4a'); mark.add(s); mark.position.y = 2.25; mark.visible = false; a.add(mark);
@@ -211,7 +212,7 @@ export class Walk {
       f.p.to(f.x, -0.1, f.z, f.p.ry); f.p.tick(dt); f.a.tick(dt);
     }
     if (this.here) this.kick(dt);
-    if (!this.away) this.fun.tick(dt, this.here); this.lands.tick(dt, this.here);
+    if (!this.away) { this.fun.tick(dt, this.here); this.stalls.tick(dt, this.here); } else this.stalls.group.visible = false; this.lands.tick(dt, this.here);
     if (this.bag.riding && (this.lands.sits || this.fun.riding || this.fun.on || this.sights.on || this.worlds.busy || this.worlds.riding)) this.bag.stop();
     const land = landAt(this.x, this.z); if (land === 'north' || land === 'city') this.sights.tick(dt, land); this.worlds.tick(dt, this.here); this.zoo.tick(dt, this.here); this.villa.tick(dt, this.here); this.games.tick(dt, this.here); this.bag.tick(dt, this.here); this.wheels.tick(dt); this.patrol.tick(dt, this.here); this.party.tick(dt, this.here); this.yearend.tick(dt, this.here); this.living.tick(dt, this.here); this.jail.tick(dt, this.here); this.street.tick(dt, this.here); this.estates.tick(dt, this.here); this.deeds.tick(this.here); this.alive.tick(dt, this.here); this.birthday.tick(dt, this.here); this.guard.tick(dt, this.here, !this.g.visiting && this.g.hooks.thieves() && !this.lands.sits && !this.lands.busy && !this.lands.chasing && !this.fun.on && !this.sights.on && !this.villa.on && land !== 'hills' && !isNew(land) && !this.games.busy && !this.phone.busy && !this.jail.chased && !this.stranger.on); this.phone.tick(dt, this.here); this.fame.tick(dt, this.here && !this.jail.chased);
     for (const d of this.ducks) { d.a += dt * 0.22; d.p.to(POND.x + Math.sin(d.a) * 1.9, -0.08, POND.z + Math.cos(d.a) * 1.7, d.a + Math.PI / 2); d.p.tick(dt); }
@@ -292,7 +293,7 @@ export class Walk {
     if (this.g.bubble.e.hidden || !this.talking || this.talking.soft) {
       const h = hiding(t), who = this.folk.map((w) => ({ w, d: Math.hypot(w.x - this.x, w.z - this.z) })).sort((a, b) => a.d - b.d)[0];
       const door = (Object.keys(DOORS) as Door[]).find((d) => (!this.g.visiting || d === 'home') && at(DOORS[d], d === 'park' ? 2 : 1.7));
-      const drop = this.phone.action(), help = this.guard.action(), hill = landAt(this.x, this.z) === 'hills', world = isNew(landAt(this.x, this.z)), play = this.games.action() ?? (world ? this.worlds.action() : hill ? this.estates.action() ?? this.villa.action() : this.away ? this.sights.action() : this.lands.water.boat ? null : this.birthday.action() ?? this.street.action() ?? this.party.action() ?? this.fun.action()), life = this.lands.action(), pond = Math.hypot(this.x - POND.x, this.z - POND.z) < POND.r + 1.3;
+      const drop = this.phone.action(), help = this.guard.action(), hill = landAt(this.x, this.z) === 'hills', world = isNew(landAt(this.x, this.z)), play = this.games.action() ?? (world ? this.worlds.action() : hill ? this.estates.action() ?? this.villa.action() : this.away ? this.sights.action() : this.lands.water.boat ? null : this.birthday.action() ?? this.stalls.action() ?? this.street.action() ?? this.party.action() ?? this.fun.action()), life = this.lands.action(), pond = Math.hypot(this.x - POND.x, this.z - POND.z) < POND.r + 1.3;
       const hearts = this.g.visiting ? null : this.fame.action(), game = this.games.busy ? this.games.action() : null;
       const law = this.jail.action(), live = this.alive.action();
       const shared = this.g.together?.action() ?? this.g.together?.hands();

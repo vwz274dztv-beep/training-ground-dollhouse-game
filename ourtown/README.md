@@ -4,6 +4,7 @@ An original, offline 3D town for the iPad. Children earn coins by working, then 
 
 - `src/world` the rules: building, furniture, people, bakery orders, coins at the till, parcels and litter, the bank, votes and swaps. No drawing, which is why two iPads can share it.
 - `src/society.ts` the market, post office, bank, town hall and park
+- `src/market.ts` the farmers market by the beach: five stalls, the recipe board, paying and the way home into the fridge (rules in `src/world/market.ts`, dishes in `src/world/farm.ts`)
 - `src/walk.ts` walking, meeting people and the map; `src/fun.ts` the playground, farm and beach; `src/water.ts` boats and fishing; `src/lands.ts` weather, night, bus, plane, crowds, winter land and city
 - `src/careers.ts` school, sports, film, music, police and the years going by; rules in `src/world/career.ts` and `src/world/choices.ts`
 - `src/grown.ts` the grown-up page: report, reminder, backup and reset. `src/world/report.ts` holds its rules
