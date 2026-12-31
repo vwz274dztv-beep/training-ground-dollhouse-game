@@ -23,7 +23,7 @@ const lamp = (c: number, on: boolean) => drawn(`lamp${c}${on ? 'on' : ''}`, (k) 
 const haze = (c: string, o: number) => new MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: DoubleSide, blending: AdditiveBlending });
 /** Soft light, bright in the middle and nothing at the edge. */
 let soft: SpriteMaterial | null = null;
-const shine = () => { if (!soft) { const c = document.createElement('canvas'), q = c.getContext('2d')!; c.width = c.height = 128; const r = q.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, '#ffcf7ad0'); r.addColorStop(0.4, '#ffb34755'); r.addColorStop(1, '#ffb34700'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); soft = new SpriteMaterial({ map: new CanvasTexture(c), blending: AdditiveBlending, depthWrite: false }); } return new Sprite(soft); };
+const shine = () => { if (!soft) { const c = document.createElement('canvas'), q = c.getContext('2d')!; c.width = c.height = 128; const r = q.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, '#ffcf7ad0'); r.addColorStop(0.4, '#ffb34755'); r.addColorStop(1, '#ffb34700'); q.fillStyle = r; q.fillRect(0, 0, 128, 128); soft = new SpriteMaterial({ map: new CanvasTexture(c), blending: AdditiveBlending, depthWrite: false, depthTest: false }); } return new Sprite(soft); };
 class Light {
   g = new Group(); private cold: Mesh; private warm: Mesh; private halo: Sprite; private beam: Mesh; private t: number;
   constructor(public id: number) {
