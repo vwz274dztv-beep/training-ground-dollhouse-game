@@ -101,7 +101,7 @@ export class Walk {
   };
 
   // ---- coming and going
-  view() { if (this.ending.on) return this.ending.view(); const all = this.g.together?.view() ?? this.g.camera?.view(); if (all) return all; const far = this.worlds.view(); if (far) return far; if (landAt(this.x, this.z) === 'hills' && this.villa.gaze > 0) return { x: this.x, y: 5.5, z: this.z, w: 24, h: 15, pitch: 0.02 }; if (landAt(this.x, this.z) === 'hills') return { x: this.x, y: this.villa.on?.kind === 'slide' ? 1.6 : 1.4, z: this.z, w: 16, h: 9.6, pitch: this.z > 411 && this.z < 426 ? 0.42 : 0.34 }; if (this.away) { const back = this.z > 422.5 && this.z < 430.6 && !!roomAt(this.t, this.x, 434); return { x: this.x, y: this.sights.y, z: this.z, w: this.sights.on?.kind === 'wheel' ? 21 : 17, h: this.sights.on?.kind === 'wheel' ? 13 : 10.5, pitch: back ? 1.02 : 0.3 }; } const back = this.z < 12.2 && this.z > 7.6 && !!roomAt(this.t, this.x, 15); return { x: this.x, y: 0.7, z: this.z, w: 15, h: 10, pitch: back ? 1.02 : 0.62 }; }
+  view() { if (this.villa.design.on) return this.villa.design.view(); if (this.ending.on) return this.ending.view(); const all = this.g.together?.view() ?? this.g.camera?.view(); if (all) return all; const far = this.worlds.view(); if (far) return far; if (landAt(this.x, this.z) === 'hills' && this.villa.gaze > 0) return { x: this.x, y: 5.5, z: this.z, w: 24, h: 15, pitch: 0.02 }; if (landAt(this.x, this.z) === 'hills') return { x: this.x, y: this.villa.on?.kind === 'slide' ? 1.6 : 1.4, z: this.z, w: 16, h: 9.6, pitch: this.z > 411 && this.z < 426 ? 0.42 : 0.34 }; if (this.away) { const back = this.z > 422.5 && this.z < 430.6 && !!roomAt(this.t, this.x, 434); return { x: this.x, y: this.sights.y, z: this.z, w: this.sights.on?.kind === 'wheel' ? 21 : 17, h: this.sights.on?.kind === 'wheel' ? 13 : 10.5, pitch: back ? 1.02 : 0.3 }; } const back = this.z < 12.2 && this.z > 7.6 && !!roomAt(this.t, this.x, 15); return { x: this.x, y: 0.7, z: this.z, w: 15, h: 10, pitch: back ? 1.02 : 0.62 }; }
   leave(to: Place) {
     this.g.camera?.close();
     this.ending.leave(); this.jail.leave(); this.deeds.leave(); this.alive.leave();
@@ -158,7 +158,7 @@ export class Walk {
   }
   /** How high the feet are: on grass, in the pool, or in the sea. */
   private get level() { if (isNew(landAt(this.x, this.z))) return this.worlds.y; return landAt(this.x, this.z) === 'hills' ? this.villa.y : this.fun.y; }
-  get sits() { return this.ending.on || this.lands.sits || this.lands.busy || !!this.villa.on || !!this.sights.on || !!this.fun.on || this.worlds.busy || this.worlds.riding; }
+  get sits() { return this.ending.on || this.lands.sits || this.lands.busy || !!this.villa.on || this.villa.design.on || !!this.sights.on || !!this.fun.on || this.worlds.busy || this.worlds.riding; }
   /** True when the streets decide where the child stands. */
   sync(now: boolean) {
     if (!this.here && this.g.place !== 'town') return false;
@@ -169,8 +169,9 @@ export class Walk {
   }
 
   // ---- fingers
-  down(id: number, x: number, y: number) { if (!this.stick) this.stick = { id, x, y, dx: 0, dy: 0 }; }
+  down(id: number, x: number, y: number) { if (this.villa.design.on) { this.villa.design.down(id, x, y); return; } if (!this.stick) this.stick = { id, x, y, dx: 0, dy: 0 }; }
   move(id: number, x: number, y: number) {
+    if (this.villa.design.on) { this.villa.design.move(id, x, y); return true; }
     const s = this.stick;
     if (!s || s.id !== id) return false;
     const dx = x - s.x, dy = y - s.y, l = Math.hypot(dx, dy);
@@ -180,11 +181,12 @@ export class Walk {
     if (l > 90) { s.x = x - (dx / l) * 90; s.y = y - (dy / l) * 90; } // the ring comes along
     return true;
   }
-  up(id: number) { if (this.stick?.id === id) { this.stick = null; this.rest(); this.save(); } }
+  up(id: number) { if (this.villa.design.on) { this.villa.design.up(id); return; } if (this.stick?.id === id) { this.stick = null; this.rest(); this.save(); } }
   /** Where the finger or the keys push. */
   get push() { const k = (n: string) => Number(this.keys.has(n)); return this.keys.size ? { dx: k('r') - k('l'), dz: k('d') - k('u'), keys: true } : { dx: this.stick?.dx ?? 0, dz: this.stick?.dy ?? 0, keys: false }; }
   private rest() { this.pad.style.transform = ''; this.pad.classList.remove('on'); this.knob.style.transform = ''; }
   tap(x: number, y: number) {
+    if (this.villa.design.on) { this.villa.design.tap(x, y); return; }
     const who = this.folk.find((f) => f.a === this.g.stage.pick(this.folk.map((q) => q.a), x, y, 30));
     if (who) { this.go2([who.x, who.z], () => this.talk(who)); return; }
     if (this.g.stage.pick([this.me.a], x, y, 0)) { this.me.p.jump(4); this.me.a.pose = 'wave'; sfx.giggle(); this.g.later(1.4, () => { this.me.a.pose = 'stand'; }); return; }
@@ -224,7 +226,7 @@ export class Walk {
     else { const [x, z, r] = along ? [this.x, this.z, this.ry] : [mina.x, mina.z, mina.p.ry], tx = x - Math.sin(r) * 0.95 + Math.cos(r) * 0.3, tz = z - Math.cos(r) * 0.95 - Math.sin(r) * 0.3; this.cat.to(tx, -0.1, tz, r); if (along && this.me.a.walking && this.cat.hop < 0.01) this.cat.jump(1.8); }
     this.cat.tick(dt); this.purse.g.visible = purseLies(t); this.purse.tick(dt);
     const s = this.stranger; s.a.visible = s.on; if (s.on) { s.p.tick(dt); s.a.tick(dt); }
-    if (this.here) { this.look(); const v = this.view(); if (this.ending.on || this.g.together?.view() || this.g.camera) this.g.stage.follow(v.x, v.z, v.pitch, v); else { const q = this.wheels.ahead; this.g.stage.follow(this.x + q.x, this.z + q.z - (still ? 2.3 : 0), v.pitch, q.more ? { ...v, w: v.w + q.more, h: v.h + q.more * 0.6 } : v); } } // while talking, the bubble needs room above
+    if (this.here) { this.look(); const v = this.view(); if (this.ending.on || this.g.together?.view() || this.g.camera || this.villa.design.on) this.g.stage.follow(v.x, v.z, v.pitch, v); else { const q = this.wheels.ahead; this.g.stage.follow(this.x + q.x, this.z + q.z - (still ? 2.3 : 0), v.pitch, q.more ? { ...v, w: v.w + q.more, h: v.h + q.more * 0.6 } : v); } } // while talking, the bubble needs room above
   }
   private stroll(dt: number) {
     if (this.g.together?.still || this.g.camera) { this.stick = null; this.keys.clear(); this.path = []; this.goal = null; return; }
@@ -319,7 +321,7 @@ export class Walk {
       else if (pond) { name = 'Feed the ducks'; f = () => { sfx.quack(); for (const d of this.ducks) { d.p.jump(3 + Math.random()); d.p.boing(4); } }; }
       else { const pet = this.zoo.action(); if (pet) { name = pet.name; f = pet.f; } }
     }
-    if (name === this.doing) return;
+    if (this.villa.design.on) name = ''; if (name === this.doing) return;
     this.doing = name; this.act.replaceChildren(...(name ? [wide(name, () => { this.path = []; this.me.a.act(motion(name)); f(); }, 'sun')] : []));
   }
 
@@ -375,6 +377,7 @@ export class Walk {
   }
   /** Only the tests use this. */
   where(what: string) {
+    if (what === 'villa') return { ...this.villa.design.state, on2: this.villa.on?.kind ?? '' } as never; if (what.startsWith('villa:')) { const p = this.villa.body(what.slice(6)); return (p ? this.g.stage.point(p.g.position.clone().add(new Vector3(0, 0.3, 0))) : null) as never; }
     if (!what) return null; if (what.startsWith('alive:')) { this.alive.start(what.slice(6)); return null; } if (what === 'alive') return this.alive.where() as never; if (what === 'stable') return (this.worlds.farm?.stable.where() ?? null) as never; if (what === 'wheels') return { x: this.x, z: this.z, v: this.wheels.q.v, alt: this.wheels.alt, battery: this.wheels.battery }; if (what.startsWith('party:to')) { this.t.globe.at = what.slice(8) as never; return null; } if (what === 'patrol:on') { this.patrol.off = false; return null; } if (what === 'patrol') return this.patrol.where(); if (what.startsWith('plot:')) { const q = PLOT_AT[+what.slice(5)]; return { x: q[0], z: q[1] } as never; } if (what === 'film') return this.worlds.farm?.film.where() as never; if (what === 'party') return this.party.where() as never; const [k, v] = what.split(':'), f = this.folk.find((q) => q.id === v);
     if (k === 'folk') return { x: f!.x, z: f!.z };
     if (v === 'thief') return this.lands.robber;

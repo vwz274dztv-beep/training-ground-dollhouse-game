@@ -104,11 +104,11 @@ function message(m: Record<string, unknown>): Msg | null {
 
 /** What a guest may see of a town: houses and weather. Not the coins, the bank, the stories or the decisions. */
 export function shown(t: Town): Partial<Town> {
-  return { parts: t.parts, wall: t.wall, floor: t.floor, deco: t.deco, items: t.items, hall: { ...newTown().hall, built: t.hall.built, now: t.hall.now }, castles: t.castles, garden: t.garden, lights: t.lights, weather: t.weather, night: t.night, told: t.told.filter((x) => x === 'nana'), people: { ...newTown().people, bo: t.people.bo, nana: t.people.nana } };
+  return { parts: t.parts, wall: t.wall, floor: t.floor, deco: t.deco, items: t.items, villa: t.villa, ...(t.villa ? { palace: t.palace } : {}), hall: { ...newTown().hall, built: t.hall.built, now: t.hall.now }, castles: t.castles, garden: t.garden, lights: t.lights, weather: t.weather, night: t.night, told: t.told.filter((x) => x === 'nana'), people: { ...newTown().people, bo: t.people.bo, nana: t.people.nana } };
 }
 /** The town a guest walks in: the host's houses, the guest's own face. It is never saved. */
 export function borrowed(seen: Partial<Town>, mine: Town): Town {
-  const s = seen, t = mend({ ...newTown(), parts: s.parts ?? {}, wall: s.wall, floor: s.floor, deco: s.deco, items: Array.isArray(s.items) ? s.items.slice(0, 400) : [], hall: s.hall, castles: s.castles, garden: s.garden, lights: s.lights, weather: s.weather, night: s.night, people: s.people } as Partial<Town>);
+  const s = seen, t = mend({ ...newTown(), parts: s.parts ?? {}, wall: s.wall, floor: s.floor, deco: s.deco, items: Array.isArray(s.items) ? s.items.slice(0, 400) : [], villa: s.villa === true, palace: s.palace, hall: s.hall, castles: s.castles, garden: s.garden, lights: s.lights, weather: s.weather, night: s.night, people: s.people } as Partial<Town>);
   // Nothing here waits for an answer from a guest.
   t.told = ['seller', 'cat', 'purse', 'alone', 'stranger', 'sat', ...(Array.isArray(s.told) && s.told.includes('nana') ? ['nana'] : [])];
   t.met = [...FOLK_IDS]; t.fish = Object.keys(CATCH); t.jobs = 1;

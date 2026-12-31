@@ -1,5 +1,6 @@
 // The child's house and purse: plain data and rules, with no drawing. This part can be shared between iPads later.
 
+import { mendPalace, newPalace, type Palace } from './palace.ts';
 import { mendCrime, newCrime, type Crime } from './crime.ts';
 import { mendAlive, newAlive, type Alive } from './alive.ts';
 import { mendEstate, newEstate, type Estate } from './estate.ts';
@@ -147,7 +148,7 @@ export interface Town {
   /** What the child said about themself at the computer: the question and the answer. */
   self: Record<string, number>;
   /** Rich and famous: the villa, whether security walks along, marathons run, and meals cooked. */
-  villa: boolean; crew: boolean; runs: number; chef: { n: number; level: number };
+  villa: boolean; /** The villa as its owner designed it. */ palace: Palace; crew: boolean; runs: number; chef: { n: number; level: number };
   /** Decisions that come back later, debts, and the way up again. The colours of fine clothes. */
   fate: Fate; /** Who follows you, and why they came or left. */ fans: Fans; /** Errands done. */ drops: number; /** How far the story is. Each chapter opens more doors. */ chap: number; /** The evening at the fire has been. */ ended: boolean; dye: Partial<Record<WareId, string>>;
   /** The football player, the animals, the trips into space, and how far the hard nuts are. */
@@ -166,7 +167,7 @@ export const newTown = (): Town => ({
   people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], out: [], alive: newAlive(), jobs: 0,
   look: { skin: '#c98a5b', hair: '#4a2c1d', style: 'curly', top: '#ffffff' },
   bank: { saved: 0, owe: 0, grew: 0, visits: 0 }, hall: { built: [], now: null, fund: 0, deal: null, dealAt: -1 }, clean: -1, walk: [0, 4.8], met: [], garden: [0, 0, 0, 0, 0, 0], castles: [],
-  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), year: newYear(), needs: newNeeds(), farm: newFarm(), globe: newGlobe(), crime: newCrime(), estate: newEstate(), street: [], fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit', strip: newStrip(), racing: newRacing(),
+  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, palace: newPalace(), crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), year: newYear(), needs: newNeeds(), farm: newFarm(), globe: newGlobe(), crime: newCrime(), estate: newEstate(), street: [], fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit', strip: newStrip(), racing: newRacing(),
 });
 
 export const Z = 3, LEFT = -4, WINDOW = 1; // the window is two wide around x = 1
@@ -292,8 +293,8 @@ export function turn(t: Town, id: string): boolean {
   return false;
 }
 /** Buys a thing, or takes it back out of the cupboard for free. */
-export function get(t: Town, k: KindId, x: number, z: number): Item | 'coins' | 'space' {
-  const kept = t.stock[k] ?? 0, price = kept ? 0 : KINDS[k].price;
+export function get(t: Town, k: KindId, x: number, z: number, asks = KINDS[k].price): Item | 'coins' | 'space' {
+  const kept = t.stock[k] ?? 0, price = kept ? 0 : asks;
   if (t.coins < price) return 'coins';
   const i: Item = { id: `i${t.next}`, kind: k, x, z, turn: 0 };
   t.items.push(i);
@@ -392,6 +393,6 @@ export function mend(s: Partial<Town> | undefined): Town {
   mendFate(t, s); mendFans(t, s.fans); t.drops = Math.max(0, Math.round(Number(s.drops) || 0)); for (const k of ['gown', 'tux', 'handbag', 'sequin', 'cape', 'classic', 'sport', 'mini', 'buggy', 'jeep', 'comet', 'limo', 'suv', 'royal', 'night', 'riviera', 'pickup', ...Object.keys(FIRST_DYE)] as WareId[]) { const c = s.dye?.[k]; if (c && /^#[0-9a-f]{6}$/i.test(c)) t.dye[k] = c; }
   mendRich(t, s); mendLife(t, s); mendWalk(t, s); mendChapter(t, s.chap); t.ended = s.ended === true;
   t.alive = mendAlive(s.alive); t.pro = mendPro(s.pro); t.zoo = mendZoo(s.zoo); t.space = mendSpace(s.space); t.mind = mendMind(s.mind); t.strip = mendStrip(s.strip); t.racing = mendRacing(s.racing); t.farm = mendFarm(s.farm); t.globe = mendGlobe(s.globe); t.crime = mendCrime(s.crime); t.estate = mendEstate(t, s.estate); t.street = mendStreet(s.street); mendYear(t, s); t.needs = mendNeeds(t, s.needs); if (Object.hasOwn(UNIFORMS, String(s.guards))) t.guards = s.guards!;
-  uncover(t);
+  mendPalace(t, s.palace); uncover(t);
   return t;
 }

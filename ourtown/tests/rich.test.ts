@@ -9,7 +9,7 @@ test('the villa: a present for the famous, or 80 saved coins, and never twice', 
   const t = newTown(); t.coins = 79; assert.equal(moveIn(t), 'no'); t.coins = 85; assert.equal(moveIn(t), 'paid'); assert.deepEqual([t.coins, t.villa, t.bag.car], [5, true, 1]); assert.equal(moveIn(t), 'have');
   const f = newTown(); f.fame = 20; f.coins = 3; assert.ok(guarded(f)); assert.equal(moveIn(f), 'gift'); assert.equal(f.coins, 3); f.crew = false; f.runs = 2; f.chef = { n: 3, level: 1 }; f.been = ['hills']; assert.deepEqual(mend(JSON.parse(JSON.stringify(f))), f);
   assert.ok(!give(f)); f.coins = 10; const trust = f.trust; assert.ok(give(f)); assert.deepEqual([f.coins, f.trust], [0, trust + 3]); const old = mend({ coins: 4 } as never); assert.ok(!old.villa && old.crew && old.chef.level === 0);
-  assert.ok(!open(newTown(), 322, 420) && open(t, 322, 420) && wet(322, 420));
+  assert.ok(!open(newTown(), 322, 420) && open(t, 322, 420) && wet(t, 322, 420));
 });
 test('the marathon can be run on real feet, gate after gate', () => {
   const t = newTown(); let [x, z] = [along(0).x, along(0).z]; assert.ok(COURSE > 250);

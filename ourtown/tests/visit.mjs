@@ -1,12 +1,12 @@
 // Two iPads, or four, and one town. Runs the real room on this computer (nothing goes online). Run "npm run build" first.
-// Parts: door, walk, home, drop, play, match, four, four2, four3, four4, four5, four6, four7, looks. Without a name all of them run side by side.
+// Parts: door, walk, home, drop, play, match, four, four2, four3, four4, four5, four6, four7, looks, villa. Without a name all of them run side by side.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PARTS = ['door', 'walk', 'home', 'drop', 'play', 'four', 'four2', 'four3', 'match', 'four4', 'four5', 'four6', 'four7', 'looks'], part = process.argv[2];
+const PARTS = ['door', 'walk', 'home', 'drop', 'play', 'four', 'four2', 'four3', 'match', 'four4', 'four5', 'four6', 'four7', 'looks', 'villa'], part = process.argv[2];
 if (!part) {
   const codes = await Promise.all(PARTS.map((p) => new Promise((done) => spawn('node', ['tests/visit.mjs', p], { stdio: 'inherit' }).on('exit', done))));
   console.log(codes.every((c) => c === 0) ? 'all visit parts passed' : 'some visit parts failed'); process.exit(codes.some(Boolean) ? 1 : 0);
@@ -47,7 +47,7 @@ class Pad {
 const { PICTURES } = await import('../src/world/visit.ts');
 const host = { coins: 42, stars: 6, jobs: 5, told: ['seller', 'nana', 'cat', 'purse', 'alone', 'stranger'], met: ['kit', 'lou', 'sami', 'rosa'], dream: 'baker', parts: { walls: true, window: true, roof: true }, wall: '#8fe0ee', weather: 'snow', night: false, items: [{ id: 'i1', kind: 'sofa', x: 0, z: 0, turn: 0 }], next: 2 };
 const mine = { coins: 13, stars: 2, jobs: 2, told: ['seller', 'nana', 'stranger'], met: ['kit'], dream: 'police', parts: { walls: true } };
-const [A, B] = await Promise.all([Pad.open('Comet', host), Pad.open('Rocket', part.startsWith('four') ? { ...mine, look: { skin: '#8a5636', hair: '#2d1b3d', style: 'bun', top: '#ffd75e' } } : mine)]);
+const [A, B] = await Promise.all([Pad.open('Comet', part === 'villa' ? { ...host, villa: true, been: ['hills'], walk: [322, 409.4], palace: { out: { style: 'tower' }, things: [{ id: 'v1', kind: 'sofa', x: 322, z: 408.5, turn: 0 }] } } : host), Pad.open('Rocket', part.startsWith('four') ? { ...mine, look: { skin: '#8a5636', hair: '#2d1b3d', style: 'bun', top: '#ffd75e' } } : mine)]);
 // the room itself, without the game
 const raw = (path, origin = url.slice(0, -1)) => new Promise((done) => { const got = [], w = new WebSocket(`ws://localhost:${port}/room/${path}`, { headers: { Origin: origin } }); w.onmessage = (e) => got.push(e.data); w.onclose = (e) => done({ code: e.code, got, w }); w.onopen = () => { w.got = got; setTimeout(() => done({ code: 0, got, w }), 700); }; });
 const meet = async () => { const c = await A.invite(); await B.type(c); await A.has('Rocket is at your door!'); await A.press('Come in!'); await B.has("Welcome to Comet's town"); return c; };
@@ -85,6 +85,13 @@ await tap(A, 'Back to the town'); await tap(B, 'Back to the town'); await B.pres
 const crack = async (p) => { for (let i = 0; i < 80 && !(await p.page.getByText(/You made it!|was first!/).count()); i++) { const b = p.page.locator('.answers button'), n = await b.count(); if (n) await b.nth(i % n).dispatchEvent('click').catch(() => {}); await nap(60); } }; await A.has('Nut 1 of 5'); await A.shot('v-nuts'); await crack(A); await crack(B); await Promise.all([A, B].map((p) => p.has(/was first!|same moment/))); ok('five nuts each, and a winner');
 await tap(A, 'Back to the town'); await tap(B, 'Back to the town'); await A.press('Play together'); await tap(A, 'Play in a band'); await B.has('wants to play!'); await tap(B, 'Yes, let us play!'); await A.has('is ready!'); await tap(A, 'Start!'); await until(async () => (await A.page.locator('.jam').count()) && (await B.page.locator('.jam').count()), 'two instruments'); await tap(B, 'Piano');
 await B.page.evaluate(() => { window.heard = 0; new MutationObserver(() => { if (document.querySelector('.jam .friend')) window.heard++; }).observe(document.body, { subtree: true, attributes: true }); }); await A.page.locator('.jam .white').nth(2).dispatchEvent('pointerdown'); await until(() => B.page.evaluate(() => window.heard > 0), 'the note of the friend'); await B.shot('v-band'); ok('a note on one iPad sounds on the other');
+}
+if (part === 'villa') { // the friend sees the villa as its owner designs it, and can change nothing
+const hand = (p, n) => p.page.getByRole('button', { name: n, exact: true }).last().click({ timeout: 9000 }), at = (p) => p.page.evaluate(() => window.town.where('villa'));
+await meet(); await A.go(322, 409.4); await B.page.waitForTimeout(500); await B.go(341, 420); await nap(900); if (!(await B.page.evaluate(() => window.town.where('walk:me'))).z) throw new Error('no guest'); await B.press('Go to Comet'); await until(async () => { const f = (await A.visit()).friend; return f.x > 300 && f.z < 430; }, 'the guest in the villa');
+let t = await B.town(); assert.ok(t.villa && t.palace.out.style === 'tower' && t.palace.things.length === 1); assert.equal(await B.page.getByRole('button', { name: 'Design my villa', exact: true }).count(), 0); await B.shot('v-villa1'); ok('the guest walks in, sees the design, and has no paint brush');
+await hand(A, 'Design my villa'); assert.ok((await at(A)).on); await hand(A, 'Forest cabin'); await hand(A, 'Outside'); await hand(A, 'House: Castle'); await until(async () => { t = await B.town(); return t.palace.out.style === 'castle' && t.palace.rooms[2].paper === 'wood'; }, 'the new look at the friend\'s'); await nap(900); await B.shot('v-villa2'); await hand(A, 'Done'); ok('what the owner paints changes at the friend\'s, too');
+await A.go(340, 422); await nap(900); await B.go(322, 409.9); await nap(700); await B.shot('v-villa3'); await B.press('Sit down'); await nap(700); assert.equal((await at(B)).on2, 'seat'); assert.equal((await A.saved()).palace.out.style, 'castle'); ok('the guest may sit on the owner\'s sofa');
 }
 if (part === 'looks') { // the new pages on a phone and an iPad, both ways round
 const tap = (p, n) => p.page.getByRole('button', { name: n, exact: true }).first().dispatchEvent('click'), tog = async (p) => (await p.visit()).together, start = async (what, where) => { await tap(A, 'Play together'); if (where) await A.page.waitForTimeout(200); await tap(A, what); if (where) await tap(A, where); await B.has('wants to play!'); await tap(B, 'Yes, let us play!'); await A.has('is ready!'); await tap(A, 'Start!'); };

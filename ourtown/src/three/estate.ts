@@ -50,7 +50,7 @@ const PRIDE: Record<HostId, (k: Kit) => void> = {
 };
 /** One whole plot. */
 export function villa(p: Plot) {
-  const g = new Group(), F = -HEDGE; g.add(drawn(`plot${p.id}`, (k) => {
+  const g = new Group(), F = -HEDGE; g.add(drawn(`plot${p.id}${p.style}${p.wall}${p.roof}`, (k) => {
     HOUSE[p.style](k, p.wall, p.roof);
     // lawn, the path from the gate to the door, the pool with two sunbeds
     k.box(0, -10.2, -0.17, HALF * 2, 8.6, 0.05, '#86cf63', { bev: 0.02 }).box(GATE, -10.6, -0.15, 2.2, 8.4, 0.07, '#f3e6d2', { bev: 0.02 }).box(3.4, -7.1, -0.148, 5, 1.4, 0.07, '#f3e6d2', { bev: 0.02 }).box(-4.3, -10.5, -0.16, 6.6, 3.8, 0.12, WHITE, { bev: 0.05 }).box(-4.3, -10.5, -0.12, 5.6, 2.8, 0.1, '#4fc8f0', { bev: 0.03, glow: 1.1 }); for (let i = 0; i < 6; i++) k.box(-6.4 + ((i * 5) % 9) * 0.5, -(9.5 + ((i * 3) % 5) * 0.45), -0.012, 0.8, 0.07, 0.01, '#d6f6ff', { bev: 0 });
@@ -65,6 +65,8 @@ export function villa(p: Plot) {
   const n = sign(p.host || p.price ? p.name : 'Private', 2.5, 0.42, p.host ? '#ffffff' : '#4b3a5a', p.host ? '#4b3a5a' : '#ffffff'); n.position.set(p.host ? -0.9 : 1.3, 0.45, HEDGE + 0.36); g.add(n);
   g.position.set(p.x, 0, p.z); return g;
 }
+/** Only the house, for the cards. */
+export const houseView = (q: Pick<Plot, 'style' | 'wall' | 'roof'>) => drawn(`house${q.style}${q.wall}${q.roof}`, (k) => HOUSE[q.style](k, q.wall, q.roof));
 /** A board on two posts in front of a villa that is for sale, or sold, or let. */
 export function boardAt(p: Plot, text: string, back: string) { const g = new Group(), s = sign(text, 3.2, 0.86, back); s.position.set(0, 1.55, 0.06); g.add(s, drawn('saleposts', (k) => { for (const a of [-1.2, 1.2]) k.link([a, 0, -0.1], [a, 0, 1.7], 0.06, WHITE).ball(a, 0, 1.78, 0.1, GOLD); })); g.position.set(p.x - 3.4, 0, p.z + HEDGE + 1.1); return g; }
 /** The two streets, the square with the golden suns, palms and lamps. */

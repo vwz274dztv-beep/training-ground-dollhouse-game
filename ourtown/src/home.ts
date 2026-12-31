@@ -26,7 +26,9 @@ export class Home {
   private page(title: string, cls: string, ...rest: Node[]) { document.querySelector('.page.home')?.remove(); const page = el(`page home ${cls}`), sheet = el('sheet wide'); sheet.append(el('', title, 'h1'), ...rest); page.append(sheet); this.g.layer.append(page); return page; }
   private close(then?: () => void) { cancelAnimationFrame(this.film); document.querySelector('.page.home')?.remove(); then?.(); }
   private say(words: string) { this.g.say(this.g.folk.me.a, words); }
-  private body(i: Item) { return this.g.items.get(i.id)?.p; }
+  private body(i: Item) { return this.g.items.get(i.id)?.p ?? this.g.walk.villa.body(i.id); }
+  /** At home, or in the villa. */
+  private at(id: string) { return itemAt(this.t, id) ?? this.t.palace.things.find((o) => o.id === id); }
   use(i: Item) {
     const { g } = this, p = this.body(i), k = i.kind; g.choose(null); p?.boing(3); g.folk.me.a.act(k === 'sink' || k === 'plant' || k === 'ivy' || k === 'cat' || k === 'dog' || k === 'rabbit' ? 'wash' : k === 'cooker' || k === 'counter' ? 'stir' : k === 'fridge' || k === 'blocks' || k === 'snowglobe' ? 'pick' : k === 'fish' ? 'give' : k === 'picture' ? 'think' : 'point');
     if (k === 'fridge') { sfx.lift(); this.door(i, true); this.fridge(i); return; } if (k === 'cooker' || k === 'counter') { this.stove(i); return; } if (k === 'television') { this.tv(); return; }
@@ -45,8 +47,8 @@ export class Home {
     if (k === 'snowglobe') { p?.jump(4); this.say('It snows! And only in here.'); return; } if (k === 'tent') { this.read(); return; } if (k === 'goal') { sfx.whistle(); g.later(0.5, () => sfx.cheer()); g.folk.me.p.jump(4); return; }
     if (k === 'blocks') { p?.jump(4); [60, 64, 67, 72].forEach((x, n) => note(x, 'piano', n * 0.16)); this.say('Wide at the bottom, narrow at the top. That is how towers stay up.'); return; } if (k === 'picture') this.say('The longer I look, the more I see.');
   }
-  private seatMe(i: Item) { const t = this.t; t.people.me = { ...t.people.me, seat: [i.id, 0] }; this.g.sync(); this.g.keep(); }
-  private door(i: Item, open: boolean) { const x = itemAt(this.t, i.id); if (!x) return; if (open) x.lit = true; else delete x.lit; this.g.sync(); }
+  private seatMe(i: Item) { const t = this.t; if (i.id[0] === 'v') { this.g.walk.villa.sit(i); return; } t.people.me = { ...t.people.me, seat: [i.id, 0] }; this.g.sync(); this.g.keep(); }
+  private door(i: Item, open: boolean) { const x = this.at(i.id); if (!x) return; if (open) x.lit = true; else delete x.lit; this.g.sync(); }
 
   // ---- fridge and kitchen
   private tile(name: string, n: number, make: () => Object3D, key: string, f: () => void) { const b = button('', `${name}, ${n}`, f, 'card'); b.append(this.g.picture(key, make, '#eaf7ff'), el('', name, 'span'), el('count', String(n))); return b; }
@@ -71,9 +73,9 @@ export class Home {
   /** Three things to do, in the right order, and then it smells good. */
   private fry(i: Item, d: Food, n = 0) {
     const steps: [string, string][] = ['shake', 'salad', 'fruitsalad', 'sandwich', 'honeybread'].includes(d) ? [['Wash it', 'Clean hands, clean food.'], ['Cut it with a grown-up', 'Fingers like a claw, so that they are safe.'], [d === 'shake' ? 'Mix it' : d === 'sandwich' || d === 'honeybread' ? 'Put it together' : 'Dress it', d === 'sandwich' || d === 'honeybread' ? 'Bread below, and all the good things on top.' : 'Round and round and round...']] : [['Get everything ready', 'A good cook tidies up first.'], ['Mix it', 'Stir from the middle outwards.'], ['Cook it with a grown-up', 'Hot! A grown-up holds the pan with you.']];
-    if (n === 3) { if (!cook(this.t, d)) return; this.g.keep(true); sfx.cheer(); const it = itemAt(this.t, i.id); if (it && i.kind === 'cooker') delete it.lit; this.g.sync(); const p = el('pair'); p.append(wide('Eat it now', () => { eatFood(this.t, d); sfx.munch(); this.g.walk.bag.fresh(); this.g.keep(true); this.close(); this.say('I made that myself, and it tastes twice as good!'); }, 'sun'), wide('Into the fridge', () => { this.stove(i); })); this.page(`${food(d).name}!`, 'warm', this.g.stage.thumb(produce(d), '#fff6da', 320), el('', 'It smells wonderful in the whole house.', 'p'), p); return; }
-    if (i.kind === 'cooker') { const it = itemAt(this.t, i.id); if (it) it.lit = true; this.g.sync(); } const row = el('pair'); for (const [k, [a]] of [...steps.entries()].sort((a, b) => ((a[0] * 7 + n) % 5) - ((b[0] * 7 + n) % 5))) row.append(wide(a, () => { if (k !== n) { sfx.giggle(); said.textContent = k < n ? 'That is already done.' : 'First something else.'; return; } if (n === 1) sfx.blend(); else sfx.drip(); this.fry(i, d, n + 1); })); const said = el('said', n ? steps[n - 1][1] : 'What comes first?');
-    this.page(food(d).name, 'warm', this.g.stage.thumb(produce(d), '#fff6da', 220), said, row, wide('Not now', () => { const it = itemAt(this.t, i.id); if (it && i.kind === 'cooker') { delete it.lit; this.g.sync(); } this.stove(i); }));
+    if (n === 3) { if (!cook(this.t, d)) return; this.g.keep(true); sfx.cheer(); const it = this.at(i.id); if (it && i.kind === 'cooker') delete it.lit; this.g.sync(); const p = el('pair'); p.append(wide('Eat it now', () => { eatFood(this.t, d); sfx.munch(); this.g.walk.bag.fresh(); this.g.keep(true); this.close(); this.say('I made that myself, and it tastes twice as good!'); }, 'sun'), wide('Into the fridge', () => { this.stove(i); })); this.page(`${food(d).name}!`, 'warm', this.g.stage.thumb(produce(d), '#fff6da', 320), el('', 'It smells wonderful in the whole house.', 'p'), p); return; }
+    if (i.kind === 'cooker') { const it = this.at(i.id); if (it) it.lit = true; this.g.sync(); } const row = el('pair'); for (const [k, [a]] of [...steps.entries()].sort((a, b) => ((a[0] * 7 + n) % 5) - ((b[0] * 7 + n) % 5))) row.append(wide(a, () => { if (k !== n) { sfx.giggle(); said.textContent = k < n ? 'That is already done.' : 'First something else.'; return; } if (n === 1) sfx.blend(); else sfx.drip(); this.fry(i, d, n + 1); })); const said = el('said', n ? steps[n - 1][1] : 'What comes first?');
+    this.page(food(d).name, 'warm', this.g.stage.thumb(produce(d), '#fff6da', 220), said, row, wide('Not now', () => { const it = this.at(i.id); if (it && i.kind === 'cooker') { delete it.lit; this.g.sync(); } this.stove(i); }));
   }
 
   // ---- television: little films, drawn while you watch
@@ -95,5 +97,5 @@ export class Home {
     c.addEventListener('pointerdown', (e) => { const r = c.getBoundingClientRect(), a = (e.clientX - r.left) / r.width, b = (e.clientY - r.top) / r.height, s = q.p[at]; if (!s || Math.hypot(a - s[0], b - s[1]) > 0.09) return; at++; sfx.count(at); draw(); if (at === q.p.length) { said.textContent = `${q.name}! ${q.say}`; sfx.cheer(); } });
     p.append(wide('Another part of the sky', () => this.sky((n + 1) % STARS.length)), wide('Close', () => this.close(), 'sun')); this.page('The night sky', 'night', said, c, p);
   }
-  private sleep(i: Item) { const t = this.t, night = t.night; this.seatMe(i); sfx.lift(); this.g.later(1.6, () => { t.night = !night; t.fate.clock++; live(t); give(t, 'rest', 100); this.g.money(); this.g.walk.lands.air(); this.g.keep(true); this.g.walk.bag.fresh(); const p = t.people.me; if (p.seat?.[0] === i.id) { delete p.seat; this.g.sync(); } this.say(t.night ? 'I took a nap, and now it is dark outside! Look at the lights.' : 'Good morning! A new day.'); }); }
+  private sleep(i: Item) { const t = this.t, night = t.night; this.seatMe(i); sfx.lift(); this.g.later(1.6, () => { t.night = !night; t.fate.clock++; live(t); give(t, 'rest', 100); this.g.money(); this.g.walk.lands.air(); this.g.keep(true); this.g.walk.bag.fresh(); if (i.id[0] === 'v') this.g.walk.villa.off(); const p = t.people.me; if (p.seat?.[0] === i.id) { delete p.seat; this.g.sync(); } this.say(t.night ? 'I took a nap, and now it is dark outside! Look at the lights.' : 'Good morning! A new day.'); }); }
 }

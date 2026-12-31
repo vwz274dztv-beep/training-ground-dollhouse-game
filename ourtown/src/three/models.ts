@@ -101,7 +101,7 @@ export const pane = (k: Kit, x: number, y: number, z: number, w: number, h: numb
 
 type Bar = (u: number, v: number, w: number, h: number, c: string, o?: { rot?: [number, number, number] }) => unknown; type Dot = (u: number, v: number, r: number, c: string, squash?: number, deep?: number) => unknown;
 /** Wallpaper: thin shapes on a wall that is L long and three high. u runs along the wall, v goes up. */
-function paper(id: Paper, wall: string, L: number, bar: Bar, dot: Dot) {
+export function paper(id: Paper, wall: string, L: number, bar: Bar, dot: Dot) {
   const soft = shade(wall, 0.88), pale = shade(wall, 1.18);
   if (id === 'stripes') for (let u = 0.25; u < L; u += 0.5) bar(u, 0.16, 0.25, 2.82, pale === wall || wall === '#ffffff' ? soft : '#ffffff');
   if (id === 'dots') for (let i = 0; i * 0.5 < L - 0.2; i++) for (let j = 0; j < 5; j++) dot(0.3 + i * 0.5, 0.45 + j * 0.56 + (i % 2) * 0.28, 0.07, ['#ffffff', soft][(i + j) % 2]);
@@ -112,7 +112,7 @@ function paper(id: Paper, wall: string, L: number, bar: Bar, dot: Dot) {
   if (id === 'balls') for (let i = 0; i < L / 1.05; i++) for (let j = 0; j < 3; j++) { const u = 0.55 + i * 1.05 + (j % 2) * 0.5, v = 0.6 + j * 0.85; if (u > L - 0.2) continue; dot(u, v, 0.215, '#2d2350', 1, 0.012); dot(u, v, 0.19, '#fbfbff', 1, 0.036); dot(u, v, 0.07, '#2d2350', 1, 0.062); for (let n = 0; n < 5; n++) dot(u + Math.sin(n * 1.257) * 0.135, v + Math.cos(n * 1.257) * 0.135, 0.042, '#2d2350', 1, 0.052); }
   if (id === 'gold') for (let u = 0.8; u < L - 0.4; u += 1.45) for (const [a, b, w, h] of [[0, 0.42, 1.1, 0.04], [0, 2.5, 1.1, 0.04], [-0.53, 0.42, 0.04, 2.1], [0.53, 0.42, 0.04, 2.1]]) bar(u + a, b, w, h, '#d9a62e');
 }
-function ground(k: Kit, id: Ground, c: string, W: number) {
+export function ground(k: Kit, id: Ground, c: string, W: number) {
   const cx = LEFT + W / 2; if (id === 'boards') { for (let i = 0, n = Math.round(W / 0.5); i < n; i++) k.box(LEFT + 0.25 + i * 0.5, 0, -0.03, 0.49, 6, 0.035, i % 2 ? shade(c, 0.94) : c, { bev: 0.008 }); return; }
   k.box(cx, 0, -0.03, W, 6, 0.03, id === 'tiles' || id === 'marble' ? shade(c, 0.8) : c, { bev: 0.008 });
   if (id === 'checks' || id === 'tiles') { const q = id === 'tiles' ? 0.5 : 1; for (let i = 0; i < W / q; i++) for (let j = 0; j < 6 / q; j++) k.box(LEFT + q / 2 + i * q, -3 + q / 2 + j * q, -0.004, q - (id === 'tiles' ? 0.04 : 0), q - (id === 'tiles' ? 0.04 : 0), 0.01, id === 'tiles' ? shade(c, 0.97 + ((i * 3 + j * 5) % 4) * 0.03) : (i + j) % 2 ? '#ffffff' : c, { bev: 0 }); }

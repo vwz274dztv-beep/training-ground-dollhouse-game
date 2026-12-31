@@ -2,10 +2,12 @@
 import { Group } from 'three';
 import { Puppet, type Play } from './play.ts';
 import { sfx } from './sound/sound.ts';
-import { avenue, boardAt, sun, villa } from './three/estate.ts';
+import { avenue, boardAt, houseView, sun, villa } from './three/estate.ts';
 import { Person, type Dress } from './three/person.ts';
 import type { Walk } from './walk.ts';
-import { ask, back, buy, CRAFT, garden, gate, HEDGE, hostAt, HOSTS, HOST_IDS, letOut, PLOTS, post, rent, sell, visited, type HostId, type Plot } from './world/estate.ts';
+import { button, el, wide } from './ui.ts';
+import { ROOFS, WALLS } from './world/style.ts';
+import { type Paint, ask, back, buy, CRAFT, garden, gate, HEDGE, hostAt, HOSTS, HOST_IDS, letOut, painted, PLOTS, SHAPES, post, rent, sell, visited, type HostId, type Plot } from './world/estate.ts';
 import { landAt } from './world/streets.ts';
 
 const LOOK: Record<HostId, Dress> = {
@@ -24,7 +26,7 @@ export class Estates {
   private get mine() { return this.t.estate.own; }
   /** Everything is built the first time somebody flies here. */
   private build() {
-    this.group.add(avenue()); for (const p of PLOTS) { const g = villa(p); this.group.add(g); this.plots.push({ p, g, board: null, text: '' }); }
+    this.group.add(avenue()); for (const p of PLOTS) { const g = villa(painted(this.t.estate, p)); this.group.add(g); this.plots.push({ p, g, board: null, text: '' }); }
     const who = (d: Dress): Who => { const a = new Person(d); this.group.add(a); return { a, p: new Puppet(a) }; };
     for (const p of PLOTS) if (p.host) { const i = HOST_IDS.indexOf(p.host), host = who(LOOK[p.host]), guard = who({ skin: SKINS[i], hair: HAIR[i], style: i % 2 ? 'bun' : 'short', form: i % 2 ? 'f' : 'm', top: '#1d1a24', legs: '#1d1a24', shades: true }); host.p.to(hostAt(p)[0], -0.1, hostAt(p)[1], 0.3, true); guard.p.to(post(p)[0], -0.1, post(p)[1], 0, true); this.folk.push({ p, host, guard }); }
     this.boards(); this.stars();
@@ -49,10 +51,17 @@ export class Estates {
   }
   private swim(p: Plot) { const { g, w } = this, me = g.folk.me; me.a.pose = 'up'; me.p.jump(6); sfx.whee(); me.p.to(p.x - 3.5, -0.2, p.z + 10.5, -Math.PI / 2); g.later(0.7, () => sfx.drip()); g.later(1.6, () => { me.a.pose = 'stand'; me.p.jump(3); this.t.needs.fun = Math.min(100, this.t.needs.fun + 20); w.think('Cold! Wonderful! My own pool, and nobody else in it. I should invite somebody.'); }); }
 
+  /** The owner paints a villa anew: four shapes, and any colour for the walls and the roof. */
+  private restyle(p: Plot) {
+    const { g, t } = this, page = el('page dreams'), sheet = el('sheet wide restyle'), now = painted(t.estate, p), fresh = (u: Partial<Paint>) => { t.estate.look[p.id] = { style: now.style, wall: now.wall, roof: now.roof, ...u }; const o = this.plots.find((q) => q.p === p)!; o.g.removeFromParent(); o.g = villa(painted(t.estate, p)); this.group.add(o.g); g.keep(); sfx.dress(); page.remove(); this.restyle(p); };
+    const shapes = el('grid'), row = (cs: string[], at: string, label: string, set: (c: string) => void) => { const r = el('grid swatches'); cs.forEach((c, i) => { const b = button('', `${label} ${i + 1}`, () => set(c), `swatch ${c === at ? 'chosen' : ''}`); b.style.setProperty('--c', c); r.append(b); }); return r; };
+    for (const [id, n] of Object.entries(SHAPES) as [Plot['style'], string][]) { const b = button('', n, () => fresh({ style: id }), `card ${now.style === id ? 'chosen' : ''}`); b.append(g.picture(`shape${id}${now.wall}${now.roof}`, () => houseView({ ...now, style: id }), '#eaf7ff'), el('', n, 'span')); shapes.append(b); }
+    sheet.append(el('', p.name, 'h1'), shapes, el('', 'Walls', 'h2'), row(WALLS, now.wall, 'Wall colour', (c) => fresh({ wall: c })), el('', 'Roof', 'h2'), row(ROOFS, now.roof, 'Roof colour', (c) => fresh({ roof: c })), wide('Done', () => { page.remove(); g.keep(true); this.w.think('Every time I come up the avenue, I will see it from far away.'); }, 'sun')); page.append(sheet); g.layer.append(page);
+  }
   // ---- buying, letting, selling
   private sale(p: Plot) {
     const { g, w, t } = this, me = g.folk.me.a, own = this.mine.includes(p.id), let_ = t.estate.let.includes(p.id), done = () => { this.boards(); g.money(true); g.keep(true); }, easy = g.player.mode === 'easy';
-    if (own) { w.talk2(me, let_ ? `A family lives here and pays me ${p.rent} coins every month. The gardener costs ${p.cost}.` : `My villa! It costs ${p.cost} ${p.cost === 1 ? 'coin' : 'coins'} every month, even when nobody is here.`, [[let_ ? 'I want it for myself again' : `Let it for ${p.rent} coins a month`, () => { letOut(t, p.id); done(); sfx.bell(); w.think(let_ ? 'The family found a new home, and I helped them carry the boxes.' : `The keys are with a family of four now. ${p.rent} coins come in each month, and ${p.cost} go out.`); }], [`Sell it for ${back(p)} coins`, () => { const n = sell(t, p.id); done(); sfx.dress(); w.think(`Sold for ${n} coins. That is ${p.price! - n} less than I paid. Houses are not like apples: buying and selling costs something, too.`); }], ['Keep it', () => g.bubble.hide()]], '', let_ ? `${p.rent} − ${p.cost} = ${p.rent! - p.cost!} each month` : ''); return; }
+    if (own) { w.talk2(me, let_ ? `A family lives here and pays me ${p.rent} coins every month. The gardener costs ${p.cost}.` : `My villa! It costs ${p.cost} ${p.cost === 1 ? 'coin' : 'coins'} every month, even when nobody is here.`, [[let_ ? 'I want it for myself again' : `Let it for ${p.rent} coins a month`, () => { letOut(t, p.id); done(); sfx.bell(); w.think(let_ ? 'The family found a new home, and I helped them carry the boxes.' : `The keys are with a family of four now. ${p.rent} coins come in each month, and ${p.cost} go out.`); }], [`Sell it for ${back(p)} coins`, () => { const n = sell(t, p.id); const o = this.plots.find((q) => q.p === p)!; o.g.removeFromParent(); this.group.add((o.g = villa(p))); done(); sfx.dress(); w.think(`Sold for ${n} coins. That is ${p.price! - n} less than I paid. Houses are not like apples: buying and selling costs something, too.`); }], ['Change how it looks', () => { g.bubble.hide(); this.restyle(p); }], ['Keep it', () => g.bubble.hide()]], '', let_ ? `${p.rent} − ${p.cost} = ${p.rent! - p.cost!} each month` : ''); return; }
     const n = Math.ceil(p.price! / (p.rent! - p.cost!)); w.talk2(me, `${p.name} is for sale! ${p.price} coins. Later it costs ${p.cost} a month, and if I let it to a family, it brings ${p.rent}.`, [[`Buy it for ${p.price} coins`, () => { if (t.coins < p.price!) { sfx.giggle(); w.think(`I have ${t.coins} coins. I still need ${p.price! - t.coins}. I may walk in the garden anyway, everybody may look.`); return; } if (!buy(t, p.id)) { w.think('Not now. First I have to get back on my feet.'); return; } done(); sfx.cheer(); g.folk.me.p.jump(6); w.think('It is mine! I hold the key in my hand, and I read my name on the door three times.'); }], ['Not today', () => { g.bubble.hide(); sfx.lift(); }]], '', easy ? '' : `Let to a family, it has paid for itself after ${n} months. Do you see why?`);
   }
 

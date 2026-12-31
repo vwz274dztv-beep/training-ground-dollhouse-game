@@ -2,9 +2,9 @@
 import { carrotLying, cheese, salad, strawberry, tomato } from './fruit.ts';
 import { Group } from 'three';
 import { along, COURSE, FOODS, type FoodId } from '../world/rich.ts';
-import { HILL_TREES, HILLS, POOL, VILLA } from '../world/streets.ts';
+import { HILL_TREES, HILLS } from '../world/streets.ts';
 import { Kit } from './kit.ts';
-import { CREAM, drawn, INK, shade, sign, WOOD } from './models.ts';
+import { drawn, INK, shade, sign, WOOD } from './models.ts';
 import { plane } from './venues.ts';
 
 const palm = (k: Kit, x: number, y: number, h = 3.4) => {
@@ -14,7 +14,6 @@ const palm = (k: Kit, x: number, y: number, h = 3.4) => {
   for (let i = 0; i < 4; i++) k.ball(X + Math.cos(i * 1.6) * 0.13, y + Math.sin(i * 1.6) * 0.13, h - 0.1, 0.1, '#7a4a2c');
   k.sway(from, 0.9, 0.04);
 };
-const R = [0, 1, 2, 3, 4, 5].map((i) => VILLA.x0 + 3 + i * 6);
 /** A palm with a trunk that leans a little. */
 export const palm_ = palm;
 export function hills() {
@@ -27,32 +26,7 @@ export function hills() {
   k.box(418, -418, -0.16, 54, 11, 0.05, '#f3e3d6', { bev: 0.01 }); for (let i = 0; i < 13; i++) k.box(393 + i * 4.1, -418, -0.115, 0.06, 11, 0.01, '#dfc6b4', { bev: 0 }); for (const x of [400, 416, 432]) for (const a of [-3.4, 3.4]) { k.tube(x + a, -413, -0.1, 0.34, 0.5, '#ffffff', { r2: 0.42 }); for (let i = 0; i < 7; i++) k.ball(x + a + Math.cos(i * 2.4) * 0.22, -413 + Math.sin(i * 2.4) * 0.22, 0.5 + (i % 3) * 0.08, 0.13, ['#ff5fa2', '#ffffff', '#ffb347'][i % 3]); }
   for (const [x, c] of [[400, '#ff4fa3'], [416, '#ffcf5a'], [432, '#35e0e6']] as const) for (const [a, b, e, h] of [[-4.9, 3.3, 4.9, 3.3], [-4.9, 3.3, -4.9, 0], [4.9, 3.3, 4.9, 0]]) k.link([x + a, -411.45, b], [x + e, -411.45, h], 0.045, c); for (let i = 0; i < 9; i++) { const x = 394 + i * 6; k.link([x, -427.4, -0.1], [x, -427.4, 2.6], 0.05, '#4b3a5a').ball(x, -427.4, 2.7, 0.2, i % 2 ? '#ff8ec4' : '#8ff0ff', [1, 1, 1], { glow: 1.7 }); }
   for (const [x, z] of HILL_TREES) palm(k, x, -z, 3 + ((x * 7) % 10) / 9);
-  // the villa: one long floor, a back wall, half walls between the rooms, a roof edge
-  const { x0, x1, back, front } = VILLA, w = x1 - x0, mid = (x0 + x1) / 2;
-  k.box(mid, -(back + front) / 2, -0.27, w + 0.8, front - back + 0.8, 0.14, '#ffffff').box(mid, -417.4, -0.19, w + 2, 12.8, 0.09, '#f3e6d2', { bev: 0.02 });
-  const FLOOR = ['#f2d6e4', '#d9f0f2', '#ffe9c4', '#4b3a86', '#3b2a5c', '#e9c79a'], WALL = ['#f7c4d8', '#a8e0e4', '#ffd98a', '#5b4a9a', '#4b3a86', '#ffb48a'];
-  R.forEach((x, i) => { k.box(x, -(back + front) / 2, -0.145, 5.96, front - back, 0.05, FLOOR[i], { bev: 0.01 }).box(x, -(back - 0.1), -0.1, 6, 0.2, 3.3, WALL[i], { bev: 0.02 }); if (i) k.box(x - 3, -(back + 1.1), -0.1, 0.18, 2.2, 3.3, '#ffffff', { bev: 0.03 }); });
-  k.box(x0 - 0.1, -(back + front) / 2 + 1, -0.1, 0.2, front - back - 2, 3.3, '#ffffff', { bev: 0.03 }).box(x1 + 0.1, -(back + front) / 2 + 1, -0.1, 0.2, front - back - 2, 3.3, '#ffffff', { bev: 0.03 }).box(mid, -(back + 0.2), 3.2, w + 1.4, 1.2, 0.3, '#ffffff', { bev: 0.08 }).box(mid, -(back - 0.7), 3.5, w * 0.5, 2, 1.7, '#fff3e4', { bev: 0.08 }); for (let i = 0; i < 6; i++) k.box(mid - 7.5 + i * 3, -(back + 0.32), 3.8, 1.7, 0.06, 1.1, '#ffe49a', { bev: 0.01, glow: 1.25 });
-  const y = -back;
-  // 1 the bedroom
-  k.box(R[0], y - 1.5, -0.08, 2.7, 2.8, 0.5, '#ffffff', { bev: 0.12 }).box(R[0], y - 1.8, 0.4, 2.6, 2.1, 0.22, '#e2466e', { bev: 0.1 }).box(R[0], y - 0.12, 0, 3, 0.2, 1.7, '#c9a0e8', { bev: 0.1 }); for (const a of [-0.65, 0.65]) k.box(R[0] + a, y - 0.55, 0.42, 0.95, 0.6, 0.24, CREAM, { bev: 0.1 }); for (const a of [-2.1, 2.1]) k.box(R[0] + a, y - 0.5, -0.08, 0.7, 0.6, 0.6, '#ffffff').tube(R[0] + a, y - 0.5, 0.52, 0.05, 0.3, '#ffc83d').tube(R[0] + a, y - 0.5, 0.8, 0.26, 0.32, '#fff0b8', { r2: 0.16, glow: 1.4 });
-  // 2 the bathroom
-  k.box(R[1] - 0.3, y - 1.3, -0.08, 2.9, 1.5, 0.75, '#ffffff', { bev: 0.25 }).box(R[1] - 0.3, y - 1.3, 0.6, 2.5, 1.1, 0.1, '#8fe0ee', { bev: 0.04 }).link([R[1] + 1.2, y - 0.5, 0.6], [R[1] + 1.2, y - 0.5, 1.2], 0.05, '#ffc83d').link([R[1] + 1.2, y - 0.5, 1.2], [R[1] + 0.8, y - 0.8, 1.2], 0.05, '#ffc83d'); for (let i = 0; i < 9; i++) k.ball(R[1] - 1.3 + (i % 5) * 0.5, y - 1.05 - (i % 3) * 0.22, 0.74, 0.17 + (i % 3) * 0.05, '#ffffff'); k.box(R[1] + 2.2, y - 0.5, -0.08, 0.9, 0.7, 0.85, '#7b61e0').box(R[1] + 2.2, y - 0.08, 1.2, 0.9, 0.06, 1.2, '#dff6ff', { bev: 0.02, glow: 1.1 });
-  // 3 the kitchen
-  k.box(R[2], y - 0.6, -0.08, 5.2, 1, 0.95, '#ffffff', { bev: 0.05 }).box(R[2], y - 0.6, 0.87, 5.3, 1.1, 0.1, '#5a4b6a', { bev: 0.03 }).box(R[2] - 2.1, y - 0.55, 0.95, 1, 0.9, 1.6, '#d5e4f2', { bev: 0.08 }).box(R[2] + 1, y - 0.62, 0.97, 1.3, 0.9, 0.04, INK, { bev: 0.01 }); for (const [a, b] of [[0.7, -0.4], [1.3, -0.4], [0.7, -0.85], [1.3, -0.85]]) k.ring(R[2] + a, y + b, 1.02, 0.16, 0.025, '#ff7a59', { glow: 1.4 }); k.tube(R[2] + 0.7, y - 0.85, 1.03, 0.24, 0.3, '#e2466e').box(R[2] + 0.4, y - 0.2, 1.9, 3.4, 0.36, 0.1, WOOD); for (let i = 0; i < 6; i++) k.tube(R[2] - 1 + i * 0.55, y - 0.2, 2, 0.13, 0.3, ['#ff5d5d', '#62c76b', '#ffc83d'][i % 3]);
-  // 4 the cinema
-  k.box(R[3], y - 0.12, 0.75, 4.6, 0.1, 2.2, INK, { bev: 0.04 }); k.box(R[3], y - 4.6, -0.08, 3.4, 0.9, 0.42, '#e2466e', { bev: 0.12 }); for (const a of [-1.8, 1.8]) k.box(R[3] + a, y - 4.6, -0.08, 0.34, 1, 0.72, '#c23b5c', { bev: 0.1 });
-  // 5 the dance room: its floor shines by itself
-  k.box(R[4] - 1.9, y - 0.6, -0.08, 1.7, 0.9, 1, INK).tube(R[4] - 2.3, y - 0.6, 0.92, 0.32, 0.05, '#8d93a8').tube(R[4] - 1.5, y - 0.6, 0.92, 0.32, 0.05, '#8d93a8'); for (const a of [0.4, 2.2]) { k.box(R[4] + a, y - 0.5, -0.08, 0.9, 0.7, 1.7, '#2d2350'); for (const b of [0.4, 1.15]) k.tube(R[4] + a, y - 0.86, b, 0.28, 0.05, '#8d93a8', { rot: [Math.PI / 2, 0, 0] }); }
-  // 6 bowling
-  k.box(R[5], y - 3, -0.09, 2.2, 5.6, 0.05, '#ffe0ae', { bev: 0.01 }); for (const a of [-1.2, 1.2]) k.box(R[5] + a, y - 3, -0.09, 0.2, 5.6, 0.12, '#c27a42', { bev: 0.03 }); k.box(R[5], y - 0.25, 1.2, 3, 0.3, 0.8, '#7b61e0');
-  // the pool with its slide and board, sunbeds and parasols
-  const px = (POOL.x0 + POOL.x1) / 2, pz = (POOL.z0 + POOL.z1) / 2, pw = POOL.x1 - POOL.x0, pd = POOL.z1 - POOL.z0;
-  k.box(px, -pz, -0.16, pw + 1, pd + 1, 0.1, '#ffffff', { bev: 0.04 }).box(px, -pz, -0.12, pw, pd, 0.075, '#4fc8f0', { bev: 0.02, glow: 1.1 }); for (let i = 0; i < 9; i++) k.box(POOL.x0 + 1.4 + ((i * 7) % 13), -(POOL.z0 + 0.8 + ((i * 3) % 5)), -0.042, 1, 0.09, 0.012, '#c8f2ff', { bev: 0 });
-  const sx = POOL.x1 + 1.8; k.box(sx, -pz, 2.2, 1.2, 1.2, 0.12, '#ffc83d'); for (const [a, b] of [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]]) k.link([sx + a, -pz + b, -0.1], [sx + a, -pz + b, 2.2], 0.06, '#7b61e0'); for (let i = 0; i < 5; i++) k.box(sx + 0.75 + i * 0.12, -pz, 1.8 - i * 0.42, 0.2, 0.9, 0.07, '#ffffff'); for (const b of [-0.42, 0.42]) k.link([sx - 0.6, -pz + b, 2.5], [sx - 3.6, -pz + b, 0.25], 0.07, '#e2466e'); for (let i = 0; i < 10; i++) k.box(sx - 0.7 - i * 0.31, -pz, 2.2 - i * 0.24, 0.36, 0.8, 0.07, '#ff7da0', { bev: 0.02 });
-  k.box(POOL.x0 - 0.5, -pz, 0.65, 3, 0.6, 0.09, '#ffffff').box(POOL.x0 - 1.5, -pz, -0.1, 0.5, 0.7, 0.75, '#1fae9b'); [[0, '#ff7da0'], [4, '#ffc83d'], [8, '#8ccf58'], [12, '#4fb0f0']].forEach(([a, c]) => { const x = POOL.x0 + 1.4 + (a as number); k.box(x, -413.6, 0.12, 0.8, 1.9, 0.12, c as string, { bev: 0.05 }).box(x, -412.75, 0.2, 0.8, 0.12, 0.6, c as string, { rot: [-0.4, 0, 0] }); for (const q of [-0.7, 0.7]) k.box(x, -413.6 + q, -0.1, 0.7, 0.08, 0.24, '#ffffff'); if ((a as number) % 8) k.link([x + 1.5, -413.2, -0.1], [x + 1.5, -413.2, 2.4], 0.04, '#ffffff').tube(x + 1.5, -413.2, 2.1, 1.1, 0.45, c as string, { r2: 0.05, n: 10 }); });
-  // hedges, the gate and the arch over the street
-  for (const [a, b] of [[305.4, 337.6], [342.4, 347.6]]) k.box((a + b) / 2, -426.2, -0.1, b - a, 0.7, 1.1, '#4fa860', { bev: 0.2 }); k.box(347.3, -414, -0.1, 0.7, 24, 1.1, '#4fa860', { bev: 0.2 }); for (const x of [337.8, 342.2]) k.box(x, -426.2, -0.1, 0.8, 0.8, 1.9, '#ffffff').ball(x, -426.2, 2.05, 0.28, '#fff3c4', [1, 1, 1], { glow: 1.6 });
+  // the villa itself is in palace.ts, because its owner designs it
   for (const s of [-428.2, -433.8]) k.link([350, s, -0.1], [350, s, 3.7], 0.12, '#7b61e0'); k.link([350, -428.2, 3.7], [350, -433.8, 3.7], 0.1, '#7b61e0');
   // two more houses, closed today, and the fountain
   for (const [x, c, d] of [[357, '#fff3e4', '#1fae9b'], [377, '#e8f2ff', '#e2466e']] as const) { k.box(x, -406, -0.1, 12, 8, 3.2, c, { bev: 0.12 }).box(x - 2, -405.6, 3, 7, 6.4, 2.6, shade(c, 0.94), { bev: 0.12 }).box(x, -406, 3.05, 12.6, 8.6, 0.2, '#ffffff').box(x - 2, -405.6, 5.6, 7.6, 7, 0.2, '#ffffff').box(x + 3.4, -410.06, -0.1, 1.5, 0.12, 2.2, d, { bev: 0.03 }); for (let i = 0; i < 3; i++) k.box(x - 4.4 + i * 2.6, -410.05, 0.8, 1.7, 0.08, 1.5, '#bfe8ff', { bev: 0.02, glow: 1.1 }).box(x - 4 + i * 2, -408.85, 3.7, 1.3, 0.08, 1.2, '#ffe49a', { bev: 0.02, glow: 1.2 }); for (const a of [4.9, 1.9]) k.tube(x + a, -410.9, -0.1, 0.13, 2.9, '#ffffff'); k.box(x + 3.4, -410.7, 2.75, 3.8, 1.4, 0.18, '#ffffff'); }

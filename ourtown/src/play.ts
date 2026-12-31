@@ -211,12 +211,12 @@ export class Play {
   /** The host changed something, and the guest sees it. */
   renew(t: Town) { const me = this.t.people.me; Object.assign(this.t, t); this.t.people.me = me; if (me.seat && !seat(this.t, me.seat)) delete me.seat; this.rebuild(); this.sync(); this.life.show(); this.walk.lands.air(); }
   frameView(now = false, fresh = false) {
-    const R = right(this.t), s = this.stage, tall = s.h > s.w, open = !this.panel.hidden;
-    s.inset = { right: open && !tall && s.w > 700 ? 312 : 0, bottom: open && (tall || s.w <= 700) ? 312 : 0, top: tall ? 40 : 0 };
+    const R = right(this.t), s = this.stage, tall = s.h > s.w, open = !this.panel.hidden || this.walk.villa.design.on;
+    s.inset = { right: open && !tall && s.w > 700 ? 312 : 0, bottom: open && (tall || s.w <= 700) ? (this.walk.villa.design.on ? 452 : 312) : 0, top: tall ? 40 : 0 };
     const room = (p: Exclude<Place, 'town' | 'home' | 'walk'>): View => ({ x: AT[p][0], y: 1.4, z: AT[p][1], w: 11.3, h: 6.6, pitch: 0.42 });
     const v: Record<Exclude<Place, House>, View> = {
       town: this.walk.mapView(fresh && this.place === 'town'), walk: this.walk.view(),
-      home: this.tab === 'look' && open ? { x: this.folk.me.p.x, y: 0.95, z: this.folk.me.p.z, ...(this.part === 'face' || this.part === 'hair' ? { y: 1.36, w: 1.35, h: 1.5 } : { w: 2.6, h: 2.7 }), pitch: 0.16 } : this.guest ? { x: (LEFT + R) / 2 + 0.4, y: 0.7, z: 1.4, w: R - LEFT + 2.4, h: 8.6, pitch: 0.46 } : { x: (LEFT + R) / 2, y: 1.2, z: 0.5, w: R - LEFT + 1.6, h: 7.2, pitch: 0.52 },
+      home: this.tab === 'look' && !this.panel.hidden ? { x: this.folk.me.p.x, y: 0.95, z: this.folk.me.p.z, ...(this.part === 'face' || this.part === 'hair' ? { y: 1.36, w: 1.35, h: 1.5 } : { w: 2.6, h: 2.7 }), pitch: 0.16 } : this.guest ? { x: (LEFT + R) / 2 + 0.4, y: 0.7, z: 1.4, w: R - LEFT + 2.4, h: 8.6, pitch: 0.46 } : { x: (LEFT + R) / 2, y: 1.2, z: 0.5, w: R - LEFT + 1.6, h: 7.2, pitch: 0.52 },
       bakery: room('bakery'), market: room('market'), post: room('post'), bank: room('bank'), hall: room('hall'), ...(Object.fromEntries((['school', 'film', 'law', 'music', 'sport', 'arena'] as const).map((p) => [p, { ...room(p), ...(this.careers.show ? { z: AT[p][1] + 1.5, h: 8.4, w: 11.8, pitch: 0.46 } : {}), ...(p === 'arena' ? { w: 14.6, h: 10, y: 1.7 } : {}) }])) as Record<'school' | 'film' | 'law' | 'music' | 'sport' | 'arena', View>), park: { ...room('park'), y: 0.7, w: 9.4, pitch: 0.5 },
     };
     s.go((HOUSE_IDS as string[]).includes(this.place) ? room(this.place as House) : v[this.place as 'home'], now);
@@ -383,7 +383,7 @@ export class Play {
   buy(k: KindId) {
     const t = this.t, kd = kind(k);
     if (kd.wall && !t.parts.walls) return this.say(this.folk.bo.a, 'It needs a wall to hang on. Walls first!', [], 'Bo');
-    const got = get(t, k, kd.wall ? -2.4 : (LEFT + right(t)) / 2, kd.wall ? -Z : 0.4);
+    const got = get(t, k, kd.wall ? -2.4 : (LEFT + right(t)) / 2, kd.wall ? -Z : 0.4, homeCost(t, k)); // on sale days it costs what the label says
     if (got === 'coins') return this.poor(homeCost(t, k));
     if (got === 'space') return this.say(this.folk.bo.a, 'The house is full! Put something away, or build bigger.', [], 'Bo');
     this.bubble.hide(); this.sync(); this.money(true); this.keep(true); this.fill(); sfx.dress(); this.choose(got.id);
@@ -725,7 +725,7 @@ export class Play {
   }
   /** Where things are on the screen. Only the tests use this. */
   where(what: string) {
-    if (/^(walk|folk):|^(wheels|patrol|party|film|plot:|alive|stable)/.test(what)) return this.walk.where(what);
+    if (/^(walk|folk):|^(wheels|patrol|party|film|plot:|alive|stable|villa)/.test(what)) return this.walk.where(what);
     if (what.startsWith('task:')) return this.careers.where(what);
     const g = what === 'bell' ? this.c.ring.g : what === 'box' ? this.c.pack.g : /^(sort|shelf):/.test(what) ? null : what.startsWith('tray:') ? this.c.trays.find((t) => t.b === what.slice(5))!.g : what in this.folk ? this.folk[what as PersonId].a : this.items.get(what)?.p.g ?? (what.startsWith('treat:') ? this.treats[Number(what.slice(6))]?.g : undefined);
     if (g === null) return this.life.where(what);

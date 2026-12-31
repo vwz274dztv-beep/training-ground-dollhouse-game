@@ -216,7 +216,7 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 @media (max-width: 760px), (max-height: 500px) { .steer-keys { left: calc(12px + env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom)); gap: 8px; } .steer-keys .kick.btn { width: 76px; height: 92px; border-radius: 26px; } .racing .shout { font-size: 44px; } }
 .pair.three { flex-wrap: nowrap; gap: 8px; } .pair.three .btn { flex: 1 1 0; padding: 8px 4px; font-size: 21px; }
 #ui:has(.layer.match) .visits { display: none; }
-.layer.posing > :not(.poses):not(.pane):not(.finder):not(.page):not(.flash):not(.shout), #ui:has(.layer.posing) .visits { display: none !important; }
+.layer.posing > :not(.poses):not(.pane):not(.finder):not(.page):not(.flash):not(.shout), #ui:has(.layer.posing) .visits, #ui:has(.layer.designing) .visits { display: none !important; }
 /* The airport: the big board and the boarding card. */
 .board { width: 100%; background: #1d2350; color: #fff; border-radius: 18px; padding: 8px 14px; } .flight { display: grid; grid-template-columns: 1fr 1fr 1.6fr 1fr; gap: 8px; align-items: center; padding: 9px 6px; border-top: 2px solid #ffffff1f; font-size: 21px; font-weight: 700; } .flight:first-child { border: 0; } .flight b { color: #ffd84d; } .flight.mine { background: #1f8f5a; border-radius: 10px; }
 .boarding { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 18px; width: 100%; padding: 16px 20px; border-radius: 20px; background: #fff; border: 3px solid #7b61e0; border-left-width: 26px; text-align: left; } .boarding.business { border-color: #d9a520; } .boarding .cell { display: grid; } .boarding small { color: #7a6b8c; font-size: 16px; } .boarding b { font-size: 24px; color: #3b2a4a; }
@@ -244,3 +244,16 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 .homeward.btn { position: absolute; right: calc(16px + env(safe-area-inset-right)); top: calc(100px + env(safe-area-inset-top)); width: auto; display: flex; align-items: center; gap: 10px; padding: 0 20px 0 14px; height: 64px; font-size: 22px; font-weight: 800; } .homeward[hidden] { display: none; } .homeward svg { width: 34px; height: 34px; }
 @media (max-width: 700px) { .homeward.btn { top: calc(210px + env(safe-area-inset-top)); height: 56px; font-size: 19px; } } @media (max-height: 500px) { .homeward.btn { top: calc(84px + env(safe-area-inset-top)); height: 56px; } }
 .petline ~ .row { flex-wrap: wrap; justify-content: center; gap: 8px; } .petline ~ .row .swatch { flex: none; }
+/* Designing the villa: only the house, the panel and the purse. */
+.designing > .bubble { z-index: 5; }
+.designing > .bar.right, .designing > .bar.left > .btn, .designing > .news, .designing > .fanfare, .designing > .act, .designing > .pad, .designing > .homeward, .designing > .visits { display: none !important; }
+.design.homeward.btn { background: #ffc83d; }
+.panel.villa { z-index: 3; } .panel.villa > .btn.wide { flex: none; min-height: 60px; } .panel.villa .list .all.btn { grid-column: 1 / -1; min-height: 64px; font-size: 18px; padding: 6px 12px; } .panel.villa .tab { font-size: 17px; }
+.where { align-items: center; } .where b { flex: 1; text-align: center; font-size: 19px; line-height: 1.1; } .where .btn { width: 64px; height: 64px; flex: none; } .prev svg { transform: scaleX(-1); }
+.surprise.shape { display: grid; place-items: center; background: #f4ead9; } .surprise.shape div { width: 78%; height: 40%; } .surprise.oval div { border-radius: 50%; } .surprise.bean div { border-radius: 60% 60% 45% 45% / 70% 70% 40% 40%; }
+.quietly { position: absolute; left: 50%; top: calc(20px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; padding: 14px 24px; max-width: min(460px, 46vw); text-align: center; font-size: 20px; font-weight: 700; color: #4b3a86; background: #fff; border-radius: 26px; box-shadow: 0 5px 0 rgb(40 25 80 / .22); }
+@media (max-width: 700px), (orientation: portrait) { .panel.villa { height: 440px; gap: 8px; } .panel.villa .card { flex: 0 0 112px; font-size: 15px; } .panel.villa .list .all.btn { flex: 0 0 170px; } .panel.villa .head { max-width: 130px; } .quietly { max-width: 84vw; } }
+@media (max-height: 500px) and (orientation: landscape) { .panel.villa { top: 8px; bottom: 8px; gap: 6px; padding: 8px 12px; } }
+.swatches .swatch { width: 68px; height: 64px; } .restyle { max-height: 94vh; overflow: auto; } .restyle h2 { font-size: 22px; margin: 0; }
+.panel.villa .list .card, .restyle .grid .card { height: auto; align-self: flex-start; } .restyle .grid .swatch { flex: 0 0 68px; } .restyle { align-content: start; touch-action: pan-y; }
+@media (max-width: 700px) { .restyle .grid { gap: 8px; } .restyle .grid .swatch { flex-basis: 64px; } }
