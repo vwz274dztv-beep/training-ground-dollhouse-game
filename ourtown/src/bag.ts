@@ -1,4 +1,5 @@
 // The bag: what you bought and use outside. Bike, skis, kite, umbrella, lamp, puppy, food to eat or to share, books and camera.
+import { Camera, whereAmI } from './snaps.ts';
 import { Group, Mesh, MeshBasicMaterial, SphereGeometry, CircleGeometry, Vector3 } from 'three';
 import { Puppet, type Play } from './play.ts';
 import { sfx } from './sound/sound.ts';
@@ -70,9 +71,7 @@ export class Bag {
     sheet.append(this.g.picture(`gear${w}`, () => gear(w)), el('', ware(w).name, 'h1'), el('', SUBJECTS[s].page, 'p'), el('task', fresh ? `That was one lesson of ${SUBJECTS[s].name}.${!was && passed(t, s) ? ' And now you have the certificate!' : ''}` : 'You know this book already. Reading it again is nice, too.', 'p'), wide('Close', () => page.remove(), 'sun')); if (!was && passed(t, s)) sfx.cheer(); this.g.money(); page.append(sheet); this.g.layer.append(page);
   }
   /** A picture of this moment. It is only shown, and never leaves the iPad. */
-  photo() {
-    const s = this.g.stage; this.g.folk.me.a.pose = 'wave'; this.g.later(0.35, () => { s.frame(0); const src = s.renderer.domElement, c = document.createElement('canvas'), n = Math.min(src.width, src.height) * 0.8; c.width = c.height = 640; c.getContext('2d')!.drawImage(src, (src.width - n) / 2, (src.height - n) / 2, n, n, 0, 0, 640, 640); this.g.folk.me.a.pose = 'stand'; sfx.count(7); const page = el('page bag'), sheet = el('sheet photo'); sheet.append(c, wide('Lovely!', () => page.remove(), 'sun')); page.append(sheet); this.g.layer.append(page); });
-  }
+  photo() { new Camera(this.g, whereAmI(this.g)); }
 
   tick(dt: number, here: boolean) {
     const { w } = this, me = this.g.folk.me, p = me.p.g.position; this.clock += dt; this.full = Math.max(0, this.full - dt); this.group.visible = here; if (!here) return;

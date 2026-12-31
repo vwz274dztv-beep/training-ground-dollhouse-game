@@ -52,7 +52,7 @@ export class Room extends DurableObject<Env> {
     else if (kind === 'in') {
       if (!waits) return;
       if (!me.inside) await this.ctx.storage.setAlarm(now + LONGEST);
-      this.note(one, { inside: true }); this.note(ws, { inside: true }); one.send(out);
+      this.note(one, { inside: true }); this.note(ws, { inside: true }); one.send(JSON.stringify({ k: 'in', you: who(one).id, f: me.id }));
     }
     else if (to !== undefined) { if (one && !waits) one.send(out); }
     else for (const w of inside) w.send(out);

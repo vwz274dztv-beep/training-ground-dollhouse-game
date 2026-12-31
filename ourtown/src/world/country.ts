@@ -54,4 +54,12 @@ export function lamp(secs: number): { we: 'green' | 'yellow' | 'red'; ns: 'green
 export function ranRed(x0: number, z0: number, x1: number, z1: number, secs: number): boolean { const l = lamp(secs), e = HALF + 1.2; return LIGHTS_AT.some(([a, b]) => (l.we === 'red' && Math.abs(z1 - b) < HALF && ((x0 < a - e && x1 >= a - e) || (x0 > a + e && x1 <= a + e))) || (l.ns === 'red' && Math.abs(x1 - a) < HALF && ((z0 < b - e && z1 >= b - e) || (z0 > b + e && z1 <= b + e)))); }
 /** The way of the other cars: around the blocks, always on the right side. */
 export const LOOPS: P2[][] = [[[1232, 440], [1332, 440], [1332, 520], [1232, 520]], [[1332, 440], [1440, 440], [1440, 520], [1332, 520]], [[1440, 440], [1540, 440], [1540, 610], [1440, 610]], [[1232, 520], [1440, 520], [1440, 610], [1232, 610]]];
-export function along(loop: P2[], s: number): { x: number; z: number; ry: number } { const n = loop.length, len = loop.map((p, i) => Math.hypot(loop[(i + 1) % n][0] - p[0], loop[(i + 1) % n][1] - p[1])), all = len.reduce((a, b) => a + b, 0); let left = ((s % all) + all) % all; for (let i = 0; i < n; i++) { if (left <= len[i]) { const a = loop[i], b = loop[(i + 1) % n], dx = (b[0] - a[0]) / len[i], dz = (b[1] - a[1]) / len[i], k = 1.7, d = Math.max(k, Math.min(len[i] - k, left)); return { x: a[0] + dx * d - dz * k, z: a[1] + dz * d + dx * k, ry: Math.atan2(dx, dz) }; } left -= len[i]; } return { x: loop[0][0], z: loop[0][1], ry: 0 }; }
+export function along(loop: P2[], s: number): { x: number; z: number; ry: number } {
+  const n = loop.length, k = 1.7, r = 2.6, arc = (r * Math.PI) / 2, dir = (i: number) => { const a = loop[i % n], b = loop[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: (b[0] - a[0]) / l, z: (b[1] - a[1]) / l, l: l - 2 * k - 2 * r }; };
+  let all = 0; for (let i = 0; i < n; i++) all += dir(i).l + arc; let left = ((s % all) + all) % all;
+  for (let i = 0; i < n; i++) {
+    const a = loop[i], d = dir(i), e = dir(i + 1), x = a[0] + d.x * (k + r) - d.z * k, z = a[1] + d.z * (k + r) + d.x * k, ry = Math.atan2(d.x, d.z); if (left <= d.l) return { x: x + d.x * left, z: z + d.z * left, ry }; left -= d.l;
+    if (left <= arc) { const q = left / r, S = Math.sin(q), C = 1 - Math.cos(q); return { x: x + d.x * (d.l + r * S) + e.x * r * C, z: z + d.z * (d.l + r * S) + e.z * r * C, ry: ry - q }; } left -= arc; // the bend, always to the right
+  }
+  return { x: loop[0][0], z: loop[0][1], ry: 0 };
+}

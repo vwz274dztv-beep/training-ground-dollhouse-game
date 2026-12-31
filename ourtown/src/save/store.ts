@@ -59,7 +59,7 @@ export function clean(b: unknown): Backup | null {
   if (x?.app !== 'ourtown' || x.version !== 1 || !Array.isArray(x.played) || !Array.isArray(f?.players)) return null;
   const ids = f.players.map((p) => (p as { id?: unknown } | null)?.id);
   if (!ids.every((id) => typeof id === 'string' && /^[\w-]{1,40}$/.test(id))) return null;
-  return { app: 'ourtown', version: 1, kv: Object.fromEntries(Object.entries(x.kv).filter(([k]) => k === 'family' || ids.some((id) => k === `town:${id}` || k === `time:${id}`))), played: x.played.filter((p) => ids.includes((p as { who?: unknown } | null)?.who as string)) };
+  return { app: 'ourtown', version: 1, kv: Object.fromEntries(Object.entries(x.kv).filter(([k]) => k === 'family' || ids.some((id) => k === `town:${id}` || k === `time:${id}` || k === `album:${id}`))), played: x.played.filter((p) => ids.includes((p as { who?: unknown } | null)?.who as string)) };
 }
 /** Replaces everything on this iPad with the backup. */
 export const restore = (b: Backup) => change((kv, played) => {
@@ -70,7 +70,7 @@ export const restore = (b: Backup) => change((kv, played) => {
 /** Forgets the town, play time and play notes of one player. family is what stays. */
 export const forget = (who: string, family: unknown) => change((kv, played) => {
   kv.put(family, 'family');
-  kv.delete(`town:${who}`); kv.delete(`time:${who}`);
+  kv.delete(`town:${who}`); kv.delete(`time:${who}`); kv.delete(`album:${who}`);
   const c = played.openCursor();
   c.onsuccess = () => {
     if (!c.result) return;

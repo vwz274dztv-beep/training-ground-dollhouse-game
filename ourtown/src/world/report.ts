@@ -50,6 +50,7 @@ export const TIPS: Record<string, string> = {
   'Decimals and money': 'Read two prices aloud in a shop and ask what they cost together.',
   'Ratio and per cent': 'Mix juice with 1 part to 3 parts water, then make double.',
   'Counting money': 'Pay for a pretend snack with real coins, in two different ways.',
+  'Playing as a team': 'Kick a ball together, and count only the passes: how many can you do without a stop?',
   'Directions on a map': 'Hold a map of your street so that north is up, and say which way the bakery is.',
   'Looking and remembering': 'Look at a table for ten seconds, turn around, and say what was on it.',
   'Giving change': 'Count up from the price to the coin you paid with.',

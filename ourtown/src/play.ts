@@ -1,4 +1,6 @@
 // One child's town: joins the rules, the 3D stage and the buttons.
+import type { Camera } from './snaps.ts';
+import type { Together } from './together.ts';
 import { Desk } from './desk.ts';
 import { Group, Vector3, type Object3D } from 'three';
 import { keepFelt, keepGame, keepNote, type Game, type Player } from './save/family.ts';
@@ -86,7 +88,7 @@ export class Play {
   counters: { bakery: Counter; market: Counter };
   /** The other places, and everything about living together. */
   life: Society;
-  careers: Careers; shops: Trade; desk: Desk; jam = new Jam(this); devices = new Home(this);
+  careers: Careers; shops: Trade; desk: Desk; jam = new Jam(this); /** Only during a visit: the ball, the fire and the picture that friends share. */ together: Together | null = null; /** The camera of the phone, while it is open. */ camera: Camera | null = null; devices = new Home(this);
   /** Out in the streets, on your own feet. */
   walk: Walk;
   /** In the market you can shop, or work at the till. */

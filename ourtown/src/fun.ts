@@ -45,7 +45,7 @@ export class Fun {
       if (this.at([FUN.slide[0], FUN.slide[1] + 0.8], 3.4)) return { name: 'Go down the slide', f: () => { this.on = { kind: 'slide', t: 0, n: 0 }; sfx.lift(); } };
       const s = this.swings.findIndex((_, i) => this.at([FUN.swing[0] + (i ? 1 : -1), FUN.swing[1]], 1.8));
       if (s >= 0) return { name: 'Swing', f: () => { const n = w.x > FUN.swing[0] ? 1 : 0; this.on = { kind: 'swing', t: 0, n }; this.swings[n].v = 1.6; sfx.giggle(); } };
-      if (this.at(FUN.fire, 2.9)) return { name: 'Sit by the fire', f: () => { this.on = { kind: 'sit', t: 0, n: w.x < FUN.fire[0] ? -1 : 1 }; sfx.tune(); } };
+      if (this.at(FUN.fire, 2.9)) return { name: 'Sit by the fire', f: () => { if (g.together) { g.together.sit(); return; } this.on = { kind: 'sit', t: 0, n: w.x < FUN.fire[0] ? -1 : 1 }; sfx.tune(); } };
       const b = BEDS.findIndex((q) => this.at(q, 1.05));
       if (b >= 0 && !g.visiting) {
         const r = ripe(t.garden[b]);
@@ -80,6 +80,7 @@ export class Fun {
       w.ry = 0; return true;
     }
     if (o.kind === 'swing') { const s = this.swings[o.n]; a.pose = 'sit'; w.x = s.g.position.x; w.z = FUN.swing[1]; const r = 2.1; p.to(w.x, 2.7 - Math.cos(s.a) * r - 0.42, w.z + Math.sin(s.a) * r, 0, true); p.rx = -s.a; p.g.rotation.x = -s.a; w.ry = 0; if (Math.abs(s.a) < 0.75) s.v += Math.sign(s.v || 1) * 0.9 * dt; return true; }
+    if (this.g.together) { [w.x, w.z] = this.g.together.place(o.n); w.ry = Math.atan2(FUN.fire[0] - w.x, FUN.fire[1] - w.z); a.pose = 'sit'; p.to(w.x, -0.08, w.z, w.ry); return true; }
     a.pose = 'sit'; w.x = FUN.fire[0] + o.n * 2; w.z = FUN.fire[1]; w.ry = -o.n * Math.PI / 2; p.to(w.x, -0.08, w.z, w.ry); return true;
   }
   tick(dt: number, here: boolean) {

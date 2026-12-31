@@ -3,6 +3,7 @@ import { isCar } from './world/goods.ts';
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import type { Play } from './play.ts';
 import { keepNote } from './save/family.ts';
+import { album, Camera, whereAmI } from './snaps.ts';
 import { feast } from './world/year.ts';
 import { setMood, sfx, speak } from './sound/sound.ts';
 import type { Mood } from './sound/music.ts';
@@ -17,6 +18,7 @@ import { DOORS, landAt, near, open } from './world/streets.ts';
 /** So many seconds outside are one day, also without a job. */
 const DAY = 200;
 export const RADIO: [Mood, string, string][] = [['town', 'Sunny Side', 'Happy tunes for the morning'], ['neon', 'Neon 88', 'Night drives and city lights'], ['breeze', 'Palm Breeze', 'Slow waves from the beach'], ['beat', 'Block Party', 'Drums for dancing'], ['island', 'Far Away', 'Tunes from the islands']];
+const CAM = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linejoin="round"><path d="M6 15h9l4-6h10l4 6h9v24H6z"/><circle cx="24" cy="26" r="7"/></svg>';
 export class Phone {
   group = new Group(); station: Mood = 'neon'; private page: HTMLElement | null = null; private clock = 0; private rang = ''; private job: Errand | null = null; private began = 0; private told = false;
   private pill = el('you pill'); private beam = new Mesh(new CylinderGeometry(1.1, 1.1, 9, 28, 1, true), new MeshBasicMaterial({ color: '#ff4fa3', transparent: true, opacity: 0.34, side: DoubleSide, blending: AdditiveBlending, depthWrite: false }));
@@ -40,7 +42,7 @@ export class Phone {
     if (ring) list.push(wide(waiting(t) ? 'You have news' : 'Somebody is calling', () => { sfx.lift(); this.answer(); }, 'sun'));
     if (t.fate.low) list.push(this.up(() => this.home()));
     const grid = el('apps'), app = (name: string, colour: string, icon: string, f: () => void) => { const b = button('', name, () => { sfx.lift(); f(); }, 'app'), i = el('icon'); i.innerHTML = icon; i.style.background = colour; b.append(i, name); grid.append(b); };
-    app('My life', '#e85a9c', ICON.heart, () => this.w.living.page(() => this.home())); app('Errands', '#ff7a1f', ICON.map, () => this.errands()); app('Cases', '#5d6470', ICON.hint, () => this.w.alive.page(() => this.home())); app('Radio', '#7b61e0', ICON.music, () => this.radio()); app('Town talk', '#ff4fa3', ICON.who, () => this.talk()); app('Ups and downs', '#1fae9b', ICON.dream, () => this.path()); if (feast(t) === 'halloween') app('Costumes', '#ff8a1f', ICON.shirt, () => this.w.living.costumes());
+    app('My life', '#e85a9c', ICON.heart, () => this.w.living.page(() => this.home())); app('Errands', '#ff7a1f', ICON.map, () => this.errands()); app('Cases', '#5d6470', ICON.hint, () => this.w.alive.page(() => this.home())); app('Camera', '#1d2350', CAM, () => { this.close(); new Camera(this.g, whereAmI(this.g)); }); app('My pictures', '#2b8a4e', ICON.friend, () => void album(this.g, () => this.home())); app('Radio', '#7b61e0', ICON.music, () => this.radio()); app('Town talk', '#ff4fa3', ICON.who, () => this.talk()); app('Ups and downs', '#1fae9b', ICON.dream, () => this.path()); if (feast(t) === 'halloween') app('Costumes', '#ff8a1f', ICON.shirt, () => this.w.living.costumes());
     app('My fans', '#e2466e', ICON.star, () => this.w.fame.page()); app('Big questions', '#5b46c9', ICON.hint, () => this.w.brains.page()); app('My animals', '#3fae7a', ICON.star, () => this.w.zoo.page()); if (canGuard(t)) app('My guards', '#1d2350', ICON.who, () => this.guards());
     app('My passport', '#2f8dcf', ICON.next, () => { document.querySelector('.page.phone')?.remove(); this.w.worlds.desk.passport(); }); app('My year', '#ff9d2e', ICON.sun, () => this.year()); app('Help in town', '#62a83c', ICON.who, () => this.w.fame.events());
     this.show('My phone', null, ...list, ...(l.debt || t.fate.low || ring ? [] : [el('', 'Nobody is calling. Go out and live your day!', 'p')]), grid);

@@ -72,6 +72,8 @@ export class Worlds {
 
   // ---- what the camera and the feet need to know
   get speed() { const l = this.land; return this.match ? this.football!.speed : this.riding ? 1.7 : l === 'moon' ? 0.85 : l === 'station' ? 0.62 : 1; }
+  /** Only the tests use this. */
+  get police() { return this.farm?.where().police ?? []; }
   get y() { const l = this.land; if (l === 'country') return this.farm?.y ?? -0.1; return this.riding ? 0.48 : l === 'station' ? (onDeck(this.w.z) ? 0.3 : 0.25) + Math.sin(this.clock * 1.3) * 0.13 : -0.1; }
   view(): { x: number; y: number; z: number; w: number; h: number; pitch: number } | null {
     const l = this.land, { x, z } = this.w; if (!isNew(l)) return null; if (l === 'country' && this.farm) return this.farm.view(); if (l === 'abroad' && this.trip) return this.trip.view(); const p = this.g.folk.me.p.g.position;

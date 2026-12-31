@@ -4,6 +4,7 @@ import { mendTime, type Felt, type Time } from '../world/report.ts';
 import { mendRound, type Round } from '../world/sort.ts';
 import { mendTill } from '../world/till.ts';
 import { mend, type Town } from '../world/town.ts';
+import { mendAlbum, type Picture } from '../world/together.ts';
 import { load, save } from './store.ts';
 
 export interface Player { id: string; name: string; mode: Mode; /** The month of the birthday, 1 to 12. It never leaves this iPad. */ born?: number }
@@ -29,5 +30,8 @@ export const keepFamily = (f: Family) => save('kv', f, 'family');
 export const keepGame = (p: Player, g: Game) => save('kv', g, `town:${p.id}`);
 export const keepNote = (p: Player, n: Note) => save('played', { who: p.id, ...n });
 export const keepFelt = (p: Player, f: Felt) => save('played', { who: p.id, ...f });
+/** Pictures with friends. They stay on this iPad. */
+export const openAlbum = async (p: Player) => mendAlbum(await load(`album:${p.id}`));
+export const keepAlbum = (p: Player, l: Picture[]) => save('kv', mendAlbum(l), `album:${p.id}`);
 export const openTime = async (p: Player) => mendTime(await load<Time>(`time:${p.id}`));
 export const keepTime = (p: Player, t: Time) => save('kv', t, `time:${p.id}`);

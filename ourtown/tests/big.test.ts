@@ -65,3 +65,6 @@ test('games and music between iPads: only known words travel', () => {
   for (const k of ['note', 'game']) { assert.ok(allowed(k, false, true) && allowed(k, true, true)); assert.ok(!allowed(k, false, false)); } for (const g of GAMES) assert.deepEqual(read(JSON.stringify({ k: 'game', game: g, s: 'end', n: 142.4, words: 'hi', f: 2 })), { k: 'game', game: g, s: 'end', n: 142, f: 2 });
   for (const m of [{ k: 'game', game: 'x', s: 'ask', n: 0 }, { k: 'game', game: 'race', s: 'hello', n: 0 }, { k: 'note', tool: 'horn', n: 3 }, { k: 'note', tool: 'piano', n: 'x' }]) assert.equal(read(JSON.stringify(m)), null);
 });
+test('a car on the country road never jumps, and its nose always points where it drives', () => {
+  for (const l of LOOPS) for (let s = 0; s < 700; s += 0.1) { const a = along(l, s), b = along(l, s + 0.1), d = Math.hypot(b.x - a.x, b.z - a.z); assert.ok(d > 0.09 && d < 0.105, `step ${d} at ${s}`); assert.ok(Math.sin(a.ry) * (b.x - a.x) + Math.cos(a.ry) * (b.z - a.z) > 0.99 * d, `sideways at ${s}`); }
+});
