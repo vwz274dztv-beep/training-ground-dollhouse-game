@@ -50,7 +50,7 @@ export const DRESS: Record<FolkId, Dress> = {
 };
 // The stranger looks like anybody else. It is what somebody asks that counts, not how they look.
 const STRANGER: Dress = { skin: '#f0c39a', hair: '#7b4a2a', style: 'short', top: '#4fb0f0', legs: '#4b3a86' };
-export const NAMES: Record<Door, string> = { home: 'My house', bakery: 'Bakery', market: 'Market', post: 'Post office', bank: 'Bank', hall: 'Town hall', park: 'Help in the park', school: 'School', film: 'Film studio', law: 'Police station', music: 'Music hall', sport: 'Sports club', arena: 'Arena', fight: 'Fight school', beauty: 'Beauty parlour', hotel: 'Grand hotel', dine: 'Restaurant Luna', paws: 'Dog boutique', teen: 'NOVA fashion', ski: 'Snow shop', books: 'Book shop', college: 'College', jobs: 'Job centre', clothes: 'Clothes shop', food: 'Supermarket', gadgets: 'Gadget shop', hospital: 'Hospital', tower: 'Airport tower', toys: 'Toy shop', office: 'Design office', eat: 'Restaurant', fire: 'Fire station', bikes: 'Bike shop', pets: 'Pets and vet', news: 'Town paper', lux: 'Maison Lumi', jewel: 'Golden Hour', cars: 'Velvet Motors' };
+export const NAMES: Record<Door, string> = { home: 'My house', bakery: 'Bakery', market: 'Market', post: 'Post office', bank: 'Bank', hall: 'Town hall', park: 'Help in the park', school: 'School', film: 'Film studio', law: 'Police station', music: 'Music hall', sport: 'Sports club', arena: 'Arena', fight: 'Fight school', beauty: 'Beauty parlour', hotel: 'Grand hotel', dine: 'Restaurant Luna', paws: 'Animal clothes', teen: 'NOVA fashion', ski: 'Snow shop', books: 'Book shop', college: 'College', jobs: 'Job centre', clothes: 'Clothes shop', food: 'Supermarket', gadgets: 'Gadget shop', hospital: 'Hospital', tower: 'Airport tower', toys: 'Toy shop', office: 'Design office', eat: 'Restaurant', fire: 'Fire station', bikes: 'Bike shop', pets: 'Pets and vet', news: 'Town paper', lux: 'Maison Lumi', jewel: 'Golden Hour', cars: 'Velvet Motors' };
 const GROUND = new Plane(new Vector3(0, 1, 0), 0), RUN = 5.2, STROLL = 1.5;
 interface Walker { id: FolkId; a: Person; p: Puppet; x: number; z: number; path: Spot2[]; wait: number; said: number; mark: Group }
 
@@ -134,6 +134,7 @@ export class Walk {
     const land = landAt(this.x, this.z), e = this.edge, low = (e.z[0] + e.z[1]) / 2;
     if (land !== 'town') for (const d of Object.keys(DOORS) as Door[]) if (landAt(...DOORS[d]) === land) { const p = wide(NAMES[d], () => this.g.enter(d), 'place'); this.g.layer.append(p); this.g.pins.push({ e: p, at: new Vector3(DOORS[d][0], 3.9, DOORS[d][1] - 4.4) }); }
     for (const [name, at] of Object.entries(land === 'town' ? TRIPS : FAR_TRIPS[land])) { const e = wide(name, () => { [this.x, this.z] = at; this.g.go('walk'); this.g.frameView(true); }, 'place'); this.g.layer.append(e); this.g.pins.push({ e, at: new Vector3(at[0], 1.6, at[1]) }); }
+    if (land === 'country') { const e = wide('Home to Our Town', () => { this.g.go('walk'); this.worlds.farm?.home(); }, 'place sun'); this.g.layer.append(e); this.g.pins.push({ e, at: new Vector3(1208, 1.6, 440) }); }
     for (const [name, way, side] of [['Look left', -1, 'west'], ['Look right', 1, 'east'], [land === 'town' ? 'Look at the sea' : 'Look down', 0, 'south']] as const) { const b = button(ICON.next, name, () => { if (way) this.map_.x += way * e.s; else if (land === 'hills') this.map_.z = this.map_.z > e.z[1] - 6 ? e.z[0] : Math.min(e.z[1], this.map_.z + 33); else this.map_.z = this.map_.z > low ? e.z[0] + (land === 'town' ? 4.6 : 0) : e.z[1]; this.pan(0, 0); this.g.stage.follow(this.map_.x, this.map_.z, 0.8); this.turns(); sfx.lift(); }, `arrow sun ${side}`); this.act.parentElement!.append(b); this.arrows.push(b); } this.turns();
     const b = wide('Walk around', () => this.g.go('walk'), 'sun'); this.act.replaceChildren(b); this.g.pins.push({ e: this.tag(), at: this.me.p.g.position });
   }
@@ -146,7 +147,7 @@ export class Walk {
   private tag() { const e = el('you', 'You'); this.g.layer.append(e); return e; }
   /** Puts the child down somewhere in the streets, for example next to a friend. */
   stand(x: number, z: number) { if (this.here) this.leave('walk'); [this.x, this.z] = near(this.t, x + 1.1, z > 42 && z < 200 ? 42 : z + 0.4); this.g.go('walk'); this.g.frameView(true); this.arrive(); }
-  get ride(): Ride { return this.lands.water.boat ?? (this.lands.riding ? 'deer' : this.fun.riding ? 'scooter' : this.bag.ride); }
+  get ride(): Ride { return this.lands.water.boat ?? (this.worlds.farm?.stable.on ? this.worlds.farm.stable.on.id : this.lands.riding ? 'deer' : this.fun.riding ? 'scooter' : this.bag.ride); }
   enter() {
     if (!this.lands.water.boat && !open(this.t, this.x, this.z)) [this.x, this.z] = near(this.t, this.x, this.z);
     this.pad.hidden = false; this.rest();
@@ -374,7 +375,7 @@ export class Walk {
   }
   /** Only the tests use this. */
   where(what: string) {
-    if (!what) return null; if (what.startsWith('alive:')) { this.alive.start(what.slice(6)); return null; } if (what === 'alive') return this.alive.where() as never; if (what === 'wheels') return { x: this.x, z: this.z, v: this.wheels.q.v, alt: this.wheels.alt, battery: this.wheels.battery }; if (what.startsWith('party:to')) { this.t.globe.at = what.slice(8) as never; return null; } if (what === 'patrol:on') { this.patrol.off = false; return null; } if (what === 'patrol') return this.patrol.where(); if (what.startsWith('plot:')) { const q = PLOT_AT[+what.slice(5)]; return { x: q[0], z: q[1] } as never; } if (what === 'film') return this.worlds.farm?.film.where() as never; if (what === 'party') return this.party.where() as never; const [k, v] = what.split(':'), f = this.folk.find((q) => q.id === v);
+    if (!what) return null; if (what.startsWith('alive:')) { this.alive.start(what.slice(6)); return null; } if (what === 'alive') return this.alive.where() as never; if (what === 'stable') return (this.worlds.farm?.stable.where() ?? null) as never; if (what === 'wheels') return { x: this.x, z: this.z, v: this.wheels.q.v, alt: this.wheels.alt, battery: this.wheels.battery }; if (what.startsWith('party:to')) { this.t.globe.at = what.slice(8) as never; return null; } if (what === 'patrol:on') { this.patrol.off = false; return null; } if (what === 'patrol') return this.patrol.where(); if (what.startsWith('plot:')) { const q = PLOT_AT[+what.slice(5)]; return { x: q[0], z: q[1] } as never; } if (what === 'film') return this.worlds.farm?.film.where() as never; if (what === 'party') return this.party.where() as never; const [k, v] = what.split(':'), f = this.folk.find((q) => q.id === v);
     if (k === 'folk') return { x: f!.x, z: f!.z };
     if (v === 'thief') return this.lands.robber;
     if (v === 'police') return { town: this.lands.police, country: this.worlds.police };

@@ -13,13 +13,13 @@ import { BEST, close, tonight, type From, type Guest } from './world/ending.ts';
 import { CARDS } from './world/fate.ts';
 import { FUN } from './world/streets.ts';
 
-const [X, Z] = FUN.fire, NANA: Dress = { skin: '#f0c39a', hair: '#e8e4ee', style: 'bob', top: '#3fae7a', legs: '#4b3a86' }, BO: Dress = { skin: '#e0a272', hair: '#c25b2d', style: 'bun', top: '#ff9d2e', legs: '#3a55b8', hat: 'hard' };
+const [X, Z] = FUN.fire; export const NANA: Dress = { skin: '#f0c39a', hair: '#e8e4ee', style: 'bob', top: '#3fae7a', legs: '#4b3a86' }; const BO: Dress = { skin: '#e0a272', hair: '#c25b2d', style: 'bun', top: '#ff9d2e', legs: '#3a55b8', hat: 'hard' };
 const TOWN: Record<'mayor' | 'police', Dress> = { mayor: { skin: '#a86b43', hair: '#e8e4ee', style: 'curly', top: '#e4603f', legs: '#2d2350' }, police: { skin: '#8a5636', hair: '#2d1b3d', style: 'short', top: '#3a55b8', legs: '#1d2350', hat: 'police' } };
 const RIO: Dress = { skin: '#8a5636', hair: '#ff4fa3', style: 'spiky', top: '#2d2350', legs: '#4b3a86' };
 const look = (id: string, f: From): Dress => id === 'secret' ? RIO : 'folk' in f ? DRESS[f.folk] : 'person' in f ? (PEOPLE[f.person].dress as Dress) : 'card' in f ? CARDS[f.card].d : 'doubter' in f ? LOOKS[f.doubter] : TOWN[f.town];
 /** Shines by itself, also in the dark. */
-const GLOW = new MeshBasicMaterial({ vertexColors: true }), glow = (m: Mesh) => { m.material = GLOW; m.castShadow = m.receiveShadow = false; return m; };
-const lantern = () => drawn('skylight', (k) => { k.tube(0, 0, 0, 0.15, 0.34, '#ffb347', { r2: 0.2, glow: 1.5 }).tube(0, 0, 0.33, 0.2, 0.05, '#ff8a3d', { r2: 0.12, glow: 1.3 }).tube(0, 0, -0.03, 0.1, 0.04, '#8a5636'); });
+export const GLOW = new MeshBasicMaterial({ vertexColors: true }), glow = (m: Mesh) => { m.material = GLOW; m.castShadow = m.receiveShadow = false; return m; };
+export const lantern = () => drawn('skylight', (k) => { k.tube(0, 0, 0, 0.15, 0.34, '#ffb347', { r2: 0.2, glow: 1.5 }).tube(0, 0, 0.33, 0.2, 0.05, '#ff8a3d', { r2: 0.12, glow: 1.3 }).tube(0, 0, -0.03, 0.1, 0.04, '#8a5636'); });
 
 interface One { a: Person; p: Puppet; at: [number, number]; here: boolean }
 export class Ending {

@@ -149,7 +149,7 @@ export class Person extends Group {
   private shins: Mesh[] = [];
   private lids: Mesh;
   pose: 'stand' | 'up' | 'sit' | 'hold' | 'wave' | 'lie' = 'stand';
-  walking = false;
+  walking = false; /** In a saddle: one leg on each side. */ astride = false;
   private t = Math.random() * 9;
   private blink = 2;
   private sink = 0; private hips = [0, 0]; private knees = [0, 0];
@@ -245,8 +245,8 @@ export class Person extends Group {
     this.neck.rotation.set(s.nod, s.look, s.roll, 'YXZ');
     const c = s.crouch, thigh = -0.95 * c, knee = 1.65 * c;
     this.legs.forEach((l_, n) => {
-      const i = n ? 1 : -1, x = pose === 'sit' ? -1.45 : pose === 'up' ? Math.sin(t * 15 + n * 3) * 0.4 : -swing * i, bend = pose === 'sit' ? 1.4 : pose === 'up' ? 0.3 : walking ? 0.12 + Math.max(0, Math.cos(step) * i) * 0.85 : 0;
-      this.hips[n] += (x - this.hips[n]) * ease; this.knees[n] += (bend - this.knees[n]) * ease; l_.rotation.set(this.hips[n] + thigh - s.lean, -s.twist, 0); this.shins[n].rotation.x = this.knees[n] + knee;
+      const i = n ? 1 : -1, x = pose === 'sit' ? (this.astride ? -0.95 : -1.45) : pose === 'up' ? Math.sin(t * 15 + n * 3) * 0.4 : -swing * i, bend = pose === 'sit' ? (this.astride ? 1.05 : 1.4) : pose === 'up' ? 0.3 : walking ? 0.12 + Math.max(0, Math.cos(step) * i) * 0.85 : 0;
+      this.hips[n] += (x - this.hips[n]) * ease; this.knees[n] += (bend - this.knees[n]) * ease; l_.rotation.set(this.hips[n] + thigh - s.lean, -s.twist, this.astride && pose === 'sit' ? i * 0.42 : 0); this.shins[n].rotation.x = this.knees[n] + knee;
     });
     this.sink += ((pose === 'sit' ? SINK : 0) - this.sink) * ease;
     // The back bends at the hips, and the feet stay where they are.

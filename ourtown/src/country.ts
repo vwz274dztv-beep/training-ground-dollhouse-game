@@ -8,8 +8,9 @@ import { produce, sprout } from './three/farm.ts';
 import { Person, type Dress } from './three/person.ts';
 import { car, Crowd, type One } from './three/venues.ts';
 import { animal, pace } from './three/zoo.ts';
-import { button, el, wide } from './ui.ts';
+import { button, el, ICON, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
+import { post, Stable } from './stable.ts';
 import { Shoot } from './shoot.ts';
 import { along, BOXES, CONES, FARM, lamp, LIGHTS_AT, LOOPS, PLOT_AT, POND2, TOWNY, type P2 } from './world/country.ts';
 import { ANIMALS, buyer, CROP_IDS, CROPS, food, gather, grown, guesses, pick, sell, sow, total, water, type Food, type Giver } from './world/farm.ts';
@@ -29,9 +30,11 @@ export class Countryside {
     LOOPS.forEach((loop, i) => { for (let n = 0; n < (i === 2 || i === 3 ? 4 : 3); n++) { const police = n === 0 && i % 2 === 0, m = new Group().add(turned(police ? policeCar() : car(['#ff5d5d', '#4fb0f0', '#ffc83d', '#ffffff', '#1fae9b', '#b79bff', '#ff9d2e'][(i * 3 + n) % 7]))), s = n * 88 + i * 21; this.cars.push({ p: new Puppet(m), loop, s, v: 0, at: along(loop, s), police }); this.group.add(m); } });
     const beast = (id: Parameters<typeof animal>[0], at: readonly [number, number], n: number, r: number, size: number) => { for (let i = 0; i < n; i++) { const g = animal(id), x = at[0] + Math.sin(i * 2.4) * r * 0.7, z = at[1] + Math.cos(i * 2.4) * r * 0.7; g.scale.setScalar(size); g.position.set(x, -0.1, z); this.group.add(g); this.beasts.push({ g, x, z, ry: i, home: [at[0], at[1]], r, go: null, wait: i }); } };
     beast('rooster', FARM.hens, 1, 2.6, 1.1); beast('chick', FARM.hens, 4, 2.8, 1.2); beast('calf', FARM.cow, 2, 2.4, 1.5); beast('lamb', FARM.sheep, 3, 2.6, 1.15); beast('pony', [1318, 480], 1, 2.2, 1.2); beast('duckling', [1477, 463], 3, 1.6, 1.1);
-    this.film = new Shoot(g, w); this.group.add(this.film.group); CONES.forEach(([x, z], i) => this.cones.push({ m: this.c.cones[i], x, z, vx: 0, vz: 0, spin: 0, hit: false }));
+    this.film = new Shoot(g, w); this.group.add(this.film.group); this.stable = new Stable(g, w); this.group.add(this.stable.group); for (const [words, x, z, wide_, c] of [['← Our Town', C0 + 3, 435.6, 3.6, '#7b61e0'], ['← Our Town', 1226, 445.4, 3.6, '#7b61e0'], ['Horse stable ↓', 1238.4, 445.4, 4.2, '#7a3f24'], ['Horse stable ↑', 1269, 515.6, 4.2, '#7a3f24']] as [string, number, number, number, string][]) { const m = post(words, wide_, c); m.position.set(x, -0.1, z); this.group.add(m); } this.homeward.append(el('', 'Home', 'span')); this.homeward.hidden = true; g.layer.append(this.homeward); CONES.forEach(([x, z], i) => this.cones.push({ m: this.c.cones[i], x, z, vx: 0, vz: 0, spin: 0, hit: false }));
   }
-  film: Shoot;
+  film: Shoot; stable: Stable;
+  /** The way home is always on the screen, wherever you are out here. */
+  private homeward = button(ICON.home, 'Home to Our Town', () => this.home(), 'homeward sun');
   private get t() { return this.g.t; }
   private at = (p: readonly [number, number], r: number) => Math.hypot(p[0] - this.w.x, p[1] - this.w.z) < r;
   private say(id: string, words: string, r: [string, () => void][] = [], small = '') { this.w.talk2(this.folk.get(id)!, words, r, PEOPLE[id].name, small); }
@@ -41,7 +44,8 @@ export class Countryside {
   private lean = 0;
   private lift_(dt: number) { const { x, z } = this.w, hid = BOXES.some((b) => b[3] - b[2] > 4 && x > b[0] - 5 && x < b[1] + 5 && b[2] > z - 1 && b[2] - z < 15); this.lean += ((hid ? 1 : 0) - this.lean) * Math.min(1, dt * 2.6); }
   view() { if (this.film.on) return this.film.view(); const { x, z } = this.w, over = this.lean * 0.62; return this.up ? { x, y: 7.4, z, w: 46, h: 26, pitch: 0.2 } : { x, y: this.w.bag.driving ? 1.6 + this.w.wheels.alt * 0.6 : 1.5, z, w: this.w.bag.driving ? 22 : 17, h: this.w.bag.driving ? 13 : 11, pitch: (this.w.bag.driving ? 0.62 : 0.42) + over }; }
-  get y() { return this.up ? 7.2 : -0.1; }
+  get y() { return this.up ? 7.2 : this.stable.y; }
+  get speed() { return this.stable.speed; }
   /** Is another car just there? */
   inWay(x: number, z: number) { return this.cars.some((c) => Math.hypot(c.at.x - x, c.at.z - z) < 1.9 && Math.hypot(c.at.x - x, c.at.z - z) < Math.hypot(c.at.x - this.w.x, c.at.z - this.w.z)); }
   /** Whoever hears a horn makes room. */
@@ -51,6 +55,7 @@ export class Countryside {
   action(): Act {
     const { t, w } = this, drives = w.bag.driving; if (this.film.on) return this.film.action(); { const c = drives ? null : this.film.action(); if (c) return c; }
     if (this.up) return { name: 'Climb down', f: () => { this.up = false; [w.x, w.z] = [TOWNY.tower[0], TOWNY.tower[1]]; sfx.land(); } };
+    { const s = this.stable.action(); if (s) return s; }
     if (Math.abs(w.x - C0) < 8 && Math.abs(w.z - 440) < 7) return { name: drives ? 'Drive home to Our Town' : 'Walk home to Our Town', f: () => this.home() };
     if (drives) { if (this.at(TOWNY.fuel, 7)) return { name: 'Charge the battery', f: () => { w.wheels.charge(); sfx.count(7); w.think('Full again! These roofs catch the sun, and the sun sends no bill.'); } }; if (this.at(TOWNY.wash, 6)) return { name: this.washing > 0 ? '' : 'Wash the car', f: () => { this.washing = 4; sfx.blend(); this.g.later(3.6, () => { sfx.cheer(); w.think('It shines like new! And the wash uses its water again and again.'); }); } }; return null; }
     for (const [id, f] of Object.entries(PEOPLE)) if (this.at(f.at, 2.2)) return { name: `Talk to ${f.name}`, f: () => this.talk(id) };
@@ -61,7 +66,7 @@ export class Countryside {
     if (this.at(TOWNY.camp, 4)) return { name: 'Roast a marshmallow', f: () => { sfx.munch(); this.g.folk.me.p.boing(5); w.think(['Golden outside, soft inside. The trick is patience.', 'The fire crackles, and an owl says hello.', 'Never leave a fire alone. Water on it, and then once more.'][Math.floor(this.clock) % 3]); } };
     if (Math.abs(w.x - POND2.x) < 1.6 && w.z > 458 && w.z < 476) return { name: 'Feed the ducks', f: () => { sfx.quack(); w.think('Oats, not bread! Bread fills their tummies, but it does not make them strong.'); } }; if (this.at(TOWNY.beach, 9)) return { name: 'Collect a shell', f: () => { sfx.count(4); w.think(['A spiral! Snails build their house in circles, a little bigger each time.', 'I hear the sea in it. It is really the air around me.', 'A shell with a hole: somebody makes a necklace of it.'][Math.floor(this.clock / 2) % 3]); } }; return null;
   }
-  private home() { const { w } = this; w.lands.travel('bus', [138, 7.4], 'Home to Our Town!'); }
+  home() { const { w } = this; if (this.g.place !== 'walk') this.g.go('walk'); this.up = false; this.stable.off(); w.lands.travel('bus', [138, 7.4], 'Home to Our Town!'); }
 
   // ---- the farm
   private seeds(n: number) { const t = this.t, grid = el('grid'), page = this.page('What do you sow?', grid, wide('Not now', () => page.remove())); for (const c of CROP_IDS) { const q = CROPS[c], b = button('', `${q.name}, ${q.seed ? `${q.seed} coins` : 'free'}`, () => { if (!sow(t, n, c)) { sfx.giggle(); b.classList.add('short'); return; } page.remove(); sfx.dress(); this.save(true); this.w.think(`${q.many} are in the ground. Now they need water!`); }, `card ${t.coins < q.seed ? 'short' : ''}`); b.append(this.g.picture(`farm${c}`, () => produce(c), '#eef9e2'), el('', q.name, 'span'), el('', `${q.seed ? `${q.seed} coins` : 'Free'} · gives ${q.gives}`, 'small')); grid.append(b); } }
@@ -85,7 +90,7 @@ export class Countryside {
 
   // ---- every moment
   tick(dt: number, here: boolean) {
- this.lift_(dt); this.film.tick(dt, here); for (const f of this.c.far) { const c = f.m.boundingSphere!.center; f.m.visible = Math.hypot(c.x - this.w.x, c.z - this.w.z + (c.z < this.w.z ? 0 : 30)) < f.r; }    this.clock += dt; const { w, t } = this, X = w.x, Z = w.z; for (const s of this.c.sails) s.rotation.z += dt * 0.5;
+ this.lift_(dt); this.film.tick(dt, here); this.stable.tick(dt, here); this.homeward.hidden = !(here || this.g.place === 'town') || this.film.on || w_busy(this.w); for (const f of this.c.far) { const c = f.m.boundingSphere!.center; f.m.visible = Math.hypot(c.x - this.w.x, c.z - this.w.z + (c.z < this.w.z ? 0 : 30)) < f.r; }    this.clock += dt; const { w, t } = this, X = w.x, Z = w.z; for (const s of this.c.sails) s.rotation.z += dt * 0.5;
     const l = lamp(this.clock), now = l.we + l.ns; if (now !== this.seen) { this.seen = now; for (const q of this.c.lights) { q.g.clear(); q.g.add(light3(l[q.way])); } }
     for (const [id, f] of Object.entries(PEOPLE)) { const a = this.folk.get(id)!, d = Math.hypot(f.at[0] - X, f.at[1] - Z), want = here && d < 4 ? Math.atan2(X - f.at[0], Z - f.at[1]) : 0.12; a.rotation.y += Math.atan2(Math.sin(want - a.rotation.y), Math.cos(want - a.rotation.y)) * Math.min(1, dt * 7); a.visible = d < 60; if (d < 28) a.tick(dt); }
     // Plants change their picture only when they have grown a step.
@@ -98,7 +103,8 @@ export class Countryside {
     if (this.washing > 0) this.washing -= dt; const me = this.g.folk.me; if (this.up) { me.a.pose = 'stand'; me.p.to(TOWNY.tower[0], 7.2, TOWNY.tower[1] - 4 + 0.6, 0, true); }
   }
   carry(dt: number) { if (this.film.on) return this.film.carry(dt); if (!this.up) return false; const { w } = this; [w.x, w.z] = [TOWNY.tower[0], TOWNY.tower[1] - 3.4]; return true; }
-  leave() { this.up = false; this.film.leave(); }
-  where() { return { x: this.w.x, z: this.w.z, v: this.w.wheels.q.v, alt: this.w.wheels.alt, cars: this.cars.length, police: this.cars.filter((c) => c.police).map((c) => c.at), ...this.film.where() }; }
+  leave() { this.up = false; this.film.leave(); this.stable.off(); this.homeward.hidden = true; }
+  where() { return { x: this.w.x, z: this.w.z, v: this.w.wheels.q.v, alt: this.w.wheels.alt, cars: this.cars.length, police: this.cars.filter((c) => c.police).map((c) => c.at), ...this.film.where(), ...this.stable.where() }; }
 }
+const w_busy = (w: Walk) => w.lands.busy;
 const C0 = GATES.country[0] - 34, turned = (m: Object3D) => { m.rotation.y = -Math.PI / 2; m.position.y = -0.02; return m; };

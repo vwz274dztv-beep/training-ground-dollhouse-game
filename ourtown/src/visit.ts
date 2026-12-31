@@ -15,10 +15,12 @@ import { boat, deer } from './three/venues.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import { tall } from './world/career.ts';
 import { landAt } from './world/streets.ts';
+import { mount, pace, saddleTop } from './three/zoo.ts';
+import { MOUNTS, type MountId } from './world/stable.ts';
 import { Duel } from './duel.ts';
 import { Together } from './together.ts';
 import { front, moveNext, type Front } from './world/street.ts';
-import { borrowed, colour, END, FRIENDS, PICTURES, read, shown, Trail, VERSION, type At, type Deed, type Guise, type Msg, type Ride } from './world/visit.ts';
+import { borrowed, colour, COLOURS, END, FRIENDS, PICTURES, read, shown, Trail, VERSION, type At, type Deed, type Guise, type Msg, type Ride } from './world/visit.ts';
 
 const MODEL: Record<(typeof PICTURES)[number], () => Object3D> = { ball: () => item('ball'), cat: () => item('cat', '#ff9d4d'), duck, balloon: () => balloon('#ff5d5d'), carrot, boat: () => boat('sail'), plant: () => item('plant'), bell, sheep, scooter, lamp: () => item('lamp'), cake: () => bake('cupcake') };
 const WORDS: Record<number, string> = {
@@ -26,10 +28,11 @@ const WORDS: Record<number, string> = {
   [END.old]: 'One iPad has an older town. Close the game on both iPads, open it again, and try once more.', [END.full]: 'This town is full right now. Try again later.', [END.much]: 'Something went wrong. Please try again.', [END.left]: 'The door is closed now. Try again later.',
   [END.many]: 'This town is open for up to four children. Ask a grown-up: they can allow it in the grown-up area.',
 };
-const SILENT = 20_000, COLOURS = ['#e2466e', '#2f6fd6', '#2b8a4e', '#b45a00'];
+const isMount = (r: string): r is MountId => r in MOUNTS;
+const SILENT = 20_000;
 /** Another child, drawn from the few numbers that arrive. */
 class Friend {
-  a: Person; p: Puppet; trail = new Trail(); tag = el('you friend'); ride: Ride = ''; inside = false; heard = performance.now(); private seat = new Group(); private joined = false; private hands: At['act']; private px = 0; private pz = 0;
+  a: Person; p: Puppet; trail = new Trail(); tag = el('you friend'); ride: Ride = ''; inside = false; heard = performance.now(); private seat = new Group(); private joined = false; private hands: At['act']; private pace = 0; private px = 0; private pz = 0;
   constructor(public id: number, public name: string, public dress: Guise, public size: number) { this.a = new Person(dress); this.p = new Puppet(this.a); this.tag.textContent = name; this.a.visible = false; this.tag.style.background = COLOURS[colour(id)]; }
   join(g: Play) { this.joined = true; g.world.add(this.a, this.seat); g.layer.prepend(this.tag); /* below the speech bubbles */ }
   gone() { this.a.removeFromParent(); this.seat.removeFromParent(); this.tag.remove(); }
@@ -38,8 +41,8 @@ class Friend {
     const s = this.trail.at(performance.now()), { a, p } = this; if (!s) return;
     a.visible = true; if (s.act !== this.hands) { this.hands = s.act; if (s.act && a.doing?.m !== s.act) a.act(s.act); } a.pose = s.pose; a.walking = s.walk; p.want = this.size * (g.place === 'town' ? 1.9 : 1); p.rx = s.pose === 'lie' ? -Math.PI / 2 : 0;
     p.to(s.x, s.y, s.z, s.r, true); p.tick(dt); a.tick(dt);
-    if (s.ride !== this.ride) { this.ride = s.ride; this.seat.clear(); if (s.ride) { const own = s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || isCar(s.ride), m = s.ride === 'scooter' ? scooter() : s.ride === 'deer' ? deer() : s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || isCar(s.ride) ? gear(s.ride) : boat(s.ride); if (!own && s.ride !== 'scooter' && s.ride !== 'deer') m.rotation.y = Math.PI; this.seat.add(m); } }
-    this.seat.position.set(s.x, (isCar(s.ride) || ['scooter', 'bike', 'skate', 'skis'].includes(s.ride)) ? -0.12 : s.ride === 'deer' ? -0.1 : -0.14, s.z); this.seat.rotation.y = s.r; if (isCar(s.ride)) { const c = cockpit(s.ride), d = Math.hypot(s.x - this.px, s.z - this.pz); a.drive = { x: c.x, z: c.z, turn: 0 }; roll(this.seat.children[0], d < 2 ? d : 0, 0); } else a.drive = null; this.px = s.x; this.pz = s.z;
+    if (s.ride !== this.ride) { this.ride = s.ride; this.seat.clear(); if (s.ride) { const own = s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || isCar(s.ride), m = isMount(s.ride) ? mount(s.ride) : s.ride === 'scooter' ? scooter() : s.ride === 'deer' ? deer() : s.ride === 'bike' || s.ride === 'skate' || s.ride === 'skis' || isCar(s.ride) ? gear(s.ride) : boat(s.ride); if (!own && !isMount(s.ride) && s.ride !== 'scooter' && s.ride !== 'deer') m.rotation.y = Math.PI; this.seat.add(m); } }
+    this.seat.position.set(s.x, (isCar(s.ride) || ['scooter', 'bike', 'skate', 'skis'].includes(s.ride)) ? -0.12 : s.ride === 'deer' ? -0.1 : isMount(s.ride) ? s.y - saddleTop(s.ride) + 0.46 * this.p.want : -0.14, s.z); a.astride = isMount(s.ride); if (isMount(s.ride)) { const d = Math.hypot(s.x - this.px, s.z - this.pz); this.pace += ((d < 2 && dt > 0 ? d / dt : 0) - this.pace) * Math.min(1, dt * 6); if (dt > 0) pace(this.seat.children[0] as Group, dt, this.pace < 0.08 ? 0 : this.pace); } this.seat.rotation.y = s.r; if (isCar(s.ride)) { const c = cockpit(s.ride), d = Math.hypot(s.x - this.px, s.z - this.pz); a.drive = { x: c.x, z: c.z, turn: 0 }; roll(this.seat.children[0], d < 2 ? d : 0, 0); } else a.drive = null; this.px = s.x; this.pz = s.z;
     const { w, h } = g.stage, q = g.stage.point(a.position.clone().add(new Vector3(0, 2.1 * p.size, 0))); // the name waits at the edge when the friend is far away
     const near = Math.abs(q.x - w / 2) < w * 3 && landAt(s.x, s.z) === landAt(g.stage.focus.x, g.stage.focus.z); this.tag.style.visibility = near ? '' : 'hidden';
     this.tag.style.left = `${Math.max(8, Math.min(w - this.tag.offsetWidth - 8, q.x - this.tag.offsetWidth / 2))}px`; this.tag.style.top = `${Math.max(96, Math.min(h - 46, q.y - this.tag.offsetHeight))}px`;

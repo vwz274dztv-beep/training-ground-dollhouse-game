@@ -28,6 +28,8 @@ An original, offline 3D town for the iPad. Children earn coins by working, then 
 - On board (`src/cabin.ts`, `src/three/cabin.ts`, `src/world/cabin.ts`): the flight is a place. You find your seat, put the belt on and climb; the crew serves two courses in economy and five in business, where the seat turns into a bed. Window, film, washroom, kitchen (the trolley job: counting, or fractions) and cockpit. The ticket stays saved until you land, so a closed app opens again on board.
 - `src/three/cars.ts` every car you can drive, with a cabin, a steering wheel and turning wheels; `src/smoke.ts` exhaust, hot tyres and chimneys
 - `src/three/moves.ts` how people move: waving, shaking hands, picking up, working, talking with their hands
+- `src/tale.ts` "The evening of lights", a story for two to four friends: nobody finds their own lantern, and the sky lights up only when every lantern burns; its rules are in `src/world/tale.ts`
+- `src/stable.ts` the horse stable in the countryside: feeding, riding and five low fences; its rules are in `src/world/stable.ts`. The way home from the countryside is the "Home" button of `src/country.ts`
 - `src/snaps.ts` the camera of the phone and the album; `src/together.ts` what friends do together: football, campfire, pictures, a handshake
 - `src/visit.ts` visits between two, three or four iPads: the picture code, the knock, the friends in the streets; rules in `src/world/visit.ts`
 - `server/room.ts` the little room on Cloudflare (free plan) that passes messages between two iPads and stores no names, looks or towns

@@ -5,6 +5,7 @@ import type { Play } from './play.ts';
 import { keepAlbum, keepNote, openAlbum } from './save/family.ts';
 import { note, sfx } from './sound/sound.ts';
 import { flash, names, print } from './snaps.ts';
+import { Tale } from './tale.ts';
 import { drawn } from './three/models.ts';
 import { el, wide } from './ui.ts';
 import { aim, centre, GOALS, heir, kick, newBall, newer, pads, PLACES, readSong, ROAST, roll, scored, seat, sits, songAt, spot, teamNote, turn, type Ball } from './world/together.ts';
@@ -20,18 +21,19 @@ const stick = (brown: number) => drawn(`marsh${brown}`, (k) => { k.link([0, 0, 0
 export class Together {
   group = new Group(); private ball: Ball = newBall(); private told = 0; private rest = 0;
   private match: { a: number[]; b: number[]; wait: number; began: number; said: number } | null = null; private hud = el('duel score');
-  private song = -1; private at = 0; private sung = 0; private brown = -1; private stick = new Group(); private sparks: { m: Mesh; t: number; x: number; z: number; v: number }[] = []; private fire = el('fireside'); private drawn = ''; private words = ''; private dark = false;
+  private song = -1; private at = 0; private sung = 0; private brown = -1; private stick = new Group(); private sparks: { m: Mesh; t: number; x: number; z: number; v: number }[] = []; private fire = el('fireside'); private drawn = ''; private words = ''; private dark = false; private tale: Tale;
   private snap: { ids: number[]; place: number; lead: number; count: number; from?: number; bar: HTMLElement } | null = null;
-  constructor(private ui: HTMLElement, private l: Ties) { this.hud.hidden = this.fire.hidden = true; ui.append(this.hud, this.fire); this.group.add(this.stick); }
+  constructor(private ui: HTMLElement, private l: Ties) { this.hud.hidden = this.fire.hidden = true; ui.append(this.hud, this.fire); this.tale = new Tale(ui, l); this.group.add(this.stick); }
   private get g() { return this.l.play()!; }
   private get ids() { return [this.l.me(), ...this.l.pals().map((p) => p.id)]; }
   private name(id: number) { return id === this.l.me() ? this.g.player.name : this.l.pals().find((p) => p.id === id)?.name ?? 'Your friend'; }
   private pair(...b: Node[]) { const p = el('pair'); p.append(...b); return p; }
   /** A picture or a match is not interrupted by the next question. */
-  get busy() { return !!this.match || !!this.snap; }
-  get still() { return !!this.snap; }
-  get playing() { return !!this.match; }
-  get evening() { return this.dark; }
+  get busy() { return !!this.match || !!this.snap || this.tale.on; }
+  get still() { return !!this.snap || this.tale.late; }
+  get playing() { return !!this.match || this.tale.on; }
+  get telling() { return this.tale.on; }
+  get evening() { return this.dark || this.tale.on; }
 
   /** Everybody said yes. The one who asked has made the teams. */
   start(game: GameId, n: number, a: number[], b: number[], lead: number) {
@@ -39,18 +41,19 @@ export class Together {
     if (game === 'ball') {
       const right = b.includes(me), row = right ? b : a, i = row.indexOf(me); this.match = { a, b, wait: 3, began: performance.now(), said: 0 }; [w.x, w.z] = [PITCH.x + (right ? 3.4 : -3.4), PITCH.z + (row.length > 1 ? i * 2.6 - 1.3 : 0)]; w.ry = right ? -Math.PI / 2 : Math.PI / 2;
       this.ball = newBall(this.ball.n, this.ball.by); if (me === lead) { this.ball = newBall(this.ball.n + 50, me); this.tell(); } sfx.whistle();
-    } else if (game === 'fire') this.sit();
+    } else if (game === 'tale') this.tale.start(n, all); else if (game === 'fire') this.sit();
     else { const [x, z] = spot(n, all.indexOf(me), all.length); w.x = x; w.z = z; w.ry = 0; this.pose({ ids: all, place: n, lead, count: 0, bar: el('poses') }); }
     g.frameView(true); this.paint();
   }
   /** Says true when the message was for something that goes on right now. */
   hear(m: Extract<Msg, { k: 'game' }>, id: number): boolean {
+    if (m.game === 'tale' && this.tale.on && (m.s === 'step' || m.s === 'no')) { this.tale.hear(id, m.s, m.n); return true; }
     if (m.game === 'fire' && m.s === 'step') { this.sing(m.n, id); return true; }
     if (m.game === 'photo' && this.snap && (m.s === 'step' || m.s === 'no')) { if (m.s === 'step') { if (id === this.snap.lead) { this.snap.count = 3.6; this.snap.from = performance.now(); } } else if (id === this.snap.lead) this.leavePhoto(); else this.snap.ids = this.snap.ids.filter((i) => i !== id); return true; }
     if (m.game === 'ball' && m.s === 'no' && this.match) { this.gone(id); return true; } return false;
   }
   /** The visit is over, or the child goes somewhere else. */
-  stop() { this.match = null; this.ball = newBall(); this.leavePhoto(); this.song = -1; this.brown = -1; this.hud.hidden = this.fire.hidden = true; this.drawn = ''; this.stick.clear(); this.dark = false; for (const s of this.sparks) s.m.removeFromParent(); this.sparks = []; this.group.removeFromParent(); const g = this.l.play(); if (g) { g.together = null; g.walk.lands.air(); } }
+  stop() { this.tale.stop(); this.match = null; this.ball = newBall(); this.leavePhoto(); this.song = -1; this.brown = -1; this.hud.hidden = this.fire.hidden = true; this.drawn = ''; this.stick.clear(); this.dark = false; for (const s of this.sparks) s.m.removeFromParent(); this.sparks = []; this.group.removeFromParent(); const g = this.l.play(); if (g) { g.together = null; g.walk.lands.air(); } }
 
   // ---- football
   private tell() { this.told = 0; const { by: _by, ...b } = this.ball, r = (n: number) => Math.round(n * 1000) / 1000; this.l.send({ k: 'ball', ...b, x: r(b.x), z: r(b.z), vx: r(b.vx), vz: r(b.vz) }); }
@@ -79,7 +82,7 @@ export class Together {
   get referee() { const m = this.match; return !!m && m.a.length === m.b.length; }
   /** Somebody who walks far away has stopped playing, and nobody has to press anything. */
   private away(dt: number) { const m = this.match!, w = this.g.walk; m.said = Math.hypot(w.x - PITCH.x, w.z - PITCH.z) > 24 || landAt(w.x, w.z) !== 'town' ? m.said + dt : 0; if (m.said > 3) this.quit(); }
-  quit() { if (!this.match) return; this.l.send({ k: 'game', game: 'ball', s: 'no', n: 0 }); this.match = null; this.paint(); }
+  quit() { this.tale.quit(); if (!this.match) return; this.l.send({ k: 'game', game: 'ball', s: 'no', n: 0 }); this.match = null; this.paint(); }
   private gone(id: number) { const m = this.match; if (!m) return; m.a = m.a.filter((i) => i !== id); m.b = m.b.filter((i) => i !== id); if (m.a.length && m.b.length) return; this.match = null; this.paint(); this.l.show(el('', 'That was a nice match!', 'h1'), el('', 'One team has gone. The ball stays here for you.', 'p'), wide('Back to the town', () => this.l.show(), 'sun')); }
   private finish() {
     const m = this.match!, b = this.ball, secs = Math.min(900, Math.round((performance.now() - m.began) / 1000)); this.match = null; this.paint(); const side = (l: number[], alone: boolean) => names([...l.map((i) => this.name(i)), ...(alone ? ['Theo'] : [])]), rows = el('mates'), odd = m.b.length < m.a.length;
@@ -91,6 +94,7 @@ export class Together {
   private near() { const w = this.g.walk, b = this.ball; return !b.goal && !w.bag.riding && landAt(w.x, w.z) === 'town' && Math.hypot(b.x - w.x, b.z - w.z) < 1.5 && !(this.match && this.match.wait > 0); }
   /** The big button: a pass, a shot, or simply a strong kick. */
   action(): { name: string; f: () => void } | null {
+    if (this.tale.on) { const a = this.tale.action(); if (a) return a; }
     if (this.snap) return null; if (this.g.walk.fun.on || !this.near()) return null; const w = this.g.walk, m = this.match, me = this.l.me(), side = !m ? 0 : m.a.includes(me) ? 1 : -1, team = m ? (side > 0 ? m.a : m.b) : [];
     const q = aim(this.ball, w.ry, side, this.l.pals().filter((p) => team.includes(p.id)), this.g.player.mode === 'easy');
     return { name: q.to !== null ? `Pass to ${this.name(q.to)}` : q.goal ? 'Shoot!' : 'Kick it far', f: () => { if (!this.near()) return; kick(this.ball, me, q.dx, q.dz, q.power); sfx.bounce(); this.g.folk.me.p.jump(2.6); this.tell(); } };
@@ -119,7 +123,7 @@ export class Together {
   /** A friend made a marshmallow for somebody. */
   treat(m: Extract<Msg, { k: 'treat' }>, id: number) { if (m.who !== this.l.me()) { if (this.fire.hidden) return; this.words = `${this.name(id)} gives ${this.name(m.who)} a marshmallow.`; this.drawn = ''; return; } sfx.munch(); this.glow(6); this.g.folk.me.p.boing(5); this.words = `${this.name(id)} made this marshmallow for you! ${m.brown === 3 ? 'It is perfect.' : m.brown === 4 ? 'Very crunchy, and very kind.' : 'Warm and sweet.'}`; this.drawn = ''; }
   private side() {
-    const on = this.g.walk.fun.on, here = on?.kind === 'sit' && this.g.place === 'walk' && !this.snap; if (this.dark !== here) { this.dark = here; this.g.walk.lands.air(); } this.fire.hidden = !here || !!document.querySelector('.page'); if (!here) { this.brown = -1; this.stick.clear(); this.drawn = ''; return; }
+    const on = this.g.walk.fun.on, here = on?.kind === 'sit' && this.g.place === 'walk' && !this.snap && !this.tale.on; if (this.dark !== here) { this.dark = here; this.g.walk.lands.air(); } this.fire.hidden = !here || !!document.querySelector('.page'); if (!here) { this.brown = -1; this.stick.clear(); this.drawn = ''; return; }
     const list = this.sitters, me = this.l.me(), who = this.song >= 0 ? turn(this.at, list) : -1, key = [list, this.song, this.at, who, this.brown, this.words].join('|'); if (key === this.drawn) return; this.drawn = key; const others = list.filter((i) => i !== me);
     const keys = el('sing'), q = TUNES[this.song], voice = VOICES[colour(me)], letter = (n: number) => NAMES_[WHITE.indexOf(n)], easy = this.g.player.mode === 'easy'; let line = this.words;
     if (q) {
@@ -136,6 +140,7 @@ export class Together {
   /** Where shall we stand? Only the one who asks chooses. */
   where() { this.l.show(el('', 'Where do we take the picture?', 'h1'), ...PLACES.map((p, i) => wide(p.name, () => this.l.ask('photo', i), 'sun')), wide('Back to the town', () => this.l.show())); }
   view(shot = false) {
+    const late = this.tale.view(); if (late) return late;
     if (!this.snap && this.g.walk.fun.on?.kind === 'sit') { const tall = this.g.stage.h > this.g.stage.w; return { x: FUN.fire[0] + (this.g.stage.h < 500 && !tall ? 4 : 0), y: 0.7, z: FUN.fire[1] + (tall ? 0.4 : 1.7), w: tall ? 8 : 13, h: tall ? 12 : 9, pitch: 0.62 }; }
     const s = this.snap; if (!s) return null; const [x, z] = PLACES[s.place % PLACES.length].at, tall = this.g.stage.h > this.g.stage.w; const low = this.g.stage.h < 500; return { x: x + (low && !shot ? 1.7 : 0), y: shot || low ? 0.95 : tall ? 0.2 : -0.1, z, w: Math.max(3.9, s.ids.length * 1.05 + 1.5), h: shot ? 3.5 : 4.6, pitch: 0.13 };
   }
@@ -161,8 +166,8 @@ export class Together {
     if (m) for (const i of [...m.a, ...m.b]) if (!here.includes(i)) this.gone(i); if (this.match && g.place !== 'walk') this.away(dt);
     const s = this.snap; if (s) { if (!here.includes(s.lead) || g.place !== 'walk') { this.leavePhoto(); } else { const w = g.walk; g.folk.me.a.walking = false; g.folk.me.p.to(w.x, -0.1, w.z, 0); if (s.count > 0) { const was = Math.ceil(s.count); s.count = 3.6 - (performance.now() - s.from!) / 1000; if (Math.ceil(s.count) !== was && s.count > 0) sfx.count(4 - Math.ceil(s.count)); if (s.count <= 0) this.click(); } } }
     for (const q of [...this.sparks]) { q.t += dt; q.m.visible = q.t > 0; q.m.position.set(q.x + Math.sin(q.t * 3 + q.v * 9) * 0.25 * q.t, 0.6 + q.t * q.v * 1.5, q.z); q.m.scale.setScalar(Math.max(0.01, 1.3 - q.t * 0.42)); if (q.t > 3) { q.m.removeFromParent(); this.sparks.splice(this.sparks.indexOf(q), 1); } }
-    this.side(); if (this.brown >= 0) { const p = g.folk.me.p.g; this.stick.position.set(p.position.x + Math.sin(p.rotation.y) * 0.3, 0.55, p.position.z + Math.cos(p.rotation.y) * 0.3); this.stick.rotation.y = p.rotation.y; } this.paint();
+    this.tale.tick(dt); this.side(); if (this.brown >= 0) { const p = g.folk.me.p.g; this.stick.position.set(p.position.x + Math.sin(p.rotation.y) * 0.3, 0.55, p.position.z + Math.cos(p.rotation.y) * 0.3); this.stick.rotation.y = p.rotation.y; } this.paint();
   }
   /** Only the tests use this. */
-  state() { return { ball: this.ball, match: this.match && { a: this.match.a, b: this.match.b, wait: this.match.wait }, song: this.song, at: this.at, sung: this.sung, next: this.song >= 0 ? { who: turn(this.at, this.sitters), key: TUNES[this.song].keys[this.at] } : null, sitters: this.sitters, me: this.l.me(), photo: !!this.snap, brown: this.brown }; }
+  state() { return { ball: this.ball, match: this.match && { a: this.match.a, b: this.match.b, wait: this.match.wait }, song: this.song, at: this.at, sung: this.sung, next: this.song >= 0 ? { who: turn(this.at, this.sitters), key: TUNES[this.song].keys[this.at] } : null, sitters: this.sitters, me: this.l.me(), photo: !!this.snap, tale: this.tale.state(), brown: this.brown }; }
 }

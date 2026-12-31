@@ -9,7 +9,7 @@ import { GOALS, type Ball } from './together.ts';
 import { CATCH, mend, newTown, type Look, type Town } from './town.ts';
 
 /** Both iPads need the same one. Raise it when the messages change. */
-export const VERSION = 6;
+export const VERSION = 7;
 /** A code is three pictures and three numbers, like "abk407". */
 export const PICTURES = ['ball', 'cat', 'duck', 'balloon', 'carrot', 'boat', 'plant', 'bell', 'sheep', 'scooter', 'lamp', 'cake'] as const;
 export const isCode = (s: string) => /^[a-l]{3}\d{3}$/.test(s);
@@ -25,17 +25,19 @@ export const WAIT = 10 * 60_000, LONGEST = 3 * 3600_000;
 export const FRIENDS = 3;
 /** A number says who somebody is: 0 lives here. The last part of it is the colour, and nobody shares one. */
 export const colour = (id: number) => id % (FRIENDS + 1);
+/** The host is red, and each guest has one of the others. */
+export const COLOURS = ['#e2466e', '#2f6fd6', '#2b8a4e', '#b45a00'] as const;
 export const BIG = 48_000, SMALL = 600;
 
 export const POSES = ['stand', 'up', 'sit', 'hold', 'wave', 'lie'] as const;
-export const RIDES = ['', 'scooter', 'deer', 'kayak', 'sail', 'board', 'bike', 'skate', 'skis', 'car', 'sport', 'classic', 'mini', 'buggy', 'jeep', 'comet', 'limo', 'suv', 'royal', 'night', 'riviera', 'pickup'] as const;
+export const RIDES = ['', 'scooter', 'deer', 'kayak', 'sail', 'board', 'bike', 'skate', 'skis', 'car', 'sport', 'classic', 'mini', 'buggy', 'jeep', 'comet', 'limo', 'suv', 'royal', 'night', 'riviera', 'pickup', 'horse', 'white', 'black', 'pony', 'donkey', 'camel'] as const;
 export const DEEDS = ['wave', 'jump', 'cheer', 'shake'] as const;
 export type Pose = (typeof POSES)[number]; export type Ride = (typeof RIDES)[number]; export type Deed = (typeof DEEDS)[number];
 export const HATS = ['hard', 'top', 'chef', 'santa', 'police', 'cap', 'helmet', 'beanie', 'crown', 'brim', 'space', 'tiara', 'bucket', 'beret', 'visor', 'witch', 'ghost', 'pumpkin', 'party'] as const; export type Hat = (typeof HATS)[number];
 /** Only how the avatar looks. The nickname is the only word that ever travels. */
 export interface Guise extends Look { legs?: string; num?: boolean; hat?: Hat; shades?: boolean; apron?: string; coat?: string; glow?: boolean; gown?: string; trim?: boolean; chain?: boolean; watch?: boolean; shoes?: string; bag?: string; hatc?: string; cape?: string; pearls?: boolean; bones?: boolean; strip?: Shirt }
 /** What friends can do together, and what they play on. */
-export const GAMES = ['ball', 'fire', 'photo', 'race', 'quiz', 'jam'] as const, SAYS = ['ask', 'yes', 'no', 'go', 'step', 'end'] as const, TOOLS = ['piano', 'guitar', 'drums', 'synth'] as const; export type GameId = (typeof GAMES)[number];
+export const GAMES = ['tale', 'ball', 'fire', 'photo', 'race', 'quiz', 'jam'] as const, SAYS = ['ask', 'yes', 'no', 'go', 'step', 'end'] as const, TOOLS = ['piano', 'guitar', 'drums', 'synth'] as const; export type GameId = (typeof GAMES)[number];
 export interface At { x: number; y: number; z: number; r: number; pose: Pose; walk: boolean; ride: Ride; /** What the hands do. */ act?: Move }
 export type Msg =
   | { k: 'code'; code: string } | { k: 'in'; /** Your own number. */ you?: number } | { k: 'no' } | { k: 'out' } | { k: 'bye' } | { k: 'ask' } | { k: 'door' } | { k: 'shut' } | { k: 'here'; names: string[] }

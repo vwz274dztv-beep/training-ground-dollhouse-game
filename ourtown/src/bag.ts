@@ -48,7 +48,7 @@ export class Bag {
     if (!out) { this.say('I will use it outside, in the streets.'); return; }
     if (q.use === 'ride') {
       if (this.riding === w) { this.stop(); return; }
-      if (this.w.lands.water.boat || this.w.lands.riding) return;
+      if (this.w.lands.water.boat || this.w.lands.riding || this.w.worlds.riding) return;
       if (w === 'skis' && this.w.lands.land !== 'north') { this.say('Skis need snow. I will take them to the winter land.'); return; }
       if (isCar(w) && t.year.open.cars) { this.say(`The garage keeps my keys. First I pay the ${t.year.open.cars} coins that are open. My phone shows it under "My year".`); return; }
       if (isCar(w) && this.w.lands.land === 'north') { this.say('Too much snow for this car. It stays warm and dry.'); return; }

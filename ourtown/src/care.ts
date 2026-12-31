@@ -7,8 +7,8 @@ import { drawn } from './three/models.ts';
 import { animal, clothes, model } from './three/zoo.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
-import { bowls, buyFor, isDog, MEALS, OUTFIT_IDS, OUTFITS, putOn, show, taste, type OutfitId } from './world/petcare.ts';
-import { flies, pet, type PetId } from './world/pets.ts';
+import { bowls, buyFor, dresses, isDog, MEALS, OUTFIT_IDS, OUTFITS, putOn, show, taste, type OutfitId } from './world/petcare.ts';
+import { flies, LEADS, pet, type PetId } from './world/pets.ts';
 
 const LIKES = ['It leans against your hand.', 'It closes its eyes. That means: I trust you.', 'It gives you a tiny push: again, please!', 'Behind the ears, there it is best.'];
 /** The ball that is thrown now: it flies, somebody runs, and brings it back. */
@@ -22,7 +22,7 @@ export class Care {
   with(id: PetId, at: () => { x: number; y: number; z: number }, boing: () => void) {
     const { g, w } = this, q = pet(id), t = this.t, happy = (n: number) => { const p = at(); this.love(p.x, p.y, p.z, n); t.zoo.fed++; give(t, 'fun', 5); boing(); sfx[q.sound](); g.keep(true); }, end = () => g.bubble.hide();
     w.talk2(g.folk.me.a, `${q.name}! What shall we do?`, [
-      ['Pat', () => { end(); happy(4); w.think(`${LIKES[this.n++ % LIKES.length]} ${this.n % 3 ? '' : q.fact}`.trim()); }], ['Feed', () => { end(); this.feed(id, happy); }], ['Play ball', () => { end(); this.throw(id); }], ...(isDog(id) ? [['Dress up', () => { end(); this.wardrobe(id); }] as [string, () => void]] : [])], '', isDog(id) ? '' : `It eats and plays with you, and it likes quiet voices.`);
+      ['Pat', () => { end(); happy(4); w.think(`${LIKES[this.n++ % LIKES.length]} ${this.n % 3 ? '' : q.fact}`.trim()); }], ['Feed', () => { end(); this.feed(id, happy); }], ['Play ball', () => { end(); this.throw(id); }], ...(pet(id).beast || pet(id).bird ? [[t.zoo.lead ? 'Leash off' : 'Leash on', () => { end(); t.zoo.lead = t.zoo.lead ? '' : LEADS.Red; sfx.dress(); g.keep(true); w.think(t.zoo.lead ? 'Click! Now we walk together. More colours are on my phone.' : 'Free! But stay close to me, please.'); }] as [string, () => void]] : []), ...(dresses(id) ? [['Dress up', () => { end(); this.wardrobe(id); }] as [string, () => void]] : [])], '', dresses(id) ? '' : `It eats and plays with you, and it likes quiet voices.`);
   }
   private feed(id: PetId, happy: (n: number) => void, words = 'Three bowls. Which one is good for me?') {
     const { g } = this, q = pet(id), page = el('page bag fine'), sheet = el('sheet photo'), row = el('pair'), said = el('said', words), buy = wide(`Buy ${BAG.meals} meals, ${BAG.price} coins`, () => { if (!buyMeals(this.t)) { sfx.giggle(); said.textContent = `You have ${this.t.coins}. A small job, and the bowl is full again.`; return; } sfx.dress(); g.money(true); g.keep(true); buy.remove(); said.textContent = 'The bag is full. Now, which bowl?'; }, 'sun');
@@ -60,10 +60,10 @@ export class Care {
   }
   /** Fifi's shop: first the dog, then the clothes. */
   boutique(back?: () => void) {
-    document.querySelector('.page.zoo')?.remove(); const { g, t } = this, dogs = t.zoo.own.filter(isDog), page = el('page dreams kitchen zoo'), sheet = el('sheet wide'), grid = el('grid'), foot = el('pair');
-    for (const id of dogs) { const b = button('', pet(id).name, () => { page.remove(); this.wardrobe(id, () => this.boutique(back)); }, 'card'), m = animal(id); clothes(m, id, t.zoo.on[id] ?? []); m.rotation.y = 0.75; b.append(g.stage.thumb(m, '#ffe9f3', 220), el('', pet(id).name, 'span')); grid.append(b); }
-    if (!dogs.length) for (const o of OUTFIT_IDS) { const q = OUTFITS[o], b = button('', `${q.name}, ${q.price} coins`, () => this.piece(o, null, back), 'card'), c = el('price'); c.innerHTML = `${ICON.coin}${q.price}`; b.append(g.picture(`dog${o}`, () => { const m = model(o); m.rotation.y = 0.75; m.userData.zoom = 0.7; return m; }), el('', q.name, 'span'), c); grid.append(b); }
-    foot.append(wide('Show dogs', () => { page.remove(); this.w.zoo.book('show', () => this.boutique(back)); }, dogs.length ? '' : 'sun'), ...(dogs.length ? [wide('Dog show!', () => { page.remove(); this.contest(dogs, back); }, 'sun')] : []), wide('Close', () => { page.remove(); back?.(); })); sheet.append(el('', dogs.length ? 'Who gets dressed?' : 'For dogs with style', 'h1'), grid, foot); page.append(sheet); g.layer.append(page);
+    document.querySelector('.page.zoo')?.remove(); const { g, t } = this, dogs = t.zoo.own.filter(isDog), all = t.zoo.own.filter(dresses), page = el('page dreams kitchen zoo'), sheet = el('sheet wide'), grid = el('grid'), foot = el('pair');
+    for (const id of all) { const b = button('', pet(id).name, () => { page.remove(); this.wardrobe(id, () => this.boutique(back)); }, 'card'), m = animal(id); clothes(m, id, t.zoo.on[id] ?? []); m.rotation.y = 0.75; b.append(g.stage.thumb(m, '#ffe9f3', 220), el('', pet(id).name, 'span')); grid.append(b); }
+    if (!all.length) for (const o of OUTFIT_IDS) { const q = OUTFITS[o], b = button('', `${q.name}, ${q.price} coins`, () => this.piece(o, null, back), 'card'), c = el('price'); c.innerHTML = `${ICON.coin}${q.price}`; b.append(g.picture(`dog${o}`, () => { const m = model(o); m.rotation.y = 0.75; m.userData.zoom = 0.7; return m; }), el('', q.name, 'span'), c); grid.append(b); }
+    foot.append(wide('Show dogs', () => { page.remove(); this.w.zoo.book('show', () => this.boutique(back)); }, dogs.length ? '' : 'sun'), ...(dogs.length ? [wide('Dog show!', () => { page.remove(); this.contest(dogs, back); }, 'sun')] : []), wide('Close', () => { page.remove(); back?.(); })); sheet.append(el('', all.length ? 'Who gets dressed?' : 'For animals with style', 'h1'), grid, foot); page.append(sheet); g.layer.append(page);
   }
   private contest(dogs: PetId[], back?: () => void) {
     const { g, t } = this, id = [...dogs].sort((a, b) => (t.zoo.on[b]?.length ?? 0) - (t.zoo.on[a]?.length ?? 0))[0], r = show(t, id), page = el('page dreams kitchen zoo'), sheet = el('sheet photo'), m = animal(id); clothes(m, id, t.zoo.on[id] ?? []); m.rotation.y = 0.75; const o = new Group(); o.add(m, drawn('dogstage', (k) => { k.tube(0, 0, -0.14, 0.95, 0.14, '#7b61e0').ring(0, 0, 0, 0.93, 0.03, '#e8b33c'); }));

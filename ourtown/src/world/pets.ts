@@ -62,7 +62,11 @@ export const PETS = {
   ostrich: f('Ostrich', 36, 'Its eye is bigger than its brain.', { size: 1.3, c: '#3b3440', wing: '#ffffff', beak: '#e0b080', leg: 2.6, neck: 2.2, walks: true }), humming: f('Hummingbird', 14, 'It is the only bird that can fly backwards.', { size: 0.3, c: '#1fae7a', wing: '#8fe0c8', belly: '#ffffff', beak: '#26202c', bill: 'short' }),
 } as const satisfies Record<string, Pet>;
 export type PetId = keyof typeof PETS; export const PET_IDS = Object.keys(PETS) as PetId[];
-export const pet = (p: PetId): Pet => PETS[p];
+/** They live in the stable of the countryside. You can ride them, but nobody buys them. */
+const tall = (name: string, size: number, c: string, ink: string, leg = 1.45, neck = 1.6): Pet => b(name, 0, 'farm', '', { size, c, ears: 'up', tail: 'bushy', neck, leg, snout: 1.4, extra: 'horsehair', ink });
+export const HORSES = { horse: tall('Horse', 1.85, '#9a5a2c', '#3a2116'), white: tall('White horse', 1.8, '#f4efe6', '#cfc6ba'), black: tall('Black horse', 1.95, '#3a3240', '#1d1822'), donkey: b('Donkey', 0, 'farm', '', { size: 1.5, c: '#a39a94', belly: '#efe8de', ears: 'long', tail: 'tuft', neck: 1.35, leg: 1.3, snout: 1.4, ink: '#4a4450' }) };
+export type BeastId = PetId | keyof typeof HORSES;
+export const pet = (p: BeastId): Pet => (p in HORSES ? HORSES[p as keyof typeof HORSES] : PETS[p as PetId]);
 export const flies = (p: PetId) => { const q = pet(p); return !!(q.bird && !q.bird.walks) || q.odd === 'butterfly' || q.odd === 'bee'; };
 export const GROUPS: Record<Group_, string> = { home: 'At home', small: 'Small friends', farm: 'From the farm', wild: 'Wild animals', bird: 'Birds', show: 'Show dogs' };
 /** All your animals, and the two who come along right now. */

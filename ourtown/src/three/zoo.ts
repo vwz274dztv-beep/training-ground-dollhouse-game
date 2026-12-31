@@ -1,6 +1,7 @@
 // Every animal of the pet shop, built from a few numbers. Heads look towards you, like people do.
 import { Group, type Mesh } from 'three';
-import { pet, type Beast, type Bird, type PetId } from '../world/pets.ts';
+import type { MountId } from '../world/stable.ts';
+import { pet, type Beast, type Bird, type BeastId, type PetId } from '../world/pets.ts';
 import { Kit } from './kit.ts';
 import { drawn, INK, shade } from './models.ts';
 import { OUTFITS, type OutfitId } from '../world/petcare.ts';
@@ -60,13 +61,13 @@ const odd = {
 };
 const WINGS: Record<string, [string, number, number]> = { butterfly: ['#ff7da0', 0.24, 0.17], bee: ['#dff4ff', 0.13, 0.07] };
 /** Legs are extra, so that they can walk: a thigh that turns around its own hip, and a shin that turns around the knee. */
-function legs(g: Group, id: PetId) {
+function legs(g: Group, id: BeastId) {
   const { beast: b, bird } = pet(id), add = (x: number, y: number, h: number, i: number, thigh: (k: Kit, l: number) => void, shin: (k: Kit, l: number) => void) => { const l = h * 0.51, m = drawn(`leg-${id}${x}${y}`, (k) => thigh(k, l)), n = drawn(`shin-${id}${x}${y}`, (k) => shin(k, l)); m.name = 'leg'; n.name = 'shin'; n.position.y = -l; m.userData = { i, x, h, z: -y }; m.position.set(x, h, -y); m.add(n); g.add(m); };
   if (b) { const s = b.size, c = b.c, ink = b.ink ?? shade(c, 0.6), big = b.extra === 'trunk' || b.extra === 'armour' ? 1.25 : 1, h = legLength(id), dark = b.mark === 'mask' && c === WHITE ? ink : b.belly && b.mark === 'mask' ? b.belly : b.extra === 'wool' ? '#e9d3bd' : c; for (const x of [-1, 1]) for (const y of [-0.2, 0.26]) add(x * 0.11 * s * big, y * s, h, (y > 0 ? 0 : 2) + (x > 0 ? 1 : 0), (k, l) => { k.link([0, 0, 0], [0, 0, -l], 0.06 * s * big, dark); if (y > 0) k.ball(0, 0.01 * s, -l * 0.2, 0.078 * s * big, dark, [0.85, 1.15, 1.25]); }, (k, l) => { k.link([0, 0, 0], [0, 0, 0.05 * s - l], 0.054 * s * big, dark).ball(0, -0.03 * s, 0.04 * s - l, 0.062 * s * big, shade(dark, 0.72), [1, 1.25, 0.65]); }); }
   else if (bird?.walks) { const s = bird.size, h = legLength(id), r = 0.016 * s + 0.004; for (const x of [-1, 1]) add(x * 0.07 * s, 0, h, x > 0 ? 1 : 0, (k, l) => { k.link([0, 0, 0.03 * s], [0, 0, -l], r * 1.25, bird.beak); }, (k, l) => { k.link([0, 0, 0], [0, 0, 0.02 - l], r, bird.beak).ball(0, -0.04 * s, 0.015 - l, 0.045 * s, bird.beak, [1, 1.5, 0.35]); }); }
 }
 /** Heavy ones never gallop, some only hop, birds have two legs. */
-const way = (id: PetId): Way => { const { beast: b, bird, odd } = pet(id); return bird ? 'two' : odd === 'frog' || b?.extra === 'pouch' || b?.ears === 'long' ? 'hop' : b?.extra === 'trunk' || b?.extra === 'armour' || b?.extra === 'shell' ? 'plod' : 'four'; };
+const way = (id: BeastId): Way => { const { beast: b, bird, odd } = pet(id); return bird ? 'two' : odd === 'frog' || b?.extra === 'pouch' || b?.ears === 'long' ? 'hop' : b?.extra === 'trunk' || b?.extra === 'armour' || b?.extra === 'shell' ? 'plod' : 'four'; };
 /** One moment of walking at `v` metres a second. Paws stay where they stand, and body, belt and clothes go along together. */
 export function pace(g: Group, dt: number, v: number) {
   const l = g.userData.legs as Legs | undefined; if (!l) return; l.tick(dt, v / (g.scale.x || 1)); const H = g.userData.middle as number, c = Math.cos(l.pitch), s = Math.sin(l.pitch), t = g.userData.clock = (g.userData.clock as number) + dt * (3 + 5 * l.on) * Math.min(1.5, 0.4 / l.leg + 0.4);
@@ -78,16 +79,16 @@ export function pace(g: Group, dt: number, v: number) {
     else if (m.name !== 'wing') { m.rotation.set(l.pitch, 0, l.roll); m.position.set(H * Math.sin(l.roll), H - H * c + l.up, -H * s); }
   }
 }
-export const legLength = (id: PetId) => { const { beast: b, bird } = pet(id); return b ? (0.26 * (b.leg ?? 1) + 0.14) * b.size : bird ? (0.12 * (bird.leg ?? 1) + 0.06) * bird.size : 0.12; };
+export const legLength = (id: BeastId) => { const { beast: b, bird } = pet(id); return b ? (0.26 * (b.leg ?? 1) + 0.14) * b.size : bird ? (0.12 * (bird.leg ?? 1) + 0.06) * bird.size : 0.12; };
 /** A soft belt around the body, with a ring on top for the lead. Null for the ones too small or too free for one. */
 export function belt(id: PetId, c: string): Mesh | null {
-  const { beast: b, bird } = pet(id); if (!b && !bird?.walks) return null; const s = (b ?? bird!).size, big = b?.extra === 'trunk' || b?.extra === 'armour' ? 1.25 : b?.extra === 'wool' ? 1.2 : b?.extra === 'shell' ? 1.45 : 1, H = b ? 0.26 * (b.leg ?? 1) * s + 0.19 * s : 0.12 * (bird!.leg ?? 1) * s + 0.2 * s, r = (b ? 0.186 : 0.19) * s * big, y = b ? -0.09 * s : -0.03 * s, t = 0.02 + 0.012 * s;
-  const m = drawn(`belt-${id}${c}`, (k) => { k.ring(0, y, H, r, t, c, { rot: [T, 0, 0] }).ring(0, y, H + r + t * 1.6, 0.035 + 0.01 * s, 0.01, '#e8b33c', { rot: [0, T, 0] }).ball(0, y, H + r + t * 0.4, t * 1.3, '#e8b33c', [1.3, 1, 0.6]); if (b) k.bend([[-r * 0.8, y, H + r * 0.5], [0, y - 0.17 * s, H + r * 0.1 - 0.06 * s], [r * 0.8, y, H + r * 0.5]], () => t * 0.8, c, 8); }); m.name = 'belt'; m.userData.top = H + r + t * 1.6 + 0.03; m.userData.front = -y; return m;
+  const { beast: b, bird } = pet(id); if (!b && !bird) return null; const s = (b ?? bird!).size, big = b?.extra === 'trunk' || b?.extra === 'armour' ? 1.25 : b?.extra === 'wool' ? 1.2 : b?.extra === 'shell' ? 1.45 : 1, H = b ? 0.26 * (b.leg ?? 1) * s + 0.19 * s : 0.12 * (bird!.leg ?? 1) * s + 0.2 * s, r = (b ? 0.186 : 0.19) * s * big, y = b ? -0.09 * s : -0.03 * s, t = 0.02 + 0.012 * s;
+  const m = drawn(`belt-${id}${c}`, (k) => { k.ring(0, y, H, r, t, c, { rot: [T, 0, 0] }).ring(0, y, H + r + t * 1.6, 0.035 + 0.01 * s, 0.01, '#e8b33c', { rot: [0, T, 0] }).ball(0, y, H + r + t * 0.4, t * 1.3, '#e8b33c', [1.3, 1, 0.6]); if (b) k.bend([[-r * 0.8, y, H + r * 0.5], [0, y - 0.17 * s, H + r * 0.1 - 0.06 * s], [r * 0.8, y, H + r * 0.5]], () => t * 0.8, c, 8); }); m.name = 'belt'; m.userData.top = bird && !bird.walks ? H - r - 0.02 : H + r + t * 1.6 + 0.03; /* a bird in the air holds its string below */ m.userData.front = -y; return m;
 }
 /** Clothes for a dog, cut to its size. Boots go on each leg. */
 export function clothes(g: Group, id: PetId, on: OutfitId[]) {
   for (const m of [...g.children]) if (m.name === 'cloth') g.remove(m); for (const m of g.children) if (m.name === 'leg') m.children[0].clear(); const b = pet(id).beast; if (!b || !on.length) return;
-  const s = b.size, L = 0.26 * (b.leg ?? 1) * s, H = L + 0.19 * s, n = b.neck ?? 1, hy = -0.4 * s - (n > 1 ? 0.03 * n * s : 0), hz = H + 0.16 * s + (n - 1) * 0.24 * s, r = (s < 0.7 ? 0.2 : n > 2 ? 0.14 : 0.175) * s, thick = b.extra === 'fluff' || b.extra === 'silk' ? 1.34 : b.extra === 'poms' ? 1.3 : 1.1, top = b.extra === 'poms' ? r * 1.7 : b.extra === 'silk' ? r * 1.12 : r * 0.9, X = 0.19 * s * thick;
+  const s = b.size, L = 0.26 * (b.leg ?? 1) * s, H = L + 0.19 * s, n = b.neck ?? 1, hy = -0.4 * s - (n > 1 ? 0.03 * n * s : 0), hz = H + 0.16 * s + (n - 1) * 0.24 * s, r = (s < 0.7 ? 0.2 : n > 2 ? 0.14 : 0.175) * s, thick = b.extra === 'fluff' || b.extra === 'silk' ? 1.34 : b.extra === 'poms' || b.extra === 'trunk' ? 1.3 : b.extra === 'wool' ? 1.36 : 1.1, top = b.extra === 'poms' ? r * 1.7 : b.extra === 'silk' ? r * 1.12 : r * 0.9, X = 0.19 * s * thick;
   const back = (k: Kit, c: string, y0: number, y1: number, low: number, tone?: (q: { multiplyScalar(n: number): unknown; set(c: string): unknown }, a: number, t: number) => void) => k.form(30, 22, c, (d) => { const a = Math.atan2(d.x, d.z), t = (d.y + 1) / 2, e = Math.min(1, Math.hypot(d.x, d.z) * 5), v = Math.max(-low, Math.min(low, a)); return [Math.sin(v) * X * e, y0 + (y1 - y0) * t, H + Math.cos(v) * X * (0.4 + 0.6 * e)]; }, (q, d) => tone?.(q, Math.atan2(d.x, d.z), (d.y + 1) / 2));
   const m = drawn(`cloth-${id}${on.join()}`, (k) => { for (const o of on) { const c = OUTFITS[o].c;
     if (o === 'coat') { back(k, c, -0.24 * s, 0.3 * s, 2.1, (q, a, t) => { q.multiplyScalar(0.86 + 0.2 * Math.abs(Math.sin(a * 5 + t * 14) * Math.sin(a * 5 - t * 14))); if (t < 0.05 || t > 0.95) q.set('#e8b33c'); }); k.ring(0, 0.02 * s, H, X * 1.02, 0.012 * s, '#e8b33c', { rot: [T, 0, 0] }); }
@@ -108,7 +109,7 @@ export function clothes(g: Group, id: PetId, on: OutfitId[]) {
 /** A piece from the boutique, on its own small dog. */
 export const model = (o: OutfitId) => { const g = animal('greyhound'); clothes(g, 'greyhound', [o]); return g; };
 /** The whole animal. Wings are called "wing" and turn around their own root. */
-export function animal(id: PetId): Group {
+export function animal(id: BeastId): Group {
   const g = new Group(), p = pet(id), b = p.bird, fly = !!b && !b.walks; g.add(drawn(`pet-${id}`, (k) => { if (p.beast) beast(k, p.beast); else if (b) bird(k, b, fly); else odd[p.odd!](k); })); legs(g, id);
   if (p.beast && p.beast.tail !== 'none') { const s = p.beast.size, m = drawn(`tail-${id}`, (k) => tail(k, p.beast!)), h = 0.26 * (p.beast.leg ?? 1) * s + 0.19 * s, z = -0.38 * s; m.name = 'tail'; m.userData = { h, z }; m.position.set(0, h, z); g.add(m); }
   if (!fly && (p.beast || b || p.odd === 'frog')) { g.userData.legs = new Legs(legLength(id), way(id)); g.userData.middle = legLength(id) * 1.1; g.userData.clock = 0; g.userData.arms = p.beast?.extra === 'pouch'; }
@@ -119,3 +120,17 @@ export function animal(id: PetId): Group {
 export const flap = (g: Group, a: number) => { for (const m of g.children) if (m.name === 'wing') m.rotation.z = (m.userData.side as number) * a; };
 /** Where something held in the beak or on the head would be: how tall it is. */
 export const tallness = (id: PetId) => { const p = pet(id); return p.beast ? p.beast.size * (0.6 + 0.24 * ((p.beast.neck ?? 1) - 1) + 0.2) : p.bird ? p.bird.size * 0.75 : 0.4; };
+
+/** The six from the stable, with a saddle, a blanket and reins. */
+const RIDE: Record<MountId, { id: BeastId; size: number; c: string }> = { horse: { id: 'horse', size: 1, c: '#2f6fd6' }, white: { id: 'white', size: 1, c: '#e2466e' }, black: { id: 'black', size: 1, c: '#ffc83d' }, pony: { id: 'pony', size: 1, c: '#2b8a4e' }, donkey: { id: 'donkey', size: 1, c: '#ff8a3d' }, camel: { id: 'camel', size: 1.1, c: '#c2407a' } };
+const middle = (id: BeastId) => { const q = pet(id).beast!; return (0.26 * (q.leg ?? 1) + 0.19) * q.size; };
+export const saddleTop = (m: MountId) => { const { id, size } = RIDE[m]; return (middle(id) + 0.2 * pet(id).beast!.size + 0.05) * size; };
+export function mount(m: MountId): Group {
+  const { id, size, c } = RIDE[m], g = animal(id), q = pet(id).beast!, s = q.size, H = middle(id), n = q.neck ?? 1, hy = -0.4 * s - (n > 1 ? 0.03 * n * s : 0), hz = H + 0.16 * s + (n - 1) * 0.24 * s, r = (n > 2 ? 0.14 : 0.175) * s, y = m === 'camel' ? -0.06 * s : 0;
+  const k = drawn(`saddle${m}`, (k) => {
+    const back = (o: string, half: number, low: number, X: number) => k.form(30, 16, o, (d) => { const a = Math.atan2(d.x, d.z), e = Math.min(1, Math.hypot(d.x, d.z) * 5), v = Math.max(-low, Math.min(low, a)); return [Math.sin(v) * X * e, y + d.y * half, H + Math.cos(v) * X * (0.4 + 0.6 * e)]; }); back(c, 0.17 * s, 1.75, 0.2 * s); back('#6b3a22', 0.12 * s, 1.25, 0.215 * s);
+    k.ball(0, y - 0.11 * s, H + 0.225 * s, 0.035 * s, '#6b3a22', [1.6, 1, 1.2]).ball(0, y + 0.12 * s, H + 0.225 * s, 0.045 * s, '#6b3a22', [2, 0.8, 1]).ring(0, y, H, 0.197 * s, 0.012 * s, '#4a2a18', { rot: [Math.PI / 2, 0, 0] });
+    for (const x of [-1, 1]) k.link([x * 0.205 * s, y - 0.02 * s, H], [x * 0.215 * s, y - 0.03 * s, H - 0.17 * s], 0.009 * s, '#4a2a18').ring(x * 0.216 * s, y - 0.03 * s, H - 0.2 * s, 0.032 * s, 0.008 * s, '#cfd4de', { rot: [0, Math.PI / 2, 0] }).bend([[x * r * 0.5, hy - r * 0.95, hz - r * 0.3], [x * 0.1 * s, (hy + y) / 2, H + 0.27 * s], [x * 0.03 * s, y - 0.13 * s, H + 0.27 * s]], () => 0.008 * s, '#4a2a18', 10);
+    k.ring(0, hy - r * 0.95, hz - r * 0.26, r * 0.5, 0.009 * s, '#4a2a18', { rot: [Math.PI / 2, 0, 0] });
+  }); k.name = 'saddle'; g.add(k); g.scale.setScalar(size); return g;
+}

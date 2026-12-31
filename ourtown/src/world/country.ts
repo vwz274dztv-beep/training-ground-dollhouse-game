@@ -6,6 +6,8 @@ export const H_ROADS = [440, 520, 610], V_ROADS = [1232, 1332, 1440, 1540], HALF
 export const onRoad = (x: number, z: number, more = 0) => H_ROADS.some((r) => Math.abs(z - r) < HALF + more) || (V_ROADS.some((r) => Math.abs(x - r) < HALF + more) && z > 440 - HALF && z < 610 + HALF);
 export const FARM = { barn: [1254, 453], house: [1318, 453], hanna: [1284, 461], stall: [1290, 446.6], hens: [1304, 480], cow: [1312, 496], sheep: [1294, 500], mill: [1246, 500] } as const satisfies Record<string, readonly [number, number]>;
 export const PLOT_AT: P2[] = Array.from({ length: 12 }, (_, i) => [1258 + (i % 4) * 6.4, 472 + Math.floor(i / 4) * 7]);
+/** The middle of the horse stable. Its meadow lies in front. */
+export const STABLE = [1269, 495] as const;
 export const TOWNY = { police: [1354, 454], fuel: [1380, 454], cafe: [1406, 454], camp: [1520, 500], pier: [1490, 459.6], tower: [1282, 566], wash: [1458, 534], stunt: [1492, 562], view: [1386, 598], beach: [1386, 626], ray: [1360, 461], bea: [1470, 458] } as const satisfies Record<string, readonly [number, number]>;
 export const POND2 = { x: 1490, z: 484, r: 21 };
 export const COTTAGES: P2[] = [[1346, 488], [1362, 488], [1378, 488], [1402, 488], [1418, 488], [1354, 504], [1410, 504]], MILLS: P2[] = [[1352, 548], [1384, 540], [1416, 552], [1366, 580]];
@@ -22,7 +24,7 @@ export const WOODS: [number, number, number, number][] = (() => {
   for (let i = 0; i < 70; i++) { const a = grain(i, 10) * 6.28, r = POND2.r + 4.5 + grain(i, 11) * 12, x = POND2.x + Math.cos(a) * r, z = POND2.z + Math.sin(a) * r; if (ok(x, z) && z > 470 && Math.hypot(x - 1520, z - 500) > 7) l.push([x, z, 0.9 + grain(i, 12) * 0.5, i % 2]); }
   for (const x of [1210, 1218, 1548, 1554]) for (let z = 452; z < 606; z += 11) if (ok(x, z)) l.push([x, z, 1, (x + z) % 2 ? 1 : 0]); return l;
 })();
-export const BOXES: [number, number, number, number][] = [[1246, 1262, 446.4, 458.8], [1311, 1325, 447, 457.6], [1285.6, 1294.4, 443.9, 446], [1347, 1361, 447, 457.6], [1373, 1387, 450.4, 456.6], [1400, 1412, 447, 457.6], ...COTTAGES.map(([x, z]): [number, number, number, number] => [x - 4, x + 4, z - 3.4, z + 3.4]), [1454, 1462, 528.4, 530.4], [1454, 1462, 537.6, 539.6], [1517, 1523, 503, 507], [1343, 1371, 591.4, 596.6], [1380.6, 1384.4, 591.7, 596.3], [1386, 1395.4, 591.9, 592.3], [1397.2, 1398, 591.4, 596.6]];
+export const BOXES: [number, number, number, number][] = [[1246, 1262, 446.4, 458.8], [1311, 1325, 447, 457.6], [1262, 1276, 492, 498], [1285.6, 1294.4, 443.9, 446], [1347, 1361, 447, 457.6], [1373, 1387, 450.4, 456.6], [1400, 1412, 447, 457.6], ...COTTAGES.map(([x, z]): [number, number, number, number] => [x - 4, x + 4, z - 3.4, z + 3.4]), [1454, 1462, 528.4, 530.4], [1454, 1462, 537.6, 539.6], [1517, 1523, 503, 507], [1343, 1371, 591.4, 596.6], [1380.6, 1384.4, 591.7, 596.3], [1386, 1395.4, 591.9, 592.3], [1397.2, 1398, 591.4, 596.6]];
 const ROUND: [number, number, number][] = [...WOODS.map(([x, z, s]): [number, number, number] => [x, z, 0.42 * s]), ...MILLS.map(([x, z]): [number, number, number] => [x, z, 1.9]), [FARM.mill[0], FARM.mill[1], 1.9], [TOWNY.tower[0], TOWNY.tower[1] - 4, 2.2]];
 /** Only what stands close by is looked at: there are hundreds of trees. */
 const CELL = 12, cells = new Map<number, [number, number, number][]>(), key = (x: number, z: number) => Math.floor(x / CELL) * 1000 + Math.floor(z / CELL);
