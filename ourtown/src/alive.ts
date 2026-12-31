@@ -5,7 +5,7 @@ import { keepNote } from './save/family.ts';
 import { sfx } from './sound/sound.ts';
 import { drawn, sign } from './three/models.ts';
 import { Person, type Dress } from './three/person.ts';
-import { animal, stride } from './three/zoo.ts';
+import { animal, pace } from './three/zoo.ts';
 import { el, wide } from './ui.ts';
 import { NAMES, type Walk } from './walk.ts';
 import { accuse, aim, aliveNote, ASK, asked, begin, close, heading, helped, next, RUN, runner, SCENES, theCase, type Dir, type Runner, type Scene } from './world/alive.ts';
@@ -118,10 +118,10 @@ export class Streetlife {
     if (o.run) { const r = o.run; if (r.t < 2.6) { r.t += dt; r.x += RUN.way[r.is.way] * 6.4 * dt; r.p.to(r.x, -0.1, r.z, RUN.way[r.is.way] * Math.PI / 2, true); r.a.tick(dt * 1.8); if (r.t >= 2.6) r.a.visible = false; } }
     if (o.stage === 'busy') {
       if (o.s.how === 'gather' && !w.bag.driving) { for (const x of [...o.things]) if (Math.hypot(x.x - w.x, x.z - w.z) < 0.85) { x.o.removeFromParent(); o.things.splice(o.things.indexOf(x), 1); sfx.count(THINGS - o.things.length + 1); g.folk.me.p.boing(3); } if (!o.things.length) this.thanks(o.s.thanks); }
-      if (o.dog) { const q = o.dog, e = Math.hypot(q.x - w.x, q.z - w.z) || 1; let v = 0; if (e < 1.05) { q.p.jump(3); sfx.giggle(); q.x = o.x + 0.8; q.z = o.z + 0.5; q.p.to(...([q.x, -0.1, q.z] as const)); this.thanks(o.s.thanks); return; } if (q.run > 0) { q.run -= dt; v = 4.6; const [x, z] = step(t, q.x, q.z, ((q.x - w.x) / e) * v * dt, ((q.z - w.z) / e) * v * dt); if (Math.hypot(x - q.x, z - q.z) < v * dt * 0.3) q.run = 0; q.p.ry = Math.atan2(x - q.x, z - q.z) || q.p.ry; q.x = x; q.z = z; if (q.run <= 0) q.rest = 1.1 + q.dashes * 0.5; } else if ((q.rest -= dt) <= 0 && e < 2.6 && q.dashes < 5) { q.run = 0.9; q.dashes++; sfx.bounce(); } stride(q.o, this.clock * 9, v ? 1 : 0); }
+      if (o.dog) { const q = o.dog, e = Math.hypot(q.x - w.x, q.z - w.z) || 1; if (e < 1.05) { q.p.jump(3); sfx.giggle(); q.x = o.x + 0.8; q.z = o.z + 0.5; q.p.to(...([q.x, -0.1, q.z] as const)); this.thanks(o.s.thanks); return; } if (q.run > 0) { q.run -= dt; const v = 4.6; const [x, z] = step(t, q.x, q.z, ((q.x - w.x) / e) * v * dt, ((q.z - w.z) / e) * v * dt); if (Math.hypot(x - q.x, z - q.z) < v * dt * 0.3) q.run = 0; q.p.ry = Math.atan2(x - q.x, z - q.z) || q.p.ry; q.x = x; q.z = z; if (q.run <= 0) q.rest = 1.1 + q.dashes * 0.5; } else if ((q.rest -= dt) <= 0 && e < 2.6 && q.dashes < 5) { q.run = 0.9; q.dashes++; sfx.bounce(); } }
       if (o.s.how === 'bring') { this.box.visible = true; const m = g.folk.me.a; m.pose = m.walking ? 'hold' : m.pose; this.box.position.set(w.x + Math.sin(w.ry) * 0.42, 0.72, w.z + Math.cos(w.ry) * 0.42); this.box.rotation.y = w.ry; if (d > 1.5) { const v = Math.min(d > 5 ? 6 : 3.4, d * 2) * dt, [x, z] = step(t, o.x, o.z, ((w.x - o.x) / d) * v, ((w.z - o.z) / d) * v); if (Math.hypot(x - o.x, z - o.z) < v * 0.2 && d > 4) [o.x, o.z] = near(t, w.x - Math.sin(w.ry), w.z - Math.cos(w.ry)); else { o.x = x; o.z = z; } a.walking = true; } else a.walking = false; if (o.to && Math.hypot(DOORS[o.to][0] - w.x, DOORS[o.to][1] - w.z) < 2.2) { a.walking = false; m.pose = 'stand'; this.thanks(o.s.thanks); } }
     }
-    o.dog?.p.to(o.dog.x, -0.1, o.dog.z, o.dog.p.ry); o.dog?.p.tick(dt); p.to(o.x, -0.1, o.z, Math.atan2(w.x - o.x, w.z - o.z)); p.tick(dt); a.tick(dt);
+    o.dog?.p.to(o.dog.x, -0.1, o.dog.z, o.dog.p.ry); if (o.dog) { const d = o.dog.o.position, x = d.x, z = d.z; o.dog.p.tick(dt); if (dt > 0) pace(o.dog.o, dt, Math.hypot(d.x - x, d.z - z) / dt); } p.to(o.x, -0.1, o.z, Math.atan2(w.x - o.x, w.z - o.z)); p.tick(dt); a.tick(dt);
     if (d > 34 || (o.stage === 'done' && o.age > 6 && g.bubble.idle) || (o.stage === 'wait' && o.age > 90 && g.bubble.idle)) this.clear();
   }
   /** Only the tests use this. */

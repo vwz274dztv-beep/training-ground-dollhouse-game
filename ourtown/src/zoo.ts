@@ -4,22 +4,19 @@ import { Care } from './care.ts';
 import { Gait } from './gait.ts';
 import { Puppet, type Play } from './play.ts';
 import { sfx } from './sound/sound.ts';
-import { animal, belt, clothes, flap, legLength, stride } from './three/zoo.ts';
+import { animal, belt, clothes, flap, pace } from './three/zoo.ts';
 import { button, el, ICON, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
 import { landAt, onDeck } from './world/streets.ts';
 import { adopt, ALONG, call, flies, GROUPS, LEADS, pet, PET_IDS, type Group_, type PetId } from './world/pets.ts';
 
-interface Along { id: PetId; p: Puppet; m: G_; fly: boolean; gait: Gait; belt: Mesh | null; rope: Rope | null; side: number }
+interface Along { id: PetId; p: Puppet; m: G_; fly: boolean; gait: Gait; belt: Mesh | null; rope: Rope | null; side: number; turn: number }
 const BITS = 9, UP = new Vector3(0, 1, 0), ROD = new CylinderGeometry(0.017, 0.017, 1, 5);
 /** The lead: it hangs a little, and pulls straight when somebody is far. */
 class Rope extends InstancedMesh {
   constructor(c: string) { super(ROD, new MeshLambertMaterial({ color: c }), BITS); this.frustumCulled = false; this.castShadow = true; }
   span(a: Vector3, b: Vector3) { const sag = Math.max(0.03, 0.42 - a.distanceTo(b) * 0.2), at = (t: number) => new Vector3().lerpVectors(a, b, t).add(new Vector3(0, -Math.sin(t * Math.PI) * sag, 0)), m = new Matrix4(), q = new Quaternion(), d = new Vector3(); for (let i = 0; i < BITS; i++) { const u = at(i / BITS), v = at((i + 1) / BITS); d.subVectors(v, u); const l = d.length() || 0.001; q.setFromUnitVectors(UP, d.divideScalar(l)); m.compose(u.add(v).multiplyScalar(0.5), q, new Vector3(1, l * 1.06, 1)); this.setMatrixAt(i, m); } this.instanceMatrix.needsUpdate = true; }
 }
-/** These do not walk, they hop. */
-const hops = (id: PetId) => { const q = pet(id); return q.odd === 'frog' || q.beast?.extra === 'pouch' || q.beast?.ears === 'long'; };
-
 export class Zoo {
   group = new Group(); private key = ''; private all: Along[] = []; private clock = 0; private still = 0;
   readonly care: Care;
@@ -55,7 +52,7 @@ export class Zoo {
   action() { const a = this.near; if (!a || this.still < 1.2) return null; const q = pet(a.id); if (this.care.fetch) return null; return { name: `Be with: ${q.name}`, f: () => this.care.with(a.id, () => ({ x: a.p.x, y: a.m.position.y + 0.8, z: a.p.z }), () => a.p.boing(2.5)) }; }
   tick(dt: number, here: boolean) {
     const { t, w } = this, land = landAt(w.x, w.z), key = t.zoo.out.map((p) => `${p}${t.zoo.on[p] ?? ''}`).join() + t.zoo.lead, me = this.g.folk.me, p = me.p.g.position; this.clock += dt; this.care.tick(dt); if (!here) this.care.stop();
-    if (key !== this.key) { this.key = key; for (const a of this.all) if (a.rope) { (a.rope.material as MeshLambertMaterial).dispose(); a.rope.dispose(); } this.group.clear(); this.group.add(this.care.group); this.care.stop(); this.all = t.zoo.out.map((id, i) => { const m = animal(id), q = new Puppet(m); clothes(m, id, t.zoo.on[id] ?? []); const b = t.zoo.lead ? belt(id, t.zoo.lead) : null, rope = b && new Rope(t.zoo.lead); if (b) m.add(b); if (rope) this.group.add(rope); this.group.add(m); q.to(w.x, -0.1, w.z, 0, true); return { id, p: q, m, fly: flies(id), gait: new Gait(), belt: b, rope, side: i ? 1 : -1 }; }); }
+    if (key !== this.key) { this.key = key; for (const a of this.all) if (a.rope) { (a.rope.material as MeshLambertMaterial).dispose(); a.rope.dispose(); } this.group.clear(); this.group.add(this.care.group); this.care.stop(); this.all = t.zoo.out.map((id, i) => { const m = animal(id), q = new Puppet(m); clothes(m, id, t.zoo.on[id] ?? []); const b = t.zoo.lead ? belt(id, t.zoo.lead) : null, rope = b && new Rope(t.zoo.lead); if (b) m.add(b); if (rope) this.group.add(rope); this.group.add(m); q.to(w.x, -0.1, w.z, 0, true); return { id, p: q, m, fly: flies(id), gait: new Gait(), belt: b, rope, side: i ? 1 : -1, turn: 0 }; }); }
     const moves = me.a.walking || !!w.bag.riding; this.still = here && !moves ? this.still + dt : 0; const s = Math.sin(w.ry), c = Math.cos(w.ry); me.a.lead[0] = me.a.lead[1] = false; me.a.updateMatrixWorld();
     // You turned around? They change hands instead of running around you.
     const run = this.all.filter((a) => !a.fly), local = (a: Along) => (a.gait.x - p.x) * c - (a.gait.z - p.z) * s; if (run.length === 1) { const v = local(run[0]); if (Math.abs(v) > 0.5) run[0].side = v > 0 ? 1 : -1; } else if (run.length === 2 && local(run[0]) - local(run[1]) > 0 !== run[0].side > run[1].side && Math.abs(local(run[0]) - local(run[1])) > 1) [run[0].side, run[1].side] = [run[1].side, run[0].side];
@@ -64,12 +61,10 @@ export class Zoo {
       const shown = a.m.visible = here && !w.ending.on && !w.worlds.busy && land !== 'moon' && land !== 'station' && !w.bag.driving && !w.lands.water.boat && (a.fly || !w.sits); if (a.rope) a.rope.visible = shown; if (!shown) { a.gait.put(0, 0); return; }
       const q = pet(a.id), big = q.beast?.size ?? q.bird?.size ?? 0.5, r = 0.95 + big * 0.35, back = -0.2 - big * 0.1, ball = this.care.goal(a.id), x = ball?.[0] ?? p.x + c * a.side * r - s * back, z = ball?.[1] ?? p.z - s * a.side * r - c * back; if (ball && a.rope) a.rope.visible = false; if (ball) this.care.at(a.id, a.p.x, a.m.position.y, a.p.z, a.p.ry);
       if (a.fly) { const side = i ? 1 : -1, d = Math.hypot(a.p.x - p.x, a.p.z - p.z); a.p.to(x, (ball ? 0.5 : 1.15) + side * 0.18 + Math.sin(this.clock * 2.2 + i * 2) * 0.14, z, moves ? w.ry : Math.atan2(p.x - x, p.z - z), d > 9); a.p.vy = 0; a.p.hop = 0; flap(a.m, Math.sin(this.clock * (big < 0.45 ? 30 : 11)) * 0.7); a.p.tick(dt); return; }
-      const g = a.gait, jump = g.go(t, x, z, dt, { max: 13, look: w.ry + a.side * -0.25, me: p, room: 0.55 + big * 0.3 }), leg = legLength(a.id), go = Math.min(1, g.v / 1.2); a.p.to(g.x, -0.1, g.z, g.ry, true); if (jump) a.p.hop = 0;
-      // The legs swing as far as the ground moves. Short legs are quick, long legs are calm.
-      if (hops(a.id)) { if (g.v > 0.6 && a.p.hop < 0.01) { a.p.jump(1.5 + big * 0.8); } stride(a.m, 0, a.p.hop * 1.6); a.p.rx = a.p.hop > 0.03 ? -a.p.vy * 0.05 : 0; }
-      else { const beat = Math.min(g.v / Math.max(0.12, leg * 1.15), 15); a.gait.step += beat * dt; stride(a.m, a.gait.step, go * 0.55); if (a.id === 'snake') a.m.rotation.y += Math.sin(this.clock * 7) * 0.22 * go; if (q.bird) a.m.rotation.z = Math.sin(a.gait.step) * 0.07 * go; }
-      a.p.tick(dt); if (!hops(a.id)) a.m.position.y += Math.abs(Math.cos(a.gait.step)) * 0.05 * leg * go;
-      if (a.rope && a.belt && !ball) { const n = a.side > 0 ? 1 : 0; me.a.lead[n] = true; a.m.updateMatrixWorld(); a.rope.span(me.a.hand(n), new Vector3(0, a.belt.userData.top as number, a.belt.userData.front as number).applyMatrix4(a.m.matrixWorld)); }
+      const g = a.gait, was = g.ry, jump = g.go(t, x, z, dt, { max: 13, look: w.ry + a.side * -0.25, me: p, room: 0.55 + big * 0.3, beside: !ball }), go = Math.min(1, g.v / 1.2); a.p.to(g.x, -0.1, g.z, g.ry, true); if (jump) { a.p.hop = 0; a.turn = 0; } else if (dt > 0) a.turn += (Math.abs(Math.atan2(Math.sin(g.ry - was), Math.cos(g.ry - was))) / dt - a.turn) * Math.min(1, dt * 12);
+      // The legs go as far as the ground does, and somebody who only turns takes small steps too.
+      pace(a.m, dt, Math.max(g.v, a.turn * big * 0.3)); if (a.id === 'snake') a.m.rotation.y += Math.sin(this.clock * 7) * 0.22 * go; a.p.tick(dt);
+      if (a.rope && a.belt && !ball) { const n = a.side > 0 ? 1 : 0; me.a.lead[n] = true; a.m.updateMatrixWorld(); a.rope.span(me.a.hand(n), new Vector3(0, a.belt.userData.top as number, a.belt.userData.front as number).applyMatrix4(a.belt.matrixWorld)); }
     });
     if (land === 'station' && onDeck(w.z)) this.still = 0;
   }

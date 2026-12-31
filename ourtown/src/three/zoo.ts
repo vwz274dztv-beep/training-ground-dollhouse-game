@@ -4,8 +4,10 @@ import { pet, type Beast, type Bird, type PetId } from '../world/pets.ts';
 import { Kit } from './kit.ts';
 import { drawn, INK, shade } from './models.ts';
 import { OUTFITS, type OutfitId } from '../world/petcare.ts';
+import { bend, Legs, type Way } from '../legs.ts';
 
 const T = Math.PI / 2, WHITE = '#ffffff';
+type V3 = [number, number, number];
 type Dir = { x: number; y: number; z: number };
 /** Is this spot of the coat dark? The same animal always has the same coat. */
 const coat = (b: Beast, d: Dir) => b.mark === 'stripes' ? Math.sin(d.y * 13 + Math.sin(d.z * 4) * 1.4) > 0.45 && d.z > -0.55 : b.mark === 'spots' ? Math.sin(d.x * 11 + 1) * Math.sin(d.y * 12) * Math.sin(d.z * 11 + 2) > 0.24 : b.mark === 'patches' ? Math.sin(d.x * 3.4 + 1) + Math.sin(d.y * 4.3) + Math.sin(d.z * 3.1 + 2) > 0.9 : false;
@@ -19,7 +21,6 @@ function beast(k: Kit, b: Beast) {
   const sn = (b.snout ?? 0.8) * r, trunk = b.extra === 'trunk'; if (!trunk) k.form(16, 12, belly && b.mark !== 'mask' ? belly : shade(c, 1.06), (d) => [d.x * r * 0.5, hy - r * 0.72 + d.y * sn * 0.62, hz - r * 0.26 + d.z * r * 0.4]).ball(0, hy - r * 0.72 - sn * 0.6, hz - r * 0.12, r * 0.17, c === '#ffb3c1' ? '#ff8aa4' : INK, [1.25, 0.8, 0.9]);
   for (const x of [-1, 1]) { k.ball(x * r * 0.46, hy - r * 0.84, hz + r * 0.22, Math.max(0.02, r * 0.16), INK).ball(x * r * 0.42, hy - r * 0.98, hz + r * 0.29, Math.max(0.008, r * 0.055), WHITE, [1, 1, 1], { glow: 1.4 });
     const e = b.ears ?? 'up', ec = b.mark === 'mask' && c === WHITE ? ink : c; if (e === 'up') k.tube(x * r * 0.58, hy + r * 0.05, hz + r * 0.62, r * 0.3, r * 0.72, ec, { r2: r * 0.04, rot: [0, x * 0.25, 0] }); else if (e === 'round') k.ball(x * r * 0.72, hy + r * 0.05, hz + r * 0.7, r * 0.34, ec, [1, 0.5, 1]).ball(x * r * 0.72, hy - r * 0.09, hz + r * 0.7, r * 0.2, shade(ec, 0.78), [1, 0.4, 1]); else if (e === 'long') k.link([x * r * 0.34, hy + r * 0.1, hz + r * 0.7], [x * r * 0.5, hy + r * 0.24, hz + r * 2], r * 0.2, ec).link([x * r * 0.35, hy - r * 0.06, hz + r * 0.9], [x * r * 0.5, hy + r * 0.1, hz + r * 1.9], r * 0.1, '#ffc2cf'); else if (e === 'flop') k.ball(x * r * 0.98, hy + r * 0.05, hz + r * 0.1, r * 0.36, b.mark ? ink : shade(c, 0.86), [0.45, 0.8, 1.35]); else if (e === 'big') k.ball(x * r * (trunk ? 1.35 : 0.98), hy + r * 0.2, hz + r * (trunk ? 0.1 : 0.5), r * (trunk ? 0.86 : 0.55), shade(ec, 0.95), [1, 0.22, 1]).ball(x * r * (trunk ? 1.35 : 0.98), hy + r * 0.06, hz + r * (trunk ? 0.1 : 0.5), r * (trunk ? 0.6 : 0.34), '#ffc2cf', [1, 0.16, 1]); }
-  const ty = 0.38 * s, w = b.tail ?? 'long'; if (w === 'long') k.bend([[0, ty, H + 0.06 * s], [0.05 * s, ty + 0.18 * s, H + 0.1 * s], [0.02 * s, ty + 0.28 * s, H + 0.32 * s]], () => 0.034 * s, b.mark === 'stripes' ? ink : c, 10); else if (w === 'bushy') k.bend([[0, ty - 0.04 * s, H + 0.04 * s], [0, ty + 0.18 * s, H + 0.12 * s], [0, ty + 0.24 * s, H + 0.42 * s]], (t) => (0.05 + 0.09 * Math.sin(t * 2.7)) * s, b.extra === 'horsehair' ? ink : c, 12, (q, t) => { if (t > 0.78 && belly) q.set(belly); }); else if (w === 'short') k.ball(0, ty + 0.02 * s, H + 0.08 * s, 0.07 * s, belly ?? c); else if (w === 'curl') k.ring(0, ty + 0.05 * s, H + 0.12 * s, 0.06 * s, 0.022 * s, c, { rot: [0, T, 0] }); else if (w === 'tuft') k.link([0, ty, H + 0.05 * s], [0, ty + 0.12 * s, H - 0.16 * s], 0.022 * s, c).ball(0, ty + 0.13 * s, H - 0.2 * s, 0.05 * s, ink, [1, 1, 1.4]);
   const x_ = b.extra; if (x_ === 'mane') for (let i = 0; i < 13; i++) { const a = (i / 13) * 6.283; k.ball(Math.sin(a) * r * 1.05, hy + r * 0.32, hz + Math.cos(a) * r * 1.05, r * 0.46, i % 2 ? ink : shade(ink, 1.2)); }
   if (trunk) { k.bend([[0, hy - r * 0.7, hz - r * 0.1], [0, hy - r * 1.35, hz - r * 0.7], [0, hy - r * 1.45, hz - r * 1.6], [0, hy - r * 1.9, hz - r * 1.9]], (t) => r * (0.34 - t * 0.17), c, 14); for (const x of [-1, 1]) k.bend([[x * r * 0.4, hy - r * 0.75, hz - r * 0.45], [x * r * 0.5, hy - r * 1.2, hz - r * 0.8], [x * r * 0.5, hy - r * 1.5, hz - r * 0.6]], (t) => r * (0.11 - t * 0.07), '#fffaf0', 6); }
   if (x_ === 'poms') { const pom = (x: number, y: number, z: number, q: number) => k.form(18, 13, c, (d) => { const f = q * (1 + 0.08 * Math.sin(d.x * 13) * Math.sin(d.y * 12) * Math.sin(d.z * 13)); return [x + d.x * f, y + d.y * f, z + d.z * f]; }, (o, d) => { o.multiplyScalar(0.93 + 0.08 * Math.sin(d.x * 13) * Math.sin(d.y * 12)); }); pom(0, hy + r * 0.25, hz + r * 0.85, r * 0.85); pom(0, -0.2 * s, H + 0.02 * s, 0.235 * s); pom(0, 0.5 * s, H + 0.36 * s, 0.09 * s); k.link([0, 0.38 * s, H + 0.06 * s], [0, 0.48 * s, H + 0.32 * s], 0.026 * s, c); for (const x of [-1, 1]) { pom(x * r * 1.02, hy + r * 0.15, hz - r * 0.35, r * 0.5); pom(x * 0.13 * s, 0.32 * s, H - 0.02 * s, 0.12 * s); } }
@@ -32,6 +33,14 @@ function beast(k: Kit, b: Beast) {
   if (x_ === 'horsehair') { const steps = 8; for (let i = 0; i < steps; i++) { const t = i / (steps - 1); k.ball(0, -0.18 * s + (hy + r * 0.5 + 0.18 * s) * t, H + 0.2 * s + (hz + r * 0.8 - H - 0.2 * s) * t, 0.075 * s, ink, [0.5, 1, 1]); } k.ball(0, hy - r * 0.4, hz + r * 0.85, r * 0.34, ink, [0.7, 1, 0.6]); }
   if (x_ === 'shell') { k.form(24, 14, '#6f8a3c', (d) => [d.x * 0.29 * s, 0.05 * s + d.y * 0.38 * s, H - 0.02 * s + Math.max(-0.15, d.z) * 0.36 * s], (q, d) => { if (Math.sin(d.x * 9) * Math.sin(d.y * 9) > 0.2) q.set('#c0a050'); }); }
   if (x_ === 'armour') k.tube(0, hy - r * 1.15, hz + r * 0.05, r * 0.24, r * 1, '#e6dfd0', { r2: r * 0.03, rot: [0.4, 0, 0] }).ring(0, 0.02 * s, H, 0.235 * s, 0.02 * s, shade(c, 0.82), { rot: [T, 0, 0] }); if (x_ === 'hump') k.ball(0, 0.05 * s, H + 0.2 * s, 0.16 * s, c, [0.9, 1.1, 1.2]);
+}
+/** The tail is extra, so that it can wag: drawn around its own root. */
+function tail(k: Kit, b: Beast) {
+  const s = b.size, c = b.c, ink = b.ink ?? shade(c, 0.6), belly = b.belly, w = b.tail ?? 'long';
+  // One soft curve through three points, round at its tip.
+  const arc = (a: V3, m: V3, z: V3) => Array.from({ length: 13 }, (_, i) => { const t = i / 12, u = 1 - t; return a.map((q, j) => (q * u * u + m[j] * 2 * u * t + z[j] * t * t) * s) as V3; }), tip = (t: number) => Math.sqrt(Math.max(0, 1 - Math.max(0, (t - 0.86) / 0.14) ** 2));
+  if (b.extra === 'horsehair' && w === 'bushy') k.bend(arc([0, -0.03, 0.09], [0, 0.26, 0.12], [0, 0.17, -0.36]), (t) => (0.035 + 0.055 * Math.sin(t * 2.9)) * tip(t) * s, ink, 12);
+  else if (w === 'long') k.bend(arc([0, 0, 0.06], [0.05, 0.3, 0.02], [0.02, 0.28, 0.36]), (t) => 0.034 * tip(t) * s, b.mark === 'stripes' ? ink : c, 10); else if (w === 'bushy') k.bend(arc([0, -0.04, 0.04], [0, 0.28, 0.06], [0, 0.24, 0.44]), (t) => (0.05 + 0.08 * Math.sin(t * 2.7)) * tip(t) * s, c, 12, (q, t) => { if (t > 0.78 && belly) q.set(belly); }); else if (w === 'short') k.ball(0, 0.02 * s, 0.08 * s, 0.07 * s, belly ?? c); else if (w === 'curl') k.ring(0, 0.05 * s, 0.12 * s, 0.06 * s, 0.022 * s, c, { rot: [0, T, 0] }); else if (w === 'tuft') k.link([0, 0, 0.05 * s], [0, 0.12 * s, -0.16 * s], 0.022 * s, c).ball(0, 0.13 * s, -0.2 * s, 0.05 * s, ink, [1, 1, 1.4]);
 }
 /** The body of a bird. Wings of a bird that flies are extra, so that they can beat. */
 function bird(k: Kit, b: Bird, fly: boolean) {
@@ -50,14 +59,25 @@ const odd = {
   bee: (k: Kit) => { k.form(18, 12, '#ffc83d', (d) => [d.x * 0.08, d.y * 0.11, 0.2 + d.z * 0.08], (q, d) => { if (Math.sin(d.y * 9) > 0.1) q.set(INK); }); for (const x of [-1, 1]) k.ball(x * 0.035, -0.105, 0.22, 0.013, WHITE); },
 };
 const WINGS: Record<string, [string, number, number]> = { butterfly: ['#ff7da0', 0.24, 0.17], bee: ['#dff4ff', 0.13, 0.07] };
-/** Legs are extra, so that they can walk. Each turns around its own hip. */
+/** Legs are extra, so that they can walk: a thigh that turns around its own hip, and a shin that turns around the knee. */
 function legs(g: Group, id: PetId) {
-  const { beast: b, bird } = pet(id), add = (x: number, y: number, h: number, beat: number, f: (k: Kit) => void) => { const m = drawn(`leg-${id}${x}${y}`, f); m.name = 'leg'; m.userData.beat = beat; m.position.set(x, h, -y); g.add(m); };
-  if (b) { const s = b.size, c = b.c, ink = b.ink ?? shade(c, 0.6), big = b.extra === 'trunk' || b.extra === 'armour' ? 1.25 : 1, h = 0.26 * (b.leg ?? 1) * s + 0.14 * s, dark = b.mark === 'mask' && c === WHITE ? ink : b.belly && b.mark === 'mask' ? b.belly : b.extra === 'wool' ? '#e9d3bd' : c; for (const x of [-1, 1]) for (const y of [-0.2, 0.26]) add(x * 0.11 * s * big, y * s, h, (x > 0) === (y > 0) ? 0 : Math.PI, (k) => { k.link([0, 0, 0], [x * 0.01 * s * big, 0, 0.05 * s - h], 0.058 * s * big, dark).ball(x * 0.01 * s * big, -0.03 * s, 0.04 * s - h, 0.062 * s * big, shade(dark, 0.72), [1, 1.25, 0.65]); }); }
-  else if (bird?.walks) { const s = bird.size, h = 0.12 * (bird.leg ?? 1) * s + 0.06 * s; for (const x of [-1, 1]) add(x * 0.07 * s, 0, h, x > 0 ? 0 : Math.PI, (k) => { k.link([0, 0, 0.03 * s], [0, 0, 0.02 - h], 0.016 * s + 0.004, bird.beak).ball(0, -0.04 * s, 0.015 - h, 0.045 * s, bird.beak, [1, 1.5, 0.35]); }); }
+  const { beast: b, bird } = pet(id), add = (x: number, y: number, h: number, i: number, thigh: (k: Kit, l: number) => void, shin: (k: Kit, l: number) => void) => { const l = h * 0.51, m = drawn(`leg-${id}${x}${y}`, (k) => thigh(k, l)), n = drawn(`shin-${id}${x}${y}`, (k) => shin(k, l)); m.name = 'leg'; n.name = 'shin'; n.position.y = -l; m.userData = { i, x, h, z: -y }; m.position.set(x, h, -y); m.add(n); g.add(m); };
+  if (b) { const s = b.size, c = b.c, ink = b.ink ?? shade(c, 0.6), big = b.extra === 'trunk' || b.extra === 'armour' ? 1.25 : 1, h = legLength(id), dark = b.mark === 'mask' && c === WHITE ? ink : b.belly && b.mark === 'mask' ? b.belly : b.extra === 'wool' ? '#e9d3bd' : c; for (const x of [-1, 1]) for (const y of [-0.2, 0.26]) add(x * 0.11 * s * big, y * s, h, (y > 0 ? 0 : 2) + (x > 0 ? 1 : 0), (k, l) => { k.link([0, 0, 0], [0, 0, -l], 0.06 * s * big, dark); if (y > 0) k.ball(0, 0.01 * s, -l * 0.2, 0.078 * s * big, dark, [0.85, 1.15, 1.25]); }, (k, l) => { k.link([0, 0, 0], [0, 0, 0.05 * s - l], 0.054 * s * big, dark).ball(0, -0.03 * s, 0.04 * s - l, 0.062 * s * big, shade(dark, 0.72), [1, 1.25, 0.65]); }); }
+  else if (bird?.walks) { const s = bird.size, h = legLength(id), r = 0.016 * s + 0.004; for (const x of [-1, 1]) add(x * 0.07 * s, 0, h, x > 0 ? 1 : 0, (k, l) => { k.link([0, 0, 0.03 * s], [0, 0, -l], r * 1.25, bird.beak); }, (k, l) => { k.link([0, 0, 0], [0, 0, 0.02 - l], r, bird.beak).ball(0, -0.04 * s, 0.015 - l, 0.045 * s, bird.beak, [1, 1.5, 0.35]); }); }
 }
-/** How the legs stand at this moment of a step. */
-export const stride = (g: Group, a: number, wide: number) => { for (const m of g.children) if (m.name === 'leg') m.rotation.x = Math.sin(a + (m.userData.beat as number)) * wide; };
+/** Heavy ones never gallop, some only hop, birds have two legs. */
+const way = (id: PetId): Way => { const { beast: b, bird, odd } = pet(id); return bird ? 'two' : odd === 'frog' || b?.extra === 'pouch' || b?.ears === 'long' ? 'hop' : b?.extra === 'trunk' || b?.extra === 'armour' || b?.extra === 'shell' ? 'plod' : 'four'; };
+/** One moment of walking at `v` metres a second. Paws stay where they stand, and body, belt and clothes go along together. */
+export function pace(g: Group, dt: number, v: number) {
+  const l = g.userData.legs as Legs | undefined; if (!l) return; l.tick(dt, v / (g.scale.x || 1)); const H = g.userData.middle as number, c = Math.cos(l.pitch), s = Math.sin(l.pitch), t = g.userData.clock = (g.userData.clock as number) + dt * (3 + 5 * l.on) * Math.min(1.5, 0.4 / l.leg + 0.4);
+  for (const m of g.children) {
+    if (m.name === 'leg') {
+      const { i, x, h, z } = m.userData as { i: number; x: number; h: number; z: number }, f = l.feet[i], y = H + (h - H) * c - z * s + l.up + x * l.roll, q = (h - H) * s + z * c, held = l.way === 'hop' && i > 1 && g.userData.arms, [a, b] = held ? [-0.9 + l.pitch, -0.9] : bend(z + f.z - q, f.y - y, h * 1.02, i > 1 ? 1 : -1);
+      m.position.set(x, y, q); m.rotation.x = a; m.children[0].rotation.x = b;
+    } else if (m.name === 'tail') { const { h, z } = m.userData as { h: number; z: number }; m.position.set(0, H + (h - H) * c - z * s + l.up, (h - H) * s + z * c); m.rotation.set(l.pitch * 1.6 + l.on * 0.25, Math.sin(t * 2) * (0.32 - 0.18 * l.on), 0); }
+    else if (m.name !== 'wing') { m.rotation.set(l.pitch, 0, l.roll); m.position.set(H * Math.sin(l.roll), H - H * c + l.up, -H * s); }
+  }
+}
 export const legLength = (id: PetId) => { const { beast: b, bird } = pet(id); return b ? (0.26 * (b.leg ?? 1) + 0.14) * b.size : bird ? (0.12 * (bird.leg ?? 1) + 0.06) * bird.size : 0.12; };
 /** A soft belt around the body, with a ring on top for the lead. Null for the ones too small or too free for one. */
 export function belt(id: PetId, c: string): Mesh | null {
@@ -66,7 +86,7 @@ export function belt(id: PetId, c: string): Mesh | null {
 }
 /** Clothes for a dog, cut to its size. Boots go on each leg. */
 export function clothes(g: Group, id: PetId, on: OutfitId[]) {
-  for (const m of [...g.children]) if (m.name === 'cloth') g.remove(m); for (const m of g.children) if (m.name === 'leg') m.clear(); const b = pet(id).beast; if (!b || !on.length) return;
+  for (const m of [...g.children]) if (m.name === 'cloth') g.remove(m); for (const m of g.children) if (m.name === 'leg') m.children[0].clear(); const b = pet(id).beast; if (!b || !on.length) return;
   const s = b.size, L = 0.26 * (b.leg ?? 1) * s, H = L + 0.19 * s, n = b.neck ?? 1, hy = -0.4 * s - (n > 1 ? 0.03 * n * s : 0), hz = H + 0.16 * s + (n - 1) * 0.24 * s, r = (s < 0.7 ? 0.2 : n > 2 ? 0.14 : 0.175) * s, thick = b.extra === 'fluff' || b.extra === 'silk' ? 1.34 : b.extra === 'poms' ? 1.3 : 1.1, top = b.extra === 'poms' ? r * 1.7 : b.extra === 'silk' ? r * 1.12 : r * 0.9, X = 0.19 * s * thick;
   const back = (k: Kit, c: string, y0: number, y1: number, low: number, tone?: (q: { multiplyScalar(n: number): unknown; set(c: string): unknown }, a: number, t: number) => void) => k.form(30, 22, c, (d) => { const a = Math.atan2(d.x, d.z), t = (d.y + 1) / 2, e = Math.min(1, Math.hypot(d.x, d.z) * 5), v = Math.max(-low, Math.min(low, a)); return [Math.sin(v) * X * e, y0 + (y1 - y0) * t, H + Math.cos(v) * X * (0.4 + 0.6 * e)]; }, (q, d) => tone?.(q, Math.atan2(d.x, d.z), (d.y + 1) / 2));
   const m = drawn(`cloth-${id}${on.join()}`, (k) => { for (const o of on) { const c = OUTFITS[o].c;
@@ -83,13 +103,15 @@ export function clothes(g: Group, id: PetId, on: OutfitId[]) {
     if (o === 'crown') { k.tube(0, hy, hz + top, r * 0.42, r * 0.22, c, { r2: r * 0.46 }); for (let i = 0; i < 5; i++) k.ball(Math.cos(i * 1.2566) * r * 0.42, hy + Math.sin(i * 1.2566) * r * 0.42, hz + top + r * 0.32, r * 0.1, ['#e2466e', '#4fb0f0'][i % 2], [1, 1, 1], { glow: 1.3 }); }
     if (o === 'shades') { for (const x of [-1, 1]) k.ball(x * r * 0.46, hy - r * 0.98, hz + r * 0.22, r * 0.34, c, [1, 0.35, 0.85]).link([x * r * 0.75, hy - r * 0.75, hz + r * 0.25], [x * r * 1.02, hy, hz + r * 0.25], r * 0.05, c); k.link([-r * 0.2, hy - r * 1.04, hz + r * 0.25], [r * 0.2, hy - r * 1.04, hz + r * 0.25], r * 0.06, c); }
   } if (on.length === 1 && on[0] === 'boots') k.ball(0, 0, H, 0.01, b.c); }); m.name = 'cloth'; g.add(m);
-  if (on.includes('boots')) { const h = L + 0.14 * s; for (const l of g.children) if (l.name === 'leg') { const x = Math.sign(l.position.x), q = drawn(`boot-${id}${x}`, (k) => { k.tube(x * 0.01 * s, 0, 0.02 * s - h, 0.074 * s, 0.13 * s, OUTFITS.boots.c).ball(x * 0.01 * s, -0.045 * s, 0.045 * s - h, 0.07 * s, OUTFITS.boots.c, [1, 1.25, 0.7]).ring(x * 0.01 * s, 0, 0.14 * s - h, 0.074 * s, 0.012 * s, WHITE); }); l.add(q); } }
+  if (on.includes('boots')) { const h = (L + 0.14 * s) * 0.51; for (const l of g.children) if (l.name === 'leg') { const q = drawn(`boot-${id}`, (k) => { k.tube(0, 0, 0.02 * s - h, 0.074 * s, 0.13 * s, OUTFITS.boots.c).ball(0, -0.045 * s, 0.045 * s - h, 0.07 * s, OUTFITS.boots.c, [1, 1.25, 0.7]).ring(0, 0, 0.14 * s - h, 0.074 * s, 0.012 * s, WHITE); }); l.children[0].add(q); } }
 }
 /** A piece from the boutique, on its own small dog. */
 export const model = (o: OutfitId) => { const g = animal('greyhound'); clothes(g, 'greyhound', [o]); return g; };
 /** The whole animal. Wings are called "wing" and turn around their own root. */
 export function animal(id: PetId): Group {
   const g = new Group(), p = pet(id), b = p.bird, fly = !!b && !b.walks; g.add(drawn(`pet-${id}`, (k) => { if (p.beast) beast(k, p.beast); else if (b) bird(k, b, fly); else odd[p.odd!](k); })); legs(g, id);
+  if (p.beast && p.beast.tail !== 'none') { const s = p.beast.size, m = drawn(`tail-${id}`, (k) => tail(k, p.beast!)), h = 0.26 * (p.beast.leg ?? 1) * s + 0.19 * s, z = -0.38 * s; m.name = 'tail'; m.userData = { h, z }; m.position.set(0, h, z); g.add(m); }
+  if (!fly && (p.beast || b || p.odd === 'frog')) { g.userData.legs = new Legs(legLength(id), way(id)); g.userData.middle = legLength(id) * 1.1; g.userData.clock = 0; g.userData.arms = p.beast?.extra === 'pouch'; }
   const w = fly ? ([b.wing ?? shade(b.c, 0.84), 0.62 * b.size, 0.24 * b.size] as [string, number, number]) : p.odd ? WINGS[p.odd] : undefined, up = fly ? (0.12 + 0.28) * b.size : 0.24;
   if (w) for (const x of [-1, 1]) { const m: Mesh = drawn(`wing-${id}${x}`, (k) => { k.form(16, 10, w[0], (d) => [x * w[1] * (0.5 + d.x * x * 0.5), d.y * w[2] * (0.75 + 0.25 * d.x * x) + w[2] * 0.2, d.z * 0.018 * (fly ? b.size + 0.4 : 0.5)], (q, d) => { if (d.x * x > 0.55) q.multiplyScalar(0.72); }); }); m.name = 'wing'; m.userData.side = x; m.position.set(x * (fly ? 0.12 * b.size : 0.015), up, 0); g.add(m); }
   return g;

@@ -7,7 +7,8 @@ import { abroad } from './three/abroad.ts';
 import { drawn } from './three/models.ts';
 import { Person, type Dress } from './three/person.ts';
 import { boat, car, Crowd, type One } from './three/venues.ts';
-import { animal, stride } from './three/zoo.ts';
+import { animal, pace } from './three/zoo.ts';
+import type { Legs } from './legs.ts';
 import { button, el, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
 import { board, COUNTRIES, COUNTRY_IDS, did, NEED, place, PRICE, type Cabin, type CountryId, type Fun } from './world/abroad.ts';
@@ -60,7 +61,7 @@ export class Abroad {
   private stop() { const o = this.on; if (!o) return; this.on = null; this.ride?.g.removeFromParent(); this.ride = null; const { a, p } = this.g.folk.me; a.pose = 'stand'; p.rx = 0; [this.w.x, this.w.z] = [1665, 423.6]; p.to(this.w.x, -0.1, this.w.z, 0, true); this.mark(o.what); this.w.think(o.words); }
   carry(dt: number) {
     const o = this.on; if (!o) return false; o.t += dt; const { w } = this, { a, p } = this.g.folk.me, k = o.t; a.walking = false; const R = 6.5, s = k * (o.kind === 'fly' ? 0.25 : 0.85); w.x = 1652 + Math.sin(s) * (R + 2.6); w.z = 420.4 + Math.cos(s) * 3.6; w.ry = Math.atan2(Math.cos(s) * (R + 2.6), -Math.sin(s) * 3.6);
-    if (o.kind === 'ride') { a.pose = 'sit'; const up = this.beast ? 1.75 : 0.26; p.to(w.x, up + (this.beast ? Math.sin(k * 6) * 0.06 : 0), w.z, w.ry, true); this.ride!.to(w.x, -0.1, w.z, w.ry, true); if (this.beast) stride(this.beast, k * 7, 0.42); }
+    if (o.kind === 'ride') { a.pose = 'sit'; const up = this.beast ? 1.75 : 0.26; p.to(w.x, up + (this.beast ? 1.5 * ((this.beast.userData.legs as Legs).up + 0.05) : 0), w.z, w.ry, true); this.ride!.to(w.x, -0.1, w.z, w.ry, true); if (this.beast) pace(this.beast, dt, 0.85 * Math.hypot(Math.cos(s) * (R + 2.6), Math.sin(s) * 3.6)); }
     else if (o.kind === 'boat') { a.pose = 'sit'; w.x = 1652 + Math.sin(k * 0.6) * 7; w.z = 419; w.ry = Math.cos(k * 0.6) > 0 ? 1.57 : -1.57; p.to(w.x, 0.12 + Math.sin(k * 2) * 0.06, w.z, w.ry, true); this.ride!.to(w.x, -0.02 + Math.sin(k * 2) * 0.06, w.z, w.ry, true); this.ride!.g.rotation.z = Math.sin(k * 1.7) * 0.06; }
     else if (o.kind === 'fly') { a.pose = 'wave'; w.x = 1652 + Math.sin(k * 0.35) * 5; w.z = 419; p.to(w.x, this.lift + 0.35, w.z, 0.2, true); this.ride!.to(w.x, this.lift, w.z, 0.2, true); }
     else if (o.kind === 'dance') { w.x = 1652; w.z = 421; a.pose = Math.floor(k * 2) % 2 ? 'up' : 'wave'; p.to(w.x, -0.1, w.z, Math.sin(k * 2.6) * 0.7); if (p.hop < 0.02) p.jump(2.6); }
