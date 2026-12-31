@@ -261,7 +261,7 @@ export class Play {
     const t = this.t, p = this.place; if (p === 'home') return 'cosy'; const f = t.jobs + t.fate.clock ? feast(t) : null, land = landAt(...t.walk), town = p !== 'walk' || land === 'town' || land === 'city';
     if (town && !isTrade(p)) { if (f === 'halloween') return 'spooky'; if (f === 'christmas') return 'bells'; if (f && ['newyear', 'holi', 'eid', 'music', 'carnival', 'diwali'].includes(f)) return 'fiesta'; }
     if (isTrade(p)) return 'market'; if (p !== 'walk') return p === 'town' || p === 'park' ? 'town' : 'island';
-    return ({ town: t.night ? 'evening' : 'town', city: 'city', north: 'snow', hills: 'breeze', stadium: 'beat', fair: 'fiesta', base: 'space', moon: 'space', station: 'space', track: 'neon', country: 'meadow', abroad: 'island', airport: 'breeze' } as const)[land];
+    return ({ town: t.night ? 'evening' : 'town', city: 'city', north: 'snow', hills: 'breeze', stadium: 'beat', fair: 'fiesta', base: 'space', moon: 'space', station: 'space', track: 'neon', country: 'meadow', abroad: 'island', airport: 'breeze', cabin: 'breeze' } as const)[land];
   }
   money(bump = false) {
     this.purse.innerHTML = `${ICON.coin}<span>${this.t.coins}</span>${ICON.star}<span>${this.t.stars}</span>${ICON.heart}<span>${this.t.trust}</span>`;

@@ -8,6 +8,7 @@ import { drawn } from './three/models.ts';
 import { Football, type Result } from './match.ts';
 import { Racing } from './race.ts';
 import { Airport } from './airport.ts';
+import { Cabin } from './cabin.ts';
 import { Abroad } from './abroad.ts';
 import { Countryside } from './country.ts';
 import { track } from './three/track.ts';
@@ -40,6 +41,9 @@ export class Worlds {
   /** The counter for the whole world, which is there before you ever flew. */
   /** Through the doors of the airport. */
   terminal() { this.build('airport'); this.port!.enter(); }
+  /** Into the plane, with the ticket in the pocket. */
+  aboard() { this.build('cabin'); this.jet!.board(); }
+  private jet: Cabin | null = null; get flight() { return this.jet; }
   get desk() { return this.trip ??= new Abroad(this.g, this.w); }
   on: { kind: 'round' | 'whale' | 'train' | 'spin' | 'lift' | 'sleep'; t: number; to?: 'moon' | 'station' } | null = null;
   private football: Football | null = null; private cups = new Group(); private race: Racing | null = null; get racing() { return !!this.race?.on; } get match() { return !!this.football?.on; } riding = false; private gaze = 0; private screws = 0; private packed = false; private folk = new Map<string, Person>();
@@ -51,14 +55,14 @@ export class Worlds {
   constructor(private g: Play, private w: Walk) { this.sky.visible = false; this.group.add(this.sky); }
   private get t() { return this.g.t; }
   private get land() { return landAt(this.w.x, this.w.z); }
-  get busy() { return this.match || this.racing || !!this.on || !!this.trip?.on || !!this.port?.on || !!this.farm?.up || !!this.farm?.film.on; }
+  get busy() { return this.match || this.racing || !!this.on || !!this.trip?.on || !!this.port?.on || !!this.jet?.on || !!this.farm?.up || !!this.farm?.film.on; }
   private at = (p: readonly [number, number], r: number) => Math.hypot(p[0] - this.w.x, p[1] - this.w.z) < r;
   private say(id: string, words: string, r: [string, () => void][] = [], small = '') { this.w.talk2(this.folk.get(id)!, words, r, FOLK[id].name, small); }
   private save(f = false) { this.g.money(f); this.g.keep(true); }
 
   /** A world is only built when somebody goes there, so that the start of the game stays quick. */
   private build(l: New) {
-    if (this.lands[l]) return; const g = this.lands[l] = new Group(); this.group.add(g); if (l === 'country') { this.farm = new Countryside(this.g, this.w); g.add(this.farm.group); return; } if (l === 'abroad') { g.add(this.desk.group); return; } if (l === 'airport') { this.port = new Airport(this.g, this.w); g.add(this.port.group); return; } g.add({ stadium, fair, base, moon, station, track }[l]());
+    if (this.lands[l]) return; const g = this.lands[l] = new Group(); this.group.add(g); if (l === 'country') { this.farm = new Countryside(this.g, this.w); g.add(this.farm.group); return; } if (l === 'abroad') { g.add(this.desk.group); return; } if (l === 'airport') { this.port = new Airport(this.g, this.w); g.add(this.port.group); return; } if (l === 'cabin') { this.jet = new Cabin(this.g, this.w); g.add(this.jet.group); return; } g.add({ stadium, fair, base, moon, station, track }[l]());
     for (const [id, f] of Object.entries(FOLK)) if (f.land === l) { const a = new Person(f.d); a.position.set(f.at[0], -0.1, f.at[1]); this.folk.set(id, a); g.add(a); }
     if (l === 'stadium') {
       g.add(this.stands, this.cups); this.football = new Football(this.g, this.w, g, (r) => this.whistle(r)); this.shelf();
@@ -79,7 +83,7 @@ export class Worlds {
   get police() { return this.farm?.where().police ?? []; }
   get y() { const l = this.land; if (l === 'country') return this.farm?.y ?? -0.1; return this.riding ? 0.48 : l === 'station' ? (onDeck(this.w.z) ? 0.3 : 0.25) + Math.sin(this.clock * 1.3) * 0.13 : -0.1; }
   view(): { x: number; y: number; z: number; w: number; h: number; pitch: number } | null {
-    const l = this.land, { x, z } = this.w; if (!isNew(l)) return null; if (l === 'country' && this.farm) return this.farm.view(); if (l === 'abroad' && this.trip) return this.trip.view(); if (l === 'airport' && this.port) return this.port.view(); const p = this.g.folk.me.p.g.position;
+    const l = this.land, { x, z } = this.w; if (!isNew(l)) return null; if (l === 'country' && this.farm) return this.farm.view(); if (l === 'abroad' && this.trip) return this.trip.view(); if (l === 'airport' && this.port) return this.port.view(); if (l === 'cabin' && this.jet) return this.jet.view(); const p = this.g.folk.me.p.g.position;
     if (this.on?.kind === 'train') return { x: p.x, y: p.y + 0.6, z: p.z, w: 15, h: 10, pitch: 0.42 }; if (this.on?.kind === 'whale') return { x: FAIR.whales[0], y: 2.4, z: FAIR.whales[1], w: 13, h: 9, pitch: 0.2 }; if (this.on?.kind === 'lift') return { x: BASE.pad[0], y: 3.4 + this.rocket.position.y * 0.75, z: BASE.pad[1], w: 16, h: 13, pitch: 0.12 };
     if (l === 'track') return this.racing ? this.race!.view() : { x, y: 2.2, z, w: 19, h: 12, pitch: 0.36 };
     if (l === 'stadium') return this.match ? this.football!.view() : { x, y: 1.6, z, w: 18, h: 11, pitch: z > 421 && z < 426 ? 0.62 : 0.4 }; if (l === 'fair') return this.gaze > 0 ? { x, y: 8, z: z - 3, w: 26, h: 18, pitch: 0.04 } : { x, y: z < 416 ? 3.4 : 2.2, z, w: 18, h: 12, pitch: 0.28 };
@@ -88,13 +92,13 @@ export class Worlds {
   off() {
     const k = this.on?.kind; if (!k) return; this.on = null; const { a, p } = this.g.folk.me; a.pose = 'stand'; a.visible = true; p.rx = 0; a.rotation.z = 0; [this.w.x, this.w.z] = k === 'round' ? [630, 425] : k === 'whale' ? [672, 425] : k === 'train' ? [618, 410] : k === 'spin' ? [770.6, 427.6] : k === 'sleep' ? [976, 407.8] : (BASE.rocket as unknown as Spot2); p.to(this.w.x, this.y, this.w.z, 0, true); this.w.ry = 0; p.jump(3);
   }
-  leave() { this.off(); this.farm?.leave(); this.trip?.leave(); this.port?.leave(); this.football?.stop(); this.race?.stop(); this.riding = false; this.gaze = 0; }
+  leave() { this.off(); this.farm?.leave(); this.trip?.leave(); this.port?.leave(); this.jet?.leave(); this.football?.stop(); this.race?.stop(); this.riding = false; this.gaze = 0; }
 
   // ---- one big button
   action(): Act {
     const { g, t, w } = this, me = g.folk.me, l = this.land;
     if (this.match || this.racing) return null;
-    if (l === 'country') return this.farm?.action() ?? null; if (l === 'abroad') return this.trip?.action() ?? null; if (l === 'airport') return this.port?.action() ?? null;
+    if (l === 'country') return this.farm?.action() ?? null; if (l === 'abroad') return this.trip?.action() ?? null; if (l === 'airport') return this.port?.action() ?? null; if (l === 'cabin') return this.jet?.action() ?? null;
     if (this.on) return this.on.kind === 'lift' ? null : { name: this.on.kind === 'sleep' ? 'Wake up' : 'Get off', f: () => this.off() };
     for (const [id, f] of Object.entries(FOLK)) if (f.land === l && this.at(f.at, id === 'juno' ? 1.4 : 2)) return { name: `Talk to ${f.name}`, f: () => this.talk(id) };
     if (l === 'track') { if (this.at(RACE.car, 3.9)) return { name: 'Get into the racing car', f: () => this.race!.page() }; if (this.at(RACE.cups, 3)) return { name: 'My racing cups', f: () => { const r = t.racing; w.think(r.wins ? `${r.wins} ${r.wins === 1 ? 'cup' : 'cups'} from Silver Bend, and my best lap took ${r.best.toFixed(1)} seconds.` : 'An empty shelf. The first cup from Silver Bend will stand here!'); } }; }
@@ -196,7 +200,7 @@ export class Worlds {
 
   /** Moves the child while something carries them. */
   carry(dt: number) {
-    if (this.trip?.on) return this.trip.carry(dt); if (this.port?.on) return this.port.carry(dt); if (this.farm?.up || this.farm?.film.on) return this.farm.carry(dt);
+    if (this.trip?.on) return this.trip.carry(dt); if (this.port?.on) return this.port.carry(dt); if (this.jet?.on) return this.jet.carry(dt); if (this.farm?.up || this.farm?.film.on) return this.farm.carry(dt);
     if (this.race?.carry(dt)) return true;
     const o = this.on, { a, p } = this.g.folk.me, w = this.w; if (!o) return false; o.t += dt; a.walking = false;
     if (o.kind === 'round') { const q = this.merry.rotation.y - 0; a.pose = 'sit'; w.x = FAIR.round[0] + Math.cos(q) * 2.45; w.z = FAIR.round[1] - Math.sin(q) * 2.45; w.ry = q + Math.PI; p.to(w.x, 0.44 + Math.sin(o.t * 2.4) * 0.12, w.z, w.ry, true); if (o.t > 16) this.off(); return true; }
@@ -212,7 +216,7 @@ export class Worlds {
     if (here && isNew(l)) t.walk = this.racing ? [...GATES.track] : [w.x, w.z]; const suit = here && suited(t); if (this.wasSuit !== suit && here) { const first = this.wasSuit === null && !suit; this.wasSuit = suit; if (!first) g.dress(); } me.p.pull = here && l === 'moon' ? 4.4 : here && l === 'station' ? 7 : 22;
     const up = l === 'moon' || l === 'station'; this.sky.visible = up; if (up) this.sky.position.set(w.x, 0, w.z); if (!isNew(l)) return; this.gaze = me.a.walking ? 0 : Math.max(0, this.gaze - dt);
     for (const [id, f] of Object.entries(FOLK)) if (f.land === l) { const a = this.folk.get(id)!, d = Math.hypot(f.at[0] - w.x, f.at[1] - w.z), want = here && d < 3.4 ? Math.atan2(w.x - f.at[0], w.z - f.at[1]) : 0.12; a.rotation.y += Math.atan2(Math.sin(want - a.rotation.y), Math.cos(want - a.rotation.y)) * Math.min(1, dt * 7); if (id === 'juno') a.position.y = 0.4 + Math.sin(this.clock) * 0.12; if (d < 26) a.tick(dt); }
-    if (l === 'country') { this.farm!.tick(dt, here); return; } if (l === 'abroad') { this.trip!.tick(dt, here); return; } if (l === 'airport') { this.port!.tick(dt, here); return; }
+    if (l === 'country') { this.farm!.tick(dt, here); return; } if (l === 'abroad') { this.trip!.tick(dt, here); return; } if (l === 'airport') { this.port!.tick(dt, here); return; } if (l === 'cabin') { this.jet!.tick(dt, here); return; }
     if (l === 'track') this.race!.tick(dt);
     if (l === 'stadium') {
       const f = this.football!; f.tick(dt, here); const all = SEATS.filter((_, i) => f.on || (i * 7) % 11 < 2); this.stands.put(all.map(([x, y, z, ry], i) => ({ x, y, z, ry, hop: Math.abs(Math.sin(this.clock * (f.cheer ? 9 : 2.6) + i * 1.3)) * (f.cheer ? 0.42 : f.on ? 0.07 : 0.02) })));
@@ -227,5 +231,5 @@ export class Worlds {
   }
   /** Only the tests use this. */
   late() { if (this.racing) this.race!.late(); else this.football?.late(); }
-  where() { if (this.land === 'country') return this.farm!.where() as never; if (this.land === 'abroad') return { x: this.w.x, z: this.w.z, ...this.trip!.where() } as never; if (this.land === 'airport') return { x: this.w.x, z: this.w.z, ...this.port?.where() } as never; if (this.land === 'track') return (this.race?.where() ?? { x: this.w.x, z: this.w.z }) as never; return this.match ? this.football!.where() : { x: this.w.x, z: this.w.z, ride: this.on?.kind ?? '', suit: !!this.wasSuit }; }
+  where() { if (this.land === 'country') return this.farm!.where() as never; if (this.land === 'abroad') return { x: this.w.x, z: this.w.z, ...this.trip!.where() } as never; if (this.land === 'airport') return { x: this.w.x, z: this.w.z, ...this.port?.where() } as never; if (this.land === 'cabin') return { x: this.w.x, z: this.w.z, ...this.jet?.where() } as never; if (this.land === 'track') return (this.race?.where() ?? { x: this.w.x, z: this.w.z }) as never; return this.match ? this.football!.where() : { x: this.w.x, z: this.w.z, ride: this.on?.kind ?? '', suit: !!this.wasSuit }; }
 }

@@ -24,6 +24,7 @@ An original, offline 3D town for the iPad. Children earn coins by working, then 
 - `src/sound` sounds and music made in code, silent until switched on
 - `src/save` everything is kept on the iPad only
 - `src/airport.ts` the big airport: check-in, scales, security, departures board, lounge and gates; rules in `src/world/airport.ts`
+- On board (`src/cabin.ts`, `src/three/cabin.ts`, `src/world/cabin.ts`): the flight is a place. You find your seat, put the belt on and climb; the crew serves two courses in economy and five in business, where the seat turns into a bed. Window, film, washroom, kitchen (the trolley job: counting, or fractions) and cockpit. The ticket stays saved until you land, so a closed app opens again on board.
 - `src/three/cars.ts` every car you can drive, with a cabin, a steering wheel and turning wheels; `src/smoke.ts` exhaust, hot tyres and chimneys
 - `src/three/moves.ts` how people move: waving, shaking hands, picking up, working, talking with their hands
 - `src/snaps.ts` the camera of the phone and the album; `src/together.ts` what friends do together: football, campfire, pictures, a handshake

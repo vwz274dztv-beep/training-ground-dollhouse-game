@@ -4,7 +4,6 @@ import { Group, type Object3D } from 'three';
 import { Puppet, type Play } from './play.ts';
 import { note, sfx } from './sound/sound.ts';
 import { abroad } from './three/abroad.ts';
-import { Kit } from './three/kit.ts';
 import { drawn } from './three/models.ts';
 import { Person, type Dress } from './three/person.ts';
 import { boat, car, Crowd, type One } from './three/venues.ts';
@@ -12,11 +11,11 @@ import { animal, stride } from './three/zoo.ts';
 import { button, el, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
 import { board, COUNTRIES, COUNTRY_IDS, did, NEED, place, PRICE, type Cabin, type CountryId, type Fun } from './world/abroad.ts';
+import { ticket } from './world/airport.ts';
 import { GATES } from './world/streets.ts';
 
 type Act = { name: string; f: () => void } | null;
 const balloon = () => drawn('balloon2', (k) => { k.form(28, 20, '#e2466e', (d) => { const q = d.z < 0 ? 1 + d.z * 0.42 : 1; return [d.x * 1.7 * q, d.y * 1.7 * q, 4.4 + d.z * 2.1]; }, (c, d) => { if (Math.sin(Math.atan2(d.y, d.x) * 6) > 0) c.set('#ffd45e'); }).box(0, 0, 0, 1.3, 1.1, 0.75, '#a86b3c', { bev: 0.08 }); for (const x of [-0.55, 0.55]) for (const y of [-0.45, 0.45]) k.link([x, y, 0.7], [x * 1.5, y * 1.5, 2.7], 0.025, '#5a3a2a'); });
-const seat = (soft: boolean) => { const k = new Kit(), c = soft ? '#c98d5a' : '#4f7fc0', w = soft ? 1.3 : 0.86; k.box(0, 0.1, 0.28, w, 0.8, 0.2, c, { bev: 0.08 }).box(0, 0.5, 0.36, w, 0.2, 1.1, c, { bev: 0.08 }).box(0, 0.42, 1.36, w * 0.62, 0.22, 0.3, '#ffffff', { bev: 0.08 }).box(0, 0.6, 0.9, 3.4, 0.1, 2.6, '#eef3fa', { bev: 0.02 }); for (const s of [-1, 1]) k.box(s * (w / 2 + 0.06), 0.1, 0.3, 0.12, 0.8, 0.42, soft ? '#8a5a32' : '#3a5f96', { bev: 0.04 }).form(24, 6, '#8fd0f5', (d) => [s * 1.12 + d.x * 0.26, 0.53 + d.y * 0.02, 1.5 + d.z * 0.36]); if (soft) k.box(0.95, -0.25, 0.3, 0.5, 0.5, 0.42, '#8a5a32', { bev: 0.05 }).tube(0.95, -0.25, 0.72, 0.07, 0.22, '#ffd9a0').box(0, -0.72, 0.18, 1.1, 0.6, 0.3, c, { bev: 0.1 }); return k.done(); };
 export class Abroad {
   group = new Group(); private land: CountryId | null = null; private stage: Group | null = null; private guide = new Person({ skin: '#f0c39a', hair: '#2d1b3d', style: 'short', top: '#ffffff', legs: '#2d2350' }); private crowd = new Crowd(16); private clock = 0;
   on: { kind: Fun; t: number; words: string; what: string } | null = null; private ride: Puppet | null = null; private beast: Group | null = null;
@@ -83,14 +82,9 @@ export class Abroad {
     page.firstElementChild!.append(el('said', said || (cabin === 'business' ? 'A wide seat that becomes a bed, a menu, and a look into the cockpit.' : 'A window seat, a snack and good company. You land at the same time.')), top, grid, (() => { const p = el('pair'); p.append(wide('My passport', () => this.passport()), wide('Not today', () => page.remove(), 'sun')); return p; })());
   }
   passport(said = '') { const g = this.t.globe, grid = el('grid passport'); for (const c of COUNTRY_IDS) { const have = g.pass.includes(c), b = el(`card ${have ? 'has' : ''}`); b.append(have ? this.flag(c, true) : el('spot empty'), el('', place(c).name, 'span')); grid.append(b); } this.page('My passport', el('said', said || (g.pass.length ? `${g.pass.length} of ${COUNTRY_IDS.length} countries know you.` : 'Empty pages! The first stamp is waiting at the airport.')), grid, wide('Close', () => document.querySelector('.page.world')?.remove(), 'sun')); }
-  /** The flight itself. You may land whenever you like. */
-  flight(c: CountryId, cabin: Cabin) { const q = place(c); this.cabin({ name: q.name, city: q.city, food: q.food[0].toLowerCase() }, cabin, () => this.w.lands.travel('plane', GATES.abroad, `${q.hi}, ${q.name}!`, () => { const t = this.t; if (!t.been.includes('abroad')) t.been.push('abroad'); this.save(); this.w.think(`${q.city}! ${q.guide} waves at me over there. First I say hello.`); })); }
-  cabin(q: { name: string; city: string; food: string }, cabin: Cabin, land_: () => void) {
-    const soft = cabin === 'business', out = (pose: 'sit' | 'lie' | 'wave') => { const g = new Group(), a = new Person(this.g.careers.dressed()); a.pose = pose; for (let i = 0; i < 40; i++) a.tick(0.05); if (pose === 'lie') { a.rotation.x = -1.45; a.position.set(0, 0.5, 0.75); } else a.position.set(0, 0.3, 0.05); g.add(seat(soft), a); return g; };
-    const page = el(`page world cabin ${cabin}`), sheet = el('sheet wide'), art = el('art'), said = el('said', `This is your captain, June. We fly to ${q.city}. Seat belts on, please!`), row = el('pair'); const pic = (pose: 'sit' | 'lie' | 'wave') => { art.replaceChildren(el('sky_'), this.g.stage.thumb(out(pose), soft ? '#f6e6d2' : '#dcebfa', 420)); }; pic('sit');
-    const act: [string, 'sit' | 'lie' | 'wave', string, () => void][] = soft ? [['Make it a bed', 'lie', 'One button, and the seat is flat. Good night above the clouds!', () => sfx.lift()], ['Choose from the menu', 'sit', `Soup, then ${q.food} from ${q.name}, and a warm cake. With a real fork!`, () => sfx.munch()], ['Visit the cockpit', 'wave', 'So many lights! The autopilot steers, and the two pilots watch each other. They never eat the same meal, just in case.', () => sfx.count(6)], ['A hot towel', 'sit', 'Warm, and it smells of lemon. I feel like a film star.', () => sfx.drip()]] : [['Look out of the window', 'wave', 'The clouds are below me! We fly 11 km high, and outside it is 50 degrees below zero.', () => sfx.lift()], ['Have a snack', 'sit', 'Tomato juice! Up here it tastes better than on the ground, because noise changes how we taste.', () => sfx.munch()], ['Talk to my neighbour', 'wave', `"I go home to ${q.name}," says the lady. "My grandchild is as old as you." She gives me a sweet.`, () => sfx.giggle()], ['Watch a film', 'sit', 'A snail wants to touch the moon. I know this one, and I like it anyway.', () => sfx.tune()]];
-    for (const [name, pose, words, f] of act) row.append(wide(name, () => { f(); pic(pose); said.textContent = words; })); const land = wide(`Land in ${q.city}`, () => { page.remove(); land_(); }, 'sun'); sheet.append(el('', soft ? 'Business class' : 'Economy class', 'h1'), art, said, row, land); page.append(sheet); this.g.layer.append(page); sfx.whee();
-  }
+  /** Straight from the desk into the plane. An old ticket is paid back. */
+  flight(c: CountryId, cabin: Cabin) { const t = this.t, old = t.globe.fly; if (old && !this.g.visiting) t.coins += old.paid; t.globe.fly = ticket(`to:${c}`, cabin, 0); this.save(); this.w.worlds.aboard(); }
+  arrive(c: CountryId) { const q = place(c); this.w.lands.travel('plane', GATES.abroad, `${q.hi}, ${q.name}!`, () => { const t = this.t; if (!t.been.includes('abroad')) t.been.push('abroad'); this.save(); this.w.think(`${q.city}! ${q.guide} waves at me over there. First I say hello.`); }); }
   get city() { return `${this.q.city}, ${this.q.name}`; }
   where() { return { at: this.t.globe.at, did: this.t.globe.did.length, on: this.on?.kind ?? '' }; }
 }

@@ -5,7 +5,7 @@ import { keepNote } from './save/family.ts';
 import { note, sfx } from './sound/sound.ts';
 import { suitcase, terminal, toyPlane } from './three/airport.ts';
 import { Person, type Dress } from './three/person.ts';
-import { Crowd, landOf, plane, type One } from './three/venues.ts';
+import { Crowd, plane, type One } from './three/venues.ts';
 import { el, wide } from './ui.ts';
 import type { Walk } from './walk.ts';
 import { place, PRICE, type Cabin } from './world/abroad.ts';
@@ -135,7 +135,7 @@ export class Airport {
     this.say(id, `Welcome! Seat ${f.seat}, ${f.cabin === 'business' ? 'right in front, and you go in first' : 'by the window'}. Have a good flight to ${this.name(f.to)}!`, [['Get on board', () => this.board_(n)], ['One more look around', () => this.g.bubble.hide()]]);
   }
   private board_(n: number) {
-    const f = this.fly; if (!f) return; this.chime(); this.walk([GATE[n - 1][0], 403.4], () => { if (this.fly !== f) return; const { w, t } = this, c = countryOf(f.to), done = () => { delete t.globe.fly; this.guest = false; this.seed = (this.seed + 7) % 97; }; if (c) { done(); t.globe.at = c; t.globe.did = []; this.save(); w.worlds.desk.flight(c, f.cabin); return; } const to = f.to as Land; done(); this.save(); w.worlds.desk.cabin({ name: landOf[to], city: this.name(to), food: 'pancakes' }, f.cabin, () => w.lands.fly(to, true)); });
+    const f = this.fly; if (!f) return; this.chime(); this.walk([GATE[n - 1][0], 403.4], () => { if (this.fly !== f) return; this.guest = false; this.seed = (this.seed + 7) % 97; const c = countryOf(f.to); if (c) { this.t.globe.at = c; this.t.globe.did = []; } this.save(); this.w.worlds.aboard(); });
   }
 
   tick(dt: number, here: boolean) {
