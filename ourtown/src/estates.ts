@@ -33,6 +33,8 @@ export class Estates {
   private stars() { for (const s of this.suns) s.removeFromParent(); this.suns = (Object.keys(this.t.estate.met) as HostId[]).map((h, i) => { const s = sun(HOSTS[h].name, i); this.group.add(s); return s; }); }
   private d(p: readonly [number, number] | readonly number[]) { return Math.hypot(p[0] - this.w.x, p[1] - this.w.z); }
   friend() { if (!this.group.visible) return null; for (const f of this.folk) { if (this.d(hostAt(f.p)) < 3) return { name: HOSTS[f.p.host!].name, a: f.host.a }; if (this.d(post(f.p)) < 2.6) return { name: HOSTS[f.p.host!].guard, a: f.guard.a }; } return null; }
+  /** The gate that is open for your name. */
+  get goal(): [number, number] | null { const p = this.group.visible && this.guest && !this.plot && this.w.z > 440 ? PLOTS.find((q) => q.host === this.guest) : null; return p && this.t.estate.date ? [gate(p)[0], gate(p)[1]] : null; }
   /** Behind which hedge the child stands, for bad ideas. */
   get plot() { return this.group.visible ? garden(this.w.x, this.w.z) : null; }
   private welcome(p: Plot) { return !!p.price || (!!p.host && this.guest === p.host); }

@@ -1,6 +1,7 @@
 // The child's house and purse: plain data and rules, with no drawing. This part can be shared between iPads later.
 
 import { mendCrime, newCrime, type Crime } from './crime.ts';
+import { mendAlive, newAlive, type Alive } from './alive.ts';
 import { mendEstate, newEstate, type Estate } from './estate.ts';
 import { mendStreet, type Friend } from './street.ts';
 import { mendFans, newFans, type Fans } from './fans.ts';
@@ -120,7 +121,7 @@ export interface Town {
   version: 1; coins: number; stars: number; parts: Partial<Record<PartId, true>>; wall: string; floor: string; deco: Deco;
   items: Item[]; stock: Partial<Record<KindId, number>>; people: Record<PersonId, Spot>; next: number;
   /** Which little stories have happened: seller, nana. */
-  /** Who was asked to go home for now. */ out: PersonId[]; told: string[]; jobs: number; look: Look;
+  /** People helped in the street, and the open case. */ alive: Alive; /** Who was asked to go home for now. */ out: PersonId[]; told: string[]; jobs: number; look: Look;
   bank: { saved: number; owe: number; grew: number; visits: number };
   /** What the town builds together, and the swap a neighbour offers today. */
   hall: { built: ProjectId[]; now: ProjectId | null; fund: number; deal: Deal | null; dealAt: number };
@@ -162,7 +163,7 @@ export const WEATHER = ['sun', 'rain', 'snow'] as const;
 export type Weather = (typeof WEATHER)[number];
 export const newTown = (): Town => ({
   version: 1, coins: 0, stars: 0, parts: {}, wall: '#9fdcf2', floor: '#eec088', deco: newDeco(), items: [], stock: {},
-  people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], out: [], jobs: 0,
+  people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], out: [], alive: newAlive(), jobs: 0,
   look: { skin: '#c98a5b', hair: '#4a2c1d', style: 'curly', top: '#ffffff' },
   bank: { saved: 0, owe: 0, grew: 0, visits: 0 }, hall: { built: [], now: null, fund: 0, deal: null, dealAt: -1 }, clean: -1, walk: [0, 4.8], met: [], garden: [0, 0, 0, 0, 0, 0], castles: [],
   paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), year: newYear(), needs: newNeeds(), farm: newFarm(), globe: newGlobe(), crime: newCrime(), estate: newEstate(), street: [], fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit', strip: newStrip(), racing: newRacing(),
@@ -390,7 +391,7 @@ export function mend(s: Partial<Town> | undefined): Town {
   t.self = mendSelf(s.self); t.lost = whole(s.lost, 99); t.safe = whole(s.safe); mendStudy(t, s); mendBag(t, s);
   mendFate(t, s); mendFans(t, s.fans); t.drops = Math.max(0, Math.round(Number(s.drops) || 0)); for (const k of ['gown', 'tux', 'handbag', 'sequin', 'cape', 'classic', 'sport', 'mini', 'buggy', 'jeep', 'comet', 'limo', ...Object.keys(FIRST_DYE)] as WareId[]) { const c = s.dye?.[k]; if (c && /^#[0-9a-f]{6}$/i.test(c)) t.dye[k] = c; }
   mendRich(t, s); mendLife(t, s); mendWalk(t, s); mendChapter(t, s.chap); t.ended = s.ended === true;
-  t.pro = mendPro(s.pro); t.zoo = mendZoo(s.zoo); t.space = mendSpace(s.space); t.mind = mendMind(s.mind); t.strip = mendStrip(s.strip); t.racing = mendRacing(s.racing); t.farm = mendFarm(s.farm); t.globe = mendGlobe(s.globe); t.crime = mendCrime(s.crime); t.estate = mendEstate(t, s.estate); t.street = mendStreet(s.street); mendYear(t, s); t.needs = mendNeeds(t, s.needs); if (Object.hasOwn(UNIFORMS, String(s.guards))) t.guards = s.guards!;
+  t.alive = mendAlive(s.alive); t.pro = mendPro(s.pro); t.zoo = mendZoo(s.zoo); t.space = mendSpace(s.space); t.mind = mendMind(s.mind); t.strip = mendStrip(s.strip); t.racing = mendRacing(s.racing); t.farm = mendFarm(s.farm); t.globe = mendGlobe(s.globe); t.crime = mendCrime(s.crime); t.estate = mendEstate(t, s.estate); t.street = mendStreet(s.street); mendYear(t, s); t.needs = mendNeeds(t, s.needs); if (Object.hasOwn(UNIFORMS, String(s.guards))) t.guards = s.guards!;
   uncover(t);
   return t;
 }

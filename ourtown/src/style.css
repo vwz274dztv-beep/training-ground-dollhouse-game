@@ -193,3 +193,4 @@ html, body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: n
 @media (max-width: 760px) { .deed { bottom: calc(128px + env(safe-area-inset-bottom)); right: calc(14px + env(safe-area-inset-right)); } }
 .bubble .choices .btn.wide { max-width: 100%; white-space: normal; }
 @media (max-width: 430px) { .bar { gap: 6px; } .bar .btn { width: 46px; height: 50px; padding: 9px; } .bar.right { max-width: calc(100vw - 126px - env(safe-area-inset-right)); } }
+.page.case .mate b small { display: block; margin-top: 4px; font-weight: 600; }
