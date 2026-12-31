@@ -87,6 +87,10 @@ export class Lands {
       const first = land !== 'town' && !t.been.includes(land); if (first) { t.been.push(land); t.stars++; }
       this.travel('plane', GATES[land], `To ${landOf[land]}!`, () => { this.g.money(first); this.g.keep(true); if (first) this.g.say(this.g.folk.me.a, land === 'north' ? 'Snow! And look at the sky! They light a big tree here, because winter days are short.' : land === 'hills' ? 'Palm trees, pools and a golden sky! Who lives in such big houses? I will ask Marlow at the gate.' : land === 'stadium' ? 'So many seats! Coach Ola waits at the gate, and Nura at the club house looks for a club for me.' : land === 'track' ? 'Do you hear that? Racing cars! Zadie the engineer has one with my colours.' : land === 'country' ? 'So much sky! Fields, a forest, a lake, and roads as far as I can see. The farm is just over there.' : land === 'fair' ? 'A castle for the moon! Whales that fly, a star train, and a fox with riddles.' : land === 'base' ? 'There is a real rocket! Commander Ilse shows me how to pack.' : 'So many windows! And there is the arena, for the biggest shows.', []); });
   }
+  private june() {
+    if (!this.trips('town').length || !this.w.chapters.land('airport')) { this.fly_(); return; }
+    this.w.talk2(this.folk.get('june')!.a, 'Hello! Behind this door is our airport, with tickets, a lounge and four gates. Or are you in a hurry? Then I take you right away.', [['Into the airport', () => { this.g.bubble.hide(); this.w.worlds.terminal(); }], ['Fly right away', () => { this.g.bubble.hide(); this.fly_(); }]], 'Captain June');
+  }
   fly_() {
     const here = this.land, free = this.present, list = this.trips(here), names: Record<Land, string> = { north: 'Winter land', city: 'Big city', hills: 'Sunset Hills', town: 'Home', stadium: 'Football stadium', fair: 'Merrymoon Park', base: 'Star Base', moon: 'The Moon', station: 'The station', track: 'Racing park', country: 'Countryside', abroad: here === 'abroad' ? 'Another country' : 'The whole world', airport: 'The airport', cabin: 'The plane' };
     if (!list.length) { this.w.talk2(this.folk.get('june')!.a, 'Hello! I am still cleaning the plane. Soon it flies far away, and you can come with me!', [], 'Captain June', this.w.chapters.flight()); return; }
@@ -106,8 +110,10 @@ export class Lands {
     const sea = land === 'town' ? this.water.action() : null; if (this.water.boat || this.water.busy) return sea;
     if (this.riding) return { name: 'Get off', f: () => { this.riding = false; this.g.folk.me.a.pose = 'stand'; this.g.folk.me.p.jump(3); sfx.land(); } };
     if (this.thief.on && this.at([this.thief.x, this.thief.z], 2.3)) return { name: 'Stop! Police!', f: () => this.caught() };
-    if (land !== 'moon' && land !== 'station' && land !== 'airport' && land !== 'cabin' && this.at(land === 'town' ? [126.2, 4.8] : GATES[land], 2.4)) return { name: 'Take the plane', f: () => this.fly_() };
-    if (land === 'town' && this.at([122, 4], 2) && this.w.chapters.land('airport')) return { name: 'Go into the airport', f: () => this.w.worlds.terminal() };
+    // At home the way to the plane leads through the airport. Whoever is in a hurry asks Captain June beside the door.
+    if (land === 'town' && this.at([128.8, 4.4], 1.7)) return { name: 'Talk to Captain June', f: () => this.june() };
+    if (land === 'town' && (this.at([126, 4.8], 2.4) || this.at([122, 4], 2.4))) return { name: 'Go into the airport', f: () => { if (this.w.chapters.land('airport')) this.w.worlds.terminal(); else this.fly_(); } };
+    if (land !== 'town' && land !== 'moon' && land !== 'station' && land !== 'airport' && land !== 'cabin' && this.at(GATES[land], 2.4)) return { name: 'Take the plane', f: () => this.fly_() };
     if (sea) return sea;
     if (land === 'town' && this.w.x > 134.5 && Math.abs(this.w.z - 7.4) < 4 && this.w.chapters.land('country')) return { name: this.w.bag.driving ? 'Drive to the countryside' : 'Out to the countryside', f: () => { const t = this.t, first = !t.been.includes('country'); if (first) { t.been.push('country'); t.stars++; } this.travel('bus', [1222, this.w.bag.driving ? 441.7 : 445.6], 'To the countryside!', () => { this.w.ry = Math.PI / 2; this.g.money(first); this.g.keep(true); if (first) this.w.think('So much sky! A farm, a forest, a lake, and roads as far as I can see.'); }); } };
     if ((land === 'town' || land === 'city') && Object.values(land === 'city' ? CITY_STOPS : STOPS).some((s) => this.at(s, 1.3))) return { name: 'Take the bus', f: () => this.stops() };

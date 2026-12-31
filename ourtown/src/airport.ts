@@ -62,7 +62,7 @@ export class Airport {
     return null;
   }
   private out() { const at = TRIPS.Airport; [this.w.x, this.w.z] = at; this.g.frameView(true); this.g.sync(true); this.w.arrive(); sfx.land(); }
-  enter() { this.w.bag.leave(); this.w.bag.stop(); [this.w.x, this.w.z] = [AIR.door[0], AIR.door[1] + 2]; this.w.ry = 0; this.g.frameView(true); this.g.sync(true); this.w.arrive(); this.chime(); this.w.think(this.fly ? this.next.words : 'So big and so bright! Planes behind the window, a lounge, a shop, and everybody has a suitcase.'); }
+  enter() { this.w.bag.leave(); this.w.bag.stop(); [this.w.x, this.w.z] = [AIR.door[0], AIR.door[1] + 2]; this.w.ry = 0; this.g.frameView(true); this.g.sync(true); this.w.arrive(); this.chime(); this.say('info', `Welcome to the airport! ${this.next.words}`, [['Show me the way', () => this.walk(this.next.at)], ['I look around', () => this.g.bubble.hide()]]); }
   private chime() { [76, 72, 79].forEach((n, i) => note(n, 'flute', i * 0.22)); }
 
   private info() { const l: [string, keyof typeof AIR][] = [['Check-in', 'desk'], ['Security', 'guard'], ['Passports', 'pass'], ['Sky Shop', 'shop'], ['Cloud Cafe', 'cafe'], ['Lounge', 'host'], ['Play corner', 'play'], ['Washroom', 'wash']], row = el('pair'), n = this.next; for (const [s, k] of l) row.append(wide(s, () => { page.remove(); this.walk([AIR[k][0], AIR[k][1] + 0.3]); })); const page = this.page('Where do you want to go?', el('said', n.words), row, (() => { const p = el('pair'); p.append(wide('Show me the next step', () => { page.remove(); this.walk(n.at); }, 'sun'), wide('I look around', () => page.remove())); return p; })()); }
