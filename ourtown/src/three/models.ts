@@ -1,5 +1,6 @@
 // Furniture, treats and buildings. All original, drawn with the kit.
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type BufferGeometry } from 'three';
+import { GARDEN } from './garden.ts';
 import { KINDS, LEFT, right, WINDOW, type KindId, type Town } from '../world/town.ts';
 import type { Bake } from '../world/bakery.ts';
 import type { Ground, Paper } from '../world/style.ts';
@@ -10,6 +11,7 @@ export const shade = (c: string, k: number) => `#${[1, 3, 5].map((i) => Math.rou
 const legs = (k: Kit, w: number, d: number, h: number, c: string, r = 0.09) => { for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(a * (w / 2 - r), b * (d / 2 - r), 0, r, r, h, c, { bev: 0.02 }); };
 
 const DRAW: Record<KindId, (k: Kit, c: string, lit: boolean) => void> = {
+  ...GARDEN,
   bed: (k, c) => { k.box(0, 0, 0.12, 1.75, 2.6, 0.3, WOOD, { bev: 0.06 }).box(0, 0, 0.36, 1.65, 2.5, 0.32, CREAM, { bev: 0.13 }).box(0, -0.42, 0.54, 1.74, 1.7, 0.24, c, { bev: 0.11 }).box(0, 0.42, 0.62, 1.75, 0.3, 0.18, '#ffffff', { bev: 0.08 }).box(0, 1.27, 0, 1.8, 0.14, 1.3, DARK, { bev: 0.06 }).box(0, 0.88, 0.62, 1.15, 0.5, 0.24, '#ffffff', { bev: 0.11, rot: [0.2, 0, 0] }); },
   sofa: (k, c) => { k.box(0, -0.02, 0.1, 2.0, 0.9, 0.36, c, { bev: 0.12 }).box(0, 0.36, 0.2, 2.0, 0.28, 0.76, shade(c, 0.9), { bev: 0.12 }); for (const a of [-1, 1]) k.box(a * 1.0, 0, 0.1, 0.27, 0.95, 0.6, shade(c, 0.9), { bev: 0.12 }); k.box(-0.62, 0.17, 0.46, 0.42, 0.16, 0.4, '#ffc83d', { bev: 0.08, rot: [-0.3, 0.2, 0] }).box(0.62, 0.17, 0.46, 0.42, 0.16, 0.4, '#ff7da0', { bev: 0.08, rot: [-0.3, -0.15, 0] }); },
   armchair: (k, c) => { k.box(0, -0.02, 0.1, 0.85, 0.9, 0.36, c, { bev: 0.12 }).box(0, 0.36, 0.2, 0.95, 0.26, 0.86, shade(c, 0.9), { bev: 0.12 }); for (const a of [-1, 1]) k.box(a * 0.46, 0, 0.1, 0.24, 0.92, 0.58, shade(c, 0.9), { bev: 0.11 }); },
@@ -69,7 +71,7 @@ const DRAW: Record<KindId, (k: Kit, c: string, lit: boolean) => void> = {
 };
 /** Things that switch on when you tap them. */
 export const PETS: KindId[] = ['cat', 'dog', 'rabbit'];
-export const LIGHTS: KindId[] = ['computer', 'lamp', 'cooker', 'fish', 'fireplace', 'neon', 'crystal'];
+export const LIGHTS: KindId[] = ['computer', 'lamp', 'cooker', 'fish', 'fireplace', 'neon', 'crystal', 'lantern'];
 const cache = new Map<string, BufferGeometry>();
 const once = (key: string, f: () => BufferGeometry) => { let g = cache.get(key); if (!g) cache.set(key, (g = f())); return g; };
 export const item = (id: KindId, colour?: string, lit = false) => {

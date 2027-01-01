@@ -683,6 +683,7 @@ export class Play {
 
   // ---- every frame
   tick(dt: number) {
+    this.devices.tick(dt);
     const due = this.waits.filter((w) => (w.t -= dt) <= 0);
     this.waits = this.waits.filter((w) => w.t > 0);
     for (const w of due) w.f();
@@ -725,7 +726,7 @@ export class Play {
   }
   /** Where things are on the screen. Only the tests use this. */
   where(what: string) {
-    if (/^(walk|folk):|^(wheels|patrol|party|film|plot:|alive|stable|villa)/.test(what)) return this.walk.where(what);
+    if (/^(walk|folk):|^(wheels|patrol|party|film|plot:|alive|stable|villa|firm:|voter:|duty:)/.test(what)) return this.walk.where(what);
     if (what.startsWith('task:')) return this.careers.where(what);
     const g = what === 'bell' ? this.c.ring.g : what === 'box' ? this.c.pack.g : /^(sort|shelf):/.test(what) ? null : what.startsWith('tray:') ? this.c.trays.find((t) => t.b === what.slice(5))!.g : what in this.folk ? this.folk[what as PersonId].a : this.items.get(what)?.p.g ?? (what.startsWith('treat:') ? this.treats[Number(what.slice(6))]?.g : undefined);
     if (g === null) return this.life.where(what);

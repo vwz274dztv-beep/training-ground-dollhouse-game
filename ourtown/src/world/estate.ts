@@ -43,17 +43,20 @@ export const free = (x: number, z: number, body: number) => !PLOTS.some((p) => M
 /** Behind which hedge somebody stands. */
 export const garden = (x: number, z: number) => PLOTS.find((p) => Math.abs(x - p.x) < HALF && z > p.z && z < p.z + HEDGE + 0.1) ?? null;
 
-export interface Estate { own: string[]; let: string[]; /** Up to which month the rent has come. */ paid: number; /** Who waits for you. */ date: HostId | ''; /** Famous friends, and when you last were there. */ met: Partial<Record<HostId, number>>; /** Villas that their owner painted anew. */ look: Record<string, Paint> }
+export interface Estate { own: string[]; let: string[]; /** Up to which month the rent has come. */ paid: number; /** Who waits for you. */ date: HostId | ''; /** Famous friends, and when you last were there. */ met: Partial<Record<HostId, number>>; /** Villas that their owner painted anew. */ look: Record<string, Paint>; /** In which month each was bought. */ since: Record<string, number> }
 export interface Paint { style: Plot['style']; wall: string; roof: string }
 export const SHAPES: Record<Plot['style'], string> = { cube: 'White boxes', casa: 'Arches and tiles', deco: 'Round corners', glass: 'Glass' };
 /** The plot as it looks now. */
 export const painted = (e: Estate, p: Plot): Plot => (e.look[p.id] && e.own.includes(p.id) ? { ...p, ...e.look[p.id] } : p)
-export const newEstate = (): Estate => ({ own: [], let: [], paid: 0, date: '', met: {}, look: {} });
+export const newEstate = (): Estate => ({ own: [], let: [], paid: 0, date: '', met: {}, look: {}, since: {} });
 const today = (t: Town) => t.jobs + t.fate.clock;
-export function buy(t: Town, id: string): boolean { const p = plot(id); if (!p?.price || t.estate.own.includes(id) || t.fate.low || t.coins < p.price) return false; t.coins -= p.price; t.estate.own.push(id); t.stars++; return true; }
-/** Who sells gets a little less than they paid. That is why people think twice. */
-export const back = (p: Plot) => Math.floor((p.price ?? 0) * 0.9);
-export function sell(t: Town, id: string): number { const p = plot(id), e = t.estate; if (!p || !e.own.includes(id)) return 0; e.own = e.own.filter((x) => x !== id); e.let = e.let.filter((x) => x !== id); delete e.look[id]; t.coins += back(p); return back(p); }
+/** What houses are worth this month, in per cent of what they cost. In the month you buy, you get a little less back. */
+export const TIDE = [104, 110, 118, 125, 121, 113, 106, 112, 120, 130, 122, 108];
+export const market = (t: Town, since: number) => (today(t) <= since ? 90 : TIDE[today(t) % 12]);
+export function buy(t: Town, id: string): boolean { const p = plot(id); if (!p?.price || t.estate.own.includes(id) || t.fate.low || t.coins < p.price) return false; t.coins -= p.price; t.estate.own.push(id); t.estate.since[id] = today(t); t.stars++; return true; }
+/** What somebody pays today. Who waits for a good month earns something. */
+export const back = (t: Town, p: Plot) => Math.floor(((p.price ?? 0) * market(t, t.estate.since[p.id] ?? -1)) / 100);
+export function sell(t: Town, id: string): number { const p = plot(id), e = t.estate; if (!p || !e.own.includes(id)) return 0; const n = back(t, p); e.own = e.own.filter((x) => x !== id); e.let = e.let.filter((x) => x !== id); delete e.look[id]; delete e.since[id]; t.coins += n; return n; }
 export function letOut(t: Town, id: string): boolean { const e = t.estate; if (!e.own.includes(id)) return false; if (!e.let.length) e.paid = today(t); if (e.let.includes(id)) e.let = e.let.filter((x) => x !== id); else e.let.push(id); return true; }
 /** The rent of the last months, at most three at once. */
 export function rent(t: Town): number { const e = t.estate, n = Math.min(3, today(t) - e.paid); e.paid = today(t); if (n <= 0) return 0; const c = e.let.reduce((s, id) => s + (plot(id)?.rent ?? 0), 0) * n; t.coins += c; return c; }
@@ -99,5 +102,5 @@ export const CRAFT: Record<HostId, Craft> = {
 };
 export function mendEstate(t: Town, s: unknown): Estate {
   const e = newEstate(), o = (s && typeof s === 'object' ? s : {}) as Partial<Estate>, l = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).map(String))]; e.own = l(o.own).filter((id) => plot(id)?.price); e.let = l(o.let).filter((id) => e.own.includes(id));
-  e.paid = Math.max(0, Math.min(today(t), Math.round(Number(o.paid)) || 0)); if (Object.hasOwn(HOSTS, String(o.date))) e.date = o.date as HostId; for (const h of HOST_IDS) { const n = Number(o.met?.[h]); if (o.met && h in o.met && Number.isFinite(n)) e.met[h] = Math.max(0, Math.round(n)); } const ok = (c: unknown) => /^#[0-9a-f]{6}$/i.test(String(c)); for (const id of e.own) { const q = o.look?.[id]; if (q && Object.hasOwn(SHAPES, String(q.style)) && ok(q.wall) && ok(q.roof)) e.look[id] = { style: q.style, wall: q.wall, roof: q.roof }; } return e;
+  e.paid = Math.max(0, Math.min(today(t), Math.round(Number(o.paid)) || 0)); if (Object.hasOwn(HOSTS, String(o.date))) e.date = o.date as HostId; for (const h of HOST_IDS) { const n = Number(o.met?.[h]); if (o.met && h in o.met && Number.isFinite(n)) e.met[h] = Math.max(0, Math.round(n)); } for (const id of e.own) { const n = Number(o.since?.[id]); if (o.since && id in o.since && Number.isFinite(n)) e.since[id] = Math.max(0, Math.round(n)); } const ok = (c: unknown) => /^#[0-9a-f]{6}$/i.test(String(c)); for (const id of e.own) { const q = o.look?.[id]; if (q && Object.hasOwn(SHAPES, String(q.style)) && ok(q.wall) && ok(q.roof)) e.look[id] = { style: q.style, wall: q.wall, roof: q.roof }; } return e;
 }

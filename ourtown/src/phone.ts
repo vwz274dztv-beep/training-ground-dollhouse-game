@@ -1,4 +1,5 @@
 // The phone: who calls, what your decisions brought, what people say, the radio, and errands through the streets. It rings softly, and you may leave it.
+import { rank } from './world/career.ts';
 import { isCar } from './world/goods.ts';
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial } from 'three';
 import type { Play } from './play.ts';
@@ -45,6 +46,7 @@ export class Phone {
     app('My life', '#e85a9c', ICON.heart, () => this.w.living.page(() => this.home())); app('Errands', '#ff7a1f', ICON.map, () => this.errands()); app('Cases', '#5d6470', ICON.hint, () => this.w.alive.page(() => this.home())); app('Camera', '#1d2350', CAM, () => { this.close(); new Camera(this.g, whereAmI(this.g)); }); app('My pictures', '#2b8a4e', ICON.friend, () => void album(this.g, () => this.home())); app('Radio', '#7b61e0', ICON.music, () => this.radio()); app('Town talk', '#ff4fa3', ICON.who, () => this.talk()); app('Ups and downs', '#1fae9b', ICON.dream, () => this.path()); if (feast(t) === 'halloween') app('Costumes', '#ff8a1f', ICON.shirt, () => this.w.living.costumes());
     app('My fans', '#e2466e', ICON.star, () => this.w.fame.page()); app('Big questions', '#5b46c9', ICON.hint, () => this.w.brains.page()); app('My animals', '#3fae7a', ICON.star, () => this.w.zoo.page()); if (canGuard(t)) app('My guards', '#1d2350', ICON.who, () => this.guards());
     app('My passport', '#2f8dcf', ICON.next, () => { document.querySelector('.page.phone')?.remove(); this.w.worlds.desk.passport(); }); app('My year', '#ff9d2e', ICON.sun, () => this.year()); app('Help in town', '#62a83c', ICON.who, () => this.w.fame.events());
+    app('Business', '#b8741e', ICON.coin, () => this.w.business.desk()); app(t.politics.mayor >= 0 ? 'Mayor' : 'Election', '#8a3fa8', ICON.star, () => this.w.politics.desk()); if (rank(t.paths.law.n)) app('My badge', '#3a55b8', ICON.who, () => this.w.duty.desk()); app('Moves', '#e0701f', ICON.who, () => { this.close(); if (this.g.place === 'walk') this.w.moves(); });
     this.show('My phone', null, ...list, ...(l.debt || t.fate.low || ring ? [] : [el('', 'Nobody is calling. Go out and live your day!', 'p')]), grid);
   }
   /** What is still to do on the way up. */

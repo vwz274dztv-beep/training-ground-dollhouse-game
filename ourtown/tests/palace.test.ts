@@ -23,7 +23,7 @@ test('small things ride on tables, turn with them, and step down when the table 
   put(t.palace, desk.id, middle(3), 409.8); assert.ok(Math.hypot(cup.x - desk.x, cup.z - desk.z) < 1); turn(t.palace, desk.id); assert.equal(onTop(t.palace, desk.id).length, 1); store(t, desk.id); assert.ok(!cup.on && thing(t.palace, cup.id));
 });
 test('rooms change places, and what does not fit waits in the cupboard', () => {
-  const t = rich(); assert.equal(become(t, 5, 'bed'), 0); assert.equal(t.palace.rooms[0].is, 'bowl'); assert.equal(centre(t.palace, 'bed'), middle(5));
+  const t = rich(); assert.equal(become(t, 0, 'bowl'), 0); assert.equal(t.palace.rooms[5].is, 'bed'); assert.equal(centre(t.palace, 'bowl'), middle(0)); become(t, 1, 'bed'); assert.equal(t.palace.rooms.filter((r) => r.is === 'bed').length, 2);
   become(t, 2, 'free'); assert.equal(centre(t.palace, 'kitchen'), null); for (let i = 0; i < 40; i++) bring(t, 'chair', middle(2) - 2 + (i % 8) * 0.7, 404 + Math.floor(i / 8)); const n = count(t); become(t, 2, 'kitchen'); assert.equal(count(t), n);
 });
 test('whatever is built, nobody is walled in and a save comes back the same', () => {
@@ -38,7 +38,7 @@ test('whatever is built, nobody is walled in and a save comes back the same', ()
 test('looks: one tap, back again, and nothing but known words', () => {
   const t = rich(), s = snap(t.palace); whole(t.palace, 'candy'); paint(t.palace, 0, 'space'); assert.notEqual(snap(t.palace), s); back(t, s); assert.equal(snap(t.palace), s);
   const bad = mend({ ...newTown(), villa: true, palace: { rooms: [{ is: 'bed' }, { is: 'bed', wall: 'red' }, null, 1, 'x', { is: '__proto__' }], out: { name: 99, style: 'constructor', extras: ['x', 'lamps'], beds: '<b>' }, things: [{ kind: 'nope' }, null, { kind: 'sofa', x: 'a' }] } as never }).palace;
-  assert.equal(bad.rooms.filter((r) => r.is === 'bed').length, 1); assert.equal(NAMES[bad.out.name], ''); assert.equal(bad.out.style, 'terrace'); assert.deepEqual(bad.out.extras, ['lamps']); assert.equal(bad.out.beds, 'mix'); assert.deepEqual(mend({ ...newTown(), palace: undefined }).palace, newPalace());
+  assert.equal(bad.rooms.filter((r) => r.is === 'bed').length, 2); assert.equal(NAMES[bad.out.name], ''); assert.equal(bad.out.style, 'terrace'); assert.deepEqual(bad.out.extras, ['lamps']); assert.equal(bad.out.beds, 'mix'); assert.deepEqual(mend({ ...newTown(), palace: undefined }).palace, newPalace());
 });
 test('every pool has water at the slide, at the board and in the middle', () => { const p = newPalace(); for (const s of ['long', 'oval', 'bean'] as const) { p.out.pool = s; for (const x of [315.6, 322, 326.8]) assert.ok(wetIn(p, x, 419.7), `${s} ${x}`); } });
 test('a friend sees the design, and a full villa still fits into one message', () => {

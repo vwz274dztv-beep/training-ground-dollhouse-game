@@ -2,7 +2,9 @@
 import { free } from './country.ts';
 import type { ProjectId } from './deals.ts';
 import * as estate from './estate.ts';
-import { blocks, wetIn } from './palace.ts';
+import { stands } from './business.ts';
+import { inWork } from './politics.ts';
+import { blocks, upstairs, wetIn } from './palace.ts';
 
 import { LEFT, right, type Town } from './town.ts';
 
@@ -27,9 +29,9 @@ type Edge = { x0: number; x1: number; z0: number; z1: number };
 /** The home town, a winter land in the north and a big city. Each is an island for feet: you fly between them. */
 /** How far the street of friends goes, and the hedge behind it. */
 export const WEST = -66, SOUTH = 11.4;
-export const LANDS: Record<Land, Edge> = { town: { x0: WEST, x1: 141, z0: -2.6, z1: 45.2 }, north: { x0: -64, x1: 48, z0: 401.5, z1: 446 }, city: { x0: 80, x1: 224, z0: 401.5, z1: 448 }, hills: { x0: 304, x1: 446, z0: 401.5, z1: 519.6 }, stadium: { x0: 500, x1: 576, z0: 401.5, z1: 446 }, fair: { x0: 610, x1: 692, z0: 401.5, z1: 446 }, base: { x0: 736, x1: 806, z0: 401.5, z1: 446 }, moon: { x0: 850, x1: 910, z0: 401.5, z1: 440 }, station: { x0: 950, x1: 986, z0: 404, z1: 433 }, track: { x0: 1008, x1: 1126, z0: 401.5, z1: 477.5 }, country: { x0: 1200, x1: 1560, z0: 404, z1: 640 }, abroad: { x0: 1622, x1: 1682, z0: 404, z1: 440 }, airport: { x0: 1732, x1: 1841.5, z0: 402.4, z1: 424 }, cabin: { x0: 1901.6, x1: 1946.4, z0: 407.5, z1: 409.6 } };
+export const LANDS: Record<Land, Edge> = { town: { x0: WEST, x1: 141, z0: -2.6, z1: 45.2 }, north: { x0: -64, x1: 48, z0: 401.5, z1: 446 }, city: { x0: 80, x1: 224, z0: 401.5, z1: 448 }, hills: { x0: 263, x1: 446, z0: 401.5, z1: 519.6 }, stadium: { x0: 500, x1: 576, z0: 401.5, z1: 446 }, fair: { x0: 610, x1: 692, z0: 401.5, z1: 446 }, base: { x0: 736, x1: 806, z0: 401.5, z1: 446 }, moon: { x0: 850, x1: 910, z0: 401.5, z1: 440 }, station: { x0: 950, x1: 986, z0: 404, z1: 433 }, track: { x0: 1008, x1: 1126, z0: 401.5, z1: 477.5 }, country: { x0: 1200, x1: 1560, z0: 404, z1: 640 }, abroad: { x0: 1622, x1: 1682, z0: 404, z1: 440 }, airport: { x0: 1732, x1: 1841.5, z0: 402.4, z1: 424 }, cabin: { x0: 1901.6, x1: 1946.4, z0: 407.5, z1: 409.6 } };
 /** The racing track is the widest place: its far bends reach from 986 to 1164, and down to z 304. */
-export const landAt = (x: number, z: number): Land => (z < 200 ? 'town' : x < 60 ? 'north' : x < 260 ? 'city' : x < 475 ? 'hills' : x < 593 ? 'stadium' : x < 715 ? 'fair' : x < 828 ? 'base' : x < 930 ? 'moon' : x < 990 && z > 400 ? 'station' : x < 1180 ? 'track' : x < 1595 ? 'country' : x < 1710 ? 'abroad' : x < 1870 ? 'airport' : 'cabin');
+export const landAt = (x: number, z: number): Land => (z < 200 ? 'town' : x < 60 ? 'north' : x < 245 ? 'city' : x < 475 ? 'hills' : x < 593 ? 'stadium' : x < 715 ? 'fair' : x < 828 ? 'base' : x < 930 ? 'moon' : x < 990 && z > 400 ? 'station' : x < 1180 ? 'track' : x < 1595 ? 'country' : x < 1710 ? 'abroad' : x < 1870 ? 'airport' : 'cabin');
 /** Where the plane puts you down. */
 export const GATES: Record<Land, Spot2> = { town: [126, 4.4], north: [0, 425], city: [120, 425], hills: [357, 431], stadium: [518, 436], fair: [651, 438], base: [754, 437], moon: [880, 415.4], station: [955, 408.4], track: [1056, 470], country: [1242, 446.6], abroad: [1652, 432], airport: [1736, 409], cabin: [1942.6, 408.6] };
 export const PLANE: Record<Land, Spot2> = { town: [127, 20], north: [-11, 425.6], city: [109, 425.6], hills: [366, 440], stadium: [510, 441.6], fair: [638, 441.6], base: [746, 441.6], moon: [880, 409], station: [955, 402], track: [1032, 473.6], country: [1216, 450], abroad: [1632, 437], airport: [1806, 391], cabin: [1925, 380] };
@@ -69,7 +71,7 @@ export const FAR_TRIPS: Record<Far, Record<string, Spot2>> = {
   airport: { 'Way out': [1736, 408.6], 'Big board': [1746, 407], 'Check-in': [1752.5, 408.6], Security: [1765, 411.4], 'Sky Shop': [1776, 408.4], 'Cloud Cafe': [1783, 408.6], Lounge: [1794, 413], 'Play corner': [1776, 418.4], Gates: [1810.5, 408] },
   cabin: { Cockpit: [1945.8, 408.4], 'Business class': [1934.6, 408.3], 'Economy class': [1917.6, 408.3], Kitchen: [1907, 407.9], Washroom: [1902.8, 407.9] },
   station: { 'Big window': [961, 408], 'Space garden': [966.4, 408], Hatch: [981, 408.4] },
-  hills: { 'The villa': [340, 428.6], 'Vivi': [357, 414.4], 'Rio': [373.6, 414.4], 'Fountain': [366, 423.2], 'Sunset view': [335, 517], 'Palm Avenue': [351, 474.6], 'Villas for sale': [341, 472.4], 'Sunset Walk': [351, 516.6], 'Star square': [376, 484.4], 'Boulevard': [408, 421], 'Grand hotel': [384, 445.6], 'Restaurant Luna': [400, 445.6], 'Animal clothes': [416, 445.6], 'NOVA fashion': [432, 445.6] },
+  hills: { 'The villa': [340, 428.6], 'Vivi': [357, 414.4], 'Rio': [373.6, 414.4], 'Fountain': [366, 423.2], 'Sunset view': [335, 517], 'Palm Avenue': [351, 474.6], 'Villas for sale': [341, 472.4], 'Sunset Walk': [351, 516.6], 'Star square': [376, 484.4], 'Boulevard': [408, 421], 'Hotel Mile': [282, 465.6], 'My own business': [282, 486.6], 'Grand hotel': [384, 445.6], 'Restaurant Luna': [400, 445.6], 'Animal clothes': [416, 445.6], 'NOVA fashion': [432, 445.6] },
   north: { 'Big tree': [0, 417], 'Santa': [9.3, 407], 'Sledge hill': SNOW.hill, 'Hot spring': [-41, 435.4], Igloos: [-34, 410], 'Ice castle': [39, 413], Huskies: [12, 438], 'Seal hole': [-18, 439] },
   city: { 'Big wheel': [112, 443], 'Skate ramp': [125, 443.4], 'Paint wall': [102, 433], 'Food truck': [124.5, 434.6], Marathon: [131, 428.2] },
 };
@@ -83,7 +85,7 @@ export const STAD_TREES: Spot2[] = [[504, 424], [506, 410], [513, 404], [517, 41
 const FAR: Record<Far, { round: [number, number, number][]; box: Rect[] }> = {
   north: { round: [[...NORTH.tree, 1.5], [...NORTH.man, 0.55], [-17.5, 406, 0.4], [17.6, 411, 0.4], [-17, 421, 0.4], [17.4, 423, 0.4], [3.6, 403, 0.4], [-21, 426, 0.4], [21, 418, 0.4], [SNOW.igloo[0], 404.4, 1.9], [-39.6, 405, 1.6], [...SNOW.spring, 2.3], [...SNOW.hole, 0.9], ...SNOW_TREES.map(([a, b]): [number, number, number] => [a, b, 0.4])], box: [[-26.4, -19.6, 405.8, 410.2], [-26.4, -19.6, 415.8, 420.2], [-55, -45, 400, 417.4], [33.6, 44.4, 400, 411], [9, 15, 432.6, 434.6], [31, 37, 420.6, 421.6], [8, 14, 400, 403.4], [-8.4, -4.4, 402.4, 404.3], [-16.6, -11.4, 400, 403.4], [-16, -6, 424.4, 427]] },
   hills: { round: [[...HILLS.fountain, 2], ...HILL_TREES.map(([a, b]): [number, number, number] => [a, b, 0.3])], box: [[303, 344, 400, 403.4], [351, 363, 400, 410.4], [371, 383, 400, 410.4], [357.4, 374.6, 438.4, 441.6], [328.8, 331.2, 516.4, 517.2], [349.7, 350.3, 428, 428.4], [349.7, 350.3, 433.6, 434],
-    [331.2, 332.6, 419, 420.4], [312, 313, 419.4, 420.1], ...[1, 2, 3, 4, 5].map((i): Rect => [VILLA.x0 + i * 6 - 0.1, VILLA.x0 + i * 6 + 0.1, 403, 405.5]), [306.8, 307, 403, 408.6], [343, 343.2, 403, 408.6], [304.9, 337.9, 425.8, 426.6], [342.1, 347.7, 425.8, 426.6], [346.9, 347.7, 402, 426]] },
+    [331.2, 332.6, 419, 420.4], [312, 313, 419.4, 420.1], [306.8, 307, 403, 408.6], [343, 343.2, 403, 408.6], [304.9, 337.9, 425.8, 426.6], [342.1, 347.7, 425.8, 426.6], [346.9, 347.7, 402, 426]] },
   stadium: { round: STAD_TREES.map(([a, b]): [number, number, number] => [a, b, 0.4]), box: [[524, 558, 400, 407], [523.4, 527.6, 400, 421.6], [554.4, 558.6, 400, 421.6], [523.4, 538, 421.6, 422.2], [544, 558.6, 421.6, 422.2], [561, 575, 400, 410.4], [501.4, 518.6, 440, 443.2], [525.6, 531.4, 428.8, 429.2], [538.4, 539.2, 422, 422.8], [542.8, 543.6, 422, 422.8]] },
   fair: { round: [[...FAIR.round, 3.7], [...FAIR.whales, 3.4], [...FAIR.tree, 1.6], ...FAIR_TREES.map(([a, b]): [number, number, number] => [a, b, 0.4])], box: [[609, 693, 400, 406.4], [643, 659, 400, 410], [629.4, 646.6, 440, 443.2], [659.6, 665.6, 429, 431.2], [631, 637, 431, 431.4], [646, 647, 434.4, 435.4], [655, 656, 434.4, 435.4]] },
   base: { round: [[...BASE.pad, 4.6], [...BASE.spin, 1.7], [BASE.dish[0], 428, 1.8], ...BASE_TREES.map(([a, b]): [number, number, number] => [a, b, 0.4])], box: [[744, 774, 400, 409.4], [737.4, 754.6, 440, 443.2], [776, 779, 418, 420]] },
@@ -130,9 +132,11 @@ export function open(t: Town, x: number, z: number) {
   const land = landAt(x, z), e = LANDS[land];
   if (!(x >= e.x0 && x <= e.x1 && z >= e.z0 && z <= e.z1)) return false;
   if (land === 'hills' && !t.villa && inside([300, 347.7, 400, 426.2], x, z, BODY)) return false; // somebody else's garden
+  if (land === 'hills' && t.villa && t.palace.at && x > 303 && x < 349 && z < 413) return upstairs(t.palace, x, z, BODY);
   if (land === 'hills' && blocks(t.palace, x, z, BODY)) return false;
   if (land === 'country') return free(x, z, BODY);
   if (land === 'hills' && z > 452 && !estate.free(x, z, BODY)) return false;
+  if (land === 'hills' && stands(t, x, z, BODY)) return false;
   if (land === 'town' && x < -13.5 && (z > SOUTH || FRIENDS_AT.some((r) => inside(r, x, z, BODY)))) return false; // the hedge behind the street of friends
   if (land === 'station') return x >= DECK.x0 && x <= DECK.x1 && ((z >= DECK.z0 && z <= DECK.z1) || (z >= DECK.out0 && z <= DECK.out1));
   if (land !== 'town') return !FAR[land].round.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + BODY) && !FAR[land].box.some((r) => inside(r, x, z, BODY)) && !ROOMS.some(([, r]) => r[2] > 200 && inside(r, x, z, BODY));
@@ -147,6 +151,7 @@ export function open(t: Town, x: number, z: number) {
   if (inside([53.4, 54.6, -1, 4], x, z, 0.25) || inside([52.6, 59.4, 17.8, 21.4], x, z, BODY) || Math.hypot(x - FUN.fire[0], z - FUN.fire[1]) < 0.95) return false; // slide, barn, fire
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r + BODY || Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + BODY) return false;
   if (FAR_TREES.some(([a, b]) => Math.hypot(x - a, z - b) < 0.3 + BODY)) return false;
+  if (t.politics.built.length && inWork(t, x, z, BODY)) return false;
   if (t.hall.built.includes('fountain') && Math.hypot(x - SITES.fountain[0], z - SITES.fountain[1]) < 1.55 + BODY) return false;
   if (t.hall.now) { const [a, b] = SITES[t.hall.now]; if (inside([a - 2.5, a + 2.5, b - 2, b + 2], x, z, BODY)) return false; }
   return true;

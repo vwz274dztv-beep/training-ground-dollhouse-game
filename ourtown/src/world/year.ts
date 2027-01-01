@@ -21,7 +21,7 @@ export const wages = (t: Town) => team(t).reduce((n, g) => n + GUARDS[g].wage, 0
 /** What a month costs, or two or three together. */
 export function costs(t: Town, months = 1): Partial<Record<LineId, number>> {
   const o: Partial<Record<LineId, number>> = {}, cars = WARE_IDS.filter((w) => isCar(w) && t.bag[w]).length;
-  if (known(t) && t.crew && !t.year.open.guards) o.guards = wages(t); if (t.villa) o.villa = 3; if (cars) o.cars = cars; if (t.zoo.own.length) o.animals = Math.min(5, Math.ceil(t.zoo.own.length / 2)); if (t.parts.walls) o.home = 1; const more = upkeep(t.estate); if (more) o.houses = more; for (const l of LINE_IDS) if (o[l]) o[l]! *= months; return o;
+  if (known(t) && t.crew && !t.year.open.guards) o.guards = wages(t); if (t.villa) o.villa = 2 + t.palace.rooms.length / 6 + Math.ceil(t.palace.land / 2); if (cars) o.cars = cars; if (t.zoo.own.length) o.animals = Math.min(5, Math.ceil(t.zoo.own.length / 2)); if (t.parts.walls) o.home = 1; const more = upkeep(t.estate); if (more) o.houses = more; for (const l of LINE_IDS) if (o[l]) o[l]! *= months; return o;
 }
 export const sum = (o: Partial<Record<LineId, number>>) => Object.values(o).reduce((a, b) => a + b, 0);
 /** A new month has begun, and somebody has to pay. While you are down nobody sends a bill. */

@@ -1,6 +1,8 @@
 // Ups and downs. Somebody asks, you decide, and some days later the result comes back: from rags to riches, down again, and up once more.
 // A fall is never the end. What you worked for is only put away, and it comes back when you have climbed up again. No drawing here.
 import { WARES, type WareId } from './goods.ts';
+import { info } from './business.ts';
+import { built } from './palace.ts';
 import type { Town } from './town.ts';
 import type { Dress } from '../three/person.ts';
 
@@ -68,7 +70,7 @@ export interface Fate {
 export const newFate = (): Fate => ({ debt: 0, low: false, fell: 0, falls: 0, rises: 0, clock: 0, last: 0, due: [], seen: [], log: [], path: [], at: -1, kept: null });
 export const LUXURY: WareId[] = ['tux', 'gown', 'sneakers', 'fedora', 'handbag', 'chain', 'watch', 'sequin', 'cape', 'silver', 'tiara', 'pearls', 'sport', 'classic', 'car', 'mini', 'buggy', 'jeep', 'comet', 'limo', 'drop', 'blazer', 'suv', 'royal', 'night', 'riviera', 'pickup'];
 export const day = (t: Town) => t.jobs + t.fate.clock;
-export const worth = (t: Town) => t.coins + t.bank.saved - t.bank.owe - t.fate.debt + (t.villa ? 80 : 0) + LUXURY.reduce((n, w) => n + (t.bag[w] ? Math.round(WARES[w].price / 2) : 0), 0);
+export const worth = (t: Town) => t.coins + t.bank.saved - t.bank.owe - t.fate.debt + (t.villa ? built(t.palace) : 0) + t.firms.list.reduce((n, f) => n + info(f).cost, 0) + LUXURY.reduce((n, w) => n + (t.bag[w] ? Math.round(WARES[w].price / 2) : 0), 0);
 export function level(t: Town) { const w = worth(t); return t.fate.low ? 'Climbing back up' : w >= 150 ? 'Rich' : w >= 60 ? 'Comfortable' : w >= 20 ? 'Doing well' : 'Starting out'; }
 
 function fall(t: Town) {

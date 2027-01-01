@@ -1,5 +1,8 @@
 // The child's house and purse: plain data and rules, with no drawing. This part can be shared between iPads later.
 
+import { mendFirms, newFirms, type Firms } from './business.ts';
+import { mendDuty, newDuty, type Duty } from './duty.ts';
+import { mendPolitics, newPolitics, type Politics } from './politics.ts';
 import { mendPalace, newPalace, type Palace } from './palace.ts';
 import { mendCrime, newCrime, type Crime } from './crime.ts';
 import { mendAlive, newAlive, type Alive } from './alive.ts';
@@ -42,6 +45,10 @@ export interface Kind {
   shop?: boolean;
   /** Sold in the special shops only. */
   only?: boolean;
+  /** For the garden of the villa. These can grow. `out` never goes into a house. */
+  garden?: 'out' | 'any';
+  /** You can swim in it, or walk through it. */
+  water?: boolean; pass?: boolean;
 }
 export const KINDS = {
   bed: { name: 'Bed', price: 8, size: [1.8, 2.7], seats: [[0, 0.4, 0.95, true]], colour: '#3b82f6' },
@@ -95,6 +102,34 @@ export const KINDS = {
   grand: { name: 'Grand piano', price: 60, size: [1.8, 1.9], colour: '#1d1a24', shop: true, only: true },
   starbed: { name: 'Star bed', price: 50, size: [2.1, 2.8], seats: [[0, 0.4, 0.95, true]], colour: '#5b3fa8', shop: true, only: true },
   crystal: { name: 'Crystal lamp', price: 35, size: [0.8, 0.8], colour: '#bfe8ff', shop: true, only: true },
+  pool: { name: 'Swimming pool', price: 20, size: [5, 3.6], colour: '#4fc8f0', water: true, garden: 'out', shop: true, only: true },
+  hottub: { name: 'Hot tub', price: 14, size: [2.4, 2.4], seats: [[0, 0, 0.42]], colour: '#8fe0ee', garden: 'any', shop: true, only: true },
+  pond: { name: 'Lily pond', price: 12, size: [3, 2.4], colour: '#4fb0c8', garden: 'out', shop: true, only: true },
+  fountain: { name: 'Fountain', price: 15, size: [2.4, 2.4], colour: '#f4efe6', garden: 'out', shop: true, only: true },
+  lion: { name: 'Stone lion', price: 12, size: [1.1, 1.7], colour: '#cfc7bd', garden: 'any', shop: true, only: true },
+  dancer: { name: 'Dancer statue', price: 14, size: [1, 1], colour: '#e8b33c', garden: 'any', shop: true, only: true },
+  vase: { name: 'Old vase', price: 5, size: [0.8, 0.8], colour: '#c8643a', garden: 'any', shop: true, only: true },
+  ruin: { name: 'Old columns', price: 10, size: [2.6, 1], colour: '#e8dfd0', garden: 'out', shop: true, only: true },
+  sundial: { name: 'Sundial', price: 6, size: [0.9, 0.9], colour: '#cfc7bd', garden: 'any', shop: true, only: true },
+  dino: { name: 'Dinosaur bones', price: 18, size: [3.2, 1.3], colour: '#f1e6d0', garden: 'any', shop: true, only: true },
+  tulips: { name: 'Tulips', price: 3, size: [1.6, 0.9], colour: '#ff5d5d', garden: 'out', shop: true, only: true },
+  sunflowers: { name: 'Sunflowers', price: 3, size: [1.6, 0.7], colour: '#ffc83d', garden: 'out', shop: true, only: true },
+  lavender: { name: 'Lavender', price: 3, size: [1.6, 0.8], colour: '#9a7be0', garden: 'out', shop: true, only: true },
+  roses: { name: 'Rose bush', price: 4, size: [1, 1], colour: '#ff5fa2', garden: 'out', shop: true, only: true },
+  rosearch: { name: 'Rose arch', price: 9, size: [2.2, 0.6], colour: '#ff7da0', pass: true, garden: 'out', shop: true, only: true },
+  oak: { name: 'Big tree', price: 8, size: [0.9, 0.9], colour: '#4fa95a', garden: 'out', shop: true, only: true },
+  cherry: { name: 'Cherry tree', price: 9, size: [0.9, 0.9], colour: '#ffb3d1', garden: 'out', shop: true, only: true },
+  apple: { name: 'Apple tree', price: 8, size: [0.9, 0.9], colour: '#ff5d5d', garden: 'out', shop: true, only: true },
+  palmtree: { name: 'Palm tree', price: 8, size: [0.8, 0.8], garden: 'out', shop: true, only: true },
+  hedge: { name: 'Hedge', price: 2, size: [2, 0.6], colour: '#4fa860', garden: 'out', shop: true, only: true },
+  bunny: { name: 'Hedge rabbit', price: 7, size: [1.1, 1], colour: '#4fa860', garden: 'out', shop: true, only: true },
+  gazebo: { name: 'Garden house', price: 24, size: [3.2, 3.2], colour: '#8fd0f0', pass: true, garden: 'out', shop: true, only: true },
+  parkbench: { name: 'Garden bench', price: 5, size: [1.8, 0.7], seats: [[0, 0.05, 0.5]], colour: '#1fae9b', garden: 'any', shop: true, only: true },
+  lantern: { name: 'Garden lantern', price: 4, size: [0.5, 0.5], colour: '#4b3a5a', garden: 'out', shop: true, only: true },
+  grill: { name: 'Grill', price: 9, size: [1.1, 0.8], colour: '#e2466e', garden: 'out', shop: true, only: true },
+  bouncer: { name: 'Trampoline', price: 12, size: [2.4, 2.4], colour: '#4fb0f0', garden: 'out', shop: true, only: true },
+  path: { name: 'Stepping stones', price: 1, size: [1.5, 1.5], flat: true, colour: '#e0d6c6', garden: 'out', shop: true, only: true },
+  meadow: { name: 'Flower meadow', price: 2, size: [3, 3], flat: true, colour: '#8fd07a', garden: 'out', shop: true, only: true },
 } satisfies Record<string, Kind>;
 export type KindId = keyof typeof KINDS;
 export const kind = (k: KindId): Kind => KINDS[k];
@@ -114,7 +149,7 @@ export type PartId = keyof typeof PARTS;
 export const ready = (t: Town, p: PartId) => p === 'garden' || p === 'walls' || p === 'porch' || (p === 'treehouse' ? !!t.parts.garden : !!t.parts.walls);
 
 /** turn is in quarters. For wall things turn 0 is the back wall and 1 the side wall, and h is always the same. */
-export interface Item { id: string; kind: KindId; x: number; z: number; turn: number; colour?: string; on?: string; lit?: boolean }
+export interface Item { id: string; kind: KindId; x: number; z: number; turn: number; colour?: string; on?: string; lit?: boolean; /** In the villa: the floor, and how much it has grown. */ f?: number; big?: number }
 export type PersonId = 'me' | 'bo' | 'nana';
 export interface Spot { x: number; z: number; seat?: [string, number] }
 export interface Look { skin: string; hair: string; style: string; top: string; form?: Form; eyes?: string; freckles?: boolean; glasses?: string; clip?: Clip; studs?: boolean; cut?: Cut; low?: Low; legs?: string; shoes?: string; kick?: Kick; pack?: Pack; charm?: Charm; cuff?: Cuff; ear?: Ear; nails?: string; streak?: string; clipc?: string; packc?: string; charmc?: string; cuffc?: string; /** From the beauty parlour: gloss, cheeks, lids, and a painted face until the next shower. */ lips?: string; cheeks?: string; lids?: string; paint?: Paint }
@@ -148,6 +183,7 @@ export interface Town {
   /** What the child said about themself at the computer: the question and the answer. */
   self: Record<string, number>;
   /** Rich and famous: the villa, whether security walks along, marathons run, and meals cooked. */
+  /** Shops and hotels of your own, votes and laws, and the badge. */ firms: Firms; politics: Politics; duty: Duty;
   villa: boolean; /** The villa as its owner designed it. */ palace: Palace; crew: boolean; runs: number; chef: { n: number; level: number };
   /** Decisions that come back later, debts, and the way up again. The colours of fine clothes. */
   fate: Fate; /** Who follows you, and why they came or left. */ fans: Fans; /** Errands done. */ drops: number; /** How far the story is. Each chapter opens more doors. */ chap: number; /** The evening at the fire has been. */ ended: boolean; dye: Partial<Record<WareId, string>>;
@@ -167,14 +203,16 @@ export const newTown = (): Town => ({
   people: { me: { x: -0.8, z: 1 }, bo: { x: 1.6, z: 0.6 }, nana: { x: 1.8, z: 2.6 } }, next: 1, told: [], out: [], alive: newAlive(), jobs: 0,
   look: { skin: '#c98a5b', hair: '#4a2c1d', style: 'curly', top: '#ffffff' },
   bank: { saved: 0, owe: 0, grew: 0, visits: 0 }, hall: { built: [], now: null, fund: 0, deal: null, dealAt: -1 }, clean: -1, walk: [0, 4.8], met: [], garden: [0, 0, 0, 0, 0, 0], castles: [],
-  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, palace: newPalace(), crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), year: newYear(), needs: newNeeds(), farm: newFarm(), globe: newGlobe(), crime: newCrime(), estate: newEstate(), street: [], fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit', strip: newStrip(), racing: newRacing(),
+  paths: newPaths(), work: {}, fame: 0, trust: 0, life: {}, been: [], lights: 0, weather: 'sun', dream: '', age: 8, night: false, fish: [], bag: {}, wear: [], study: newStudy(), post: '', lost: 0, safe: 0, self: {}, villa: false, firms: newFirms(), politics: newPolitics(), duty: newDuty(), palace: newPalace(), crew: true, runs: 0, chef: { n: 0, level: 0 }, fate: newFate(), year: newYear(), needs: newNeeds(), farm: newFarm(), globe: newGlobe(), crime: newCrime(), estate: newEstate(), street: [], fans: newFans(), drops: 0, chap: 1, ended: false, dye: {}, pro: newPro(), zoo: newZoo(), space: newSpace(), mind: newMind(), guards: 'suit', strip: newStrip(), racing: newRacing(),
 });
 
 export const Z = 3, LEFT = -4, WINDOW = 1; // the window is two wide around x = 1
 export const right = (t: Town) => (t.parts.big ? 8 : 4);
 const snap = (n: number) => Math.round(n * 4) / 4;
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
-export const span = (i: { kind: KindId; turn: number }): [number, number] => { const [w, d] = KINDS[i.kind].size; return i.turn % 2 && !kind(i.kind).wall ? [d, w] : [w, d]; };
+/** How many times as big a garden thing is after each step. */
+export const GROWN = [1, 1.5, 2.2, 3];
+export const span = (i: { kind: KindId; turn: number; big?: number }): [number, number] => { const s = GROWN[(i.big ?? 1) - 1], [w, d] = KINDS[i.kind].size.map((n) => n * s); return i.turn % 2 && !kind(i.kind).wall ? [d, w] : [w, d]; };
 const solid = (i: Item) => { const k = kind(i.kind); return !k.small && !k.flat && !k.wall; };
 
 function free(t: Town, me: Item, x: number, z: number) {
@@ -393,6 +431,6 @@ export function mend(s: Partial<Town> | undefined): Town {
   mendFate(t, s); mendFans(t, s.fans); t.drops = Math.max(0, Math.round(Number(s.drops) || 0)); for (const k of ['gown', 'tux', 'handbag', 'sequin', 'cape', 'classic', 'sport', 'mini', 'buggy', 'jeep', 'comet', 'limo', 'suv', 'royal', 'night', 'riviera', 'pickup', ...Object.keys(FIRST_DYE)] as WareId[]) { const c = s.dye?.[k]; if (c && /^#[0-9a-f]{6}$/i.test(c)) t.dye[k] = c; }
   mendRich(t, s); mendLife(t, s); mendWalk(t, s); mendChapter(t, s.chap); t.ended = s.ended === true;
   t.alive = mendAlive(s.alive); t.pro = mendPro(s.pro); t.zoo = mendZoo(s.zoo); t.space = mendSpace(s.space); t.mind = mendMind(s.mind); t.strip = mendStrip(s.strip); t.racing = mendRacing(s.racing); t.farm = mendFarm(s.farm); t.globe = mendGlobe(s.globe); t.crime = mendCrime(s.crime); t.estate = mendEstate(t, s.estate); t.street = mendStreet(s.street); mendYear(t, s); t.needs = mendNeeds(t, s.needs); if (Object.hasOwn(UNIFORMS, String(s.guards))) t.guards = s.guards!;
-  mendPalace(t, s.palace); uncover(t);
+  mendPalace(t, s.palace); t.firms = mendFirms(s.firms); t.politics = mendPolitics(s.politics); t.duty = mendDuty(s.duty); uncover(t);
   return t;
 }

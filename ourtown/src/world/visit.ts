@@ -9,7 +9,7 @@ import { GOALS, type Ball } from './together.ts';
 import { CATCH, mend, newTown, type Look, type Town } from './town.ts';
 
 /** Both iPads need the same one. Raise it when the messages change. */
-export const VERSION = 7;
+export const VERSION = 8;
 /** A code is three pictures and three numbers, like "abk407". */
 export const PICTURES = ['ball', 'cat', 'duck', 'balloon', 'carrot', 'boat', 'plant', 'bell', 'sheep', 'scooter', 'lamp', 'cake'] as const;
 export const isCode = (s: string) => /^[a-l]{3}\d{3}$/.test(s);
@@ -97,18 +97,18 @@ function message(m: Record<string, unknown>): Msg | null {
   if (m.k === 'team') return { k: 'team', a: ids(m.a), b: ids(m.b) };
   if (m.k === 'treat') { const who = within(m.who, 0, 1e6), brown = within(m.brown, 0, 4); return who === null || brown === null ? null : { k: 'treat', who: Math.round(who), brown: Math.round(brown) }; }
   if (m.k !== 'at') return null;
-  const x = within(m.x, -120, 1700), y = within(m.y, -4, 12), z = within(m.z, -40, 660), r = within(m.r, -100, 100);
+  const x = within(m.x, -120, 1700), y = within(m.y, -4, 20), z = within(m.z, -40, 660), r = within(m.r, -100, 100);
   if (x === null || y === null || z === null || r === null) return null;
   return { k: 'at', x, y, z, r, pose: POSES.includes(m.pose as Pose) ? (m.pose as Pose) : 'stand', walk: !!m.walk, ride: RIDES.includes(m.ride as Ride) ? (m.ride as Ride) : '', ...(MOVES.includes(m.act as Move) ? { act: m.act as Move } : {}) };
 }
 
 /** What a guest may see of a town: houses and weather. Not the coins, the bank, the stories or the decisions. */
 export function shown(t: Town): Partial<Town> {
-  return { parts: t.parts, wall: t.wall, floor: t.floor, deco: t.deco, items: t.items, villa: t.villa, ...(t.villa ? { palace: t.palace } : {}), hall: { ...newTown().hall, built: t.hall.built, now: t.hall.now }, castles: t.castles, garden: t.garden, lights: t.lights, weather: t.weather, night: t.night, told: t.told.filter((x) => x === 'nana'), people: { ...newTown().people, bo: t.people.bo, nana: t.people.nana } };
+  return { parts: t.parts, wall: t.wall, floor: t.floor, deco: t.deco, items: t.items, firms: { list: t.firms.list.map((f) => ({ ...f, till: 0, last: null })), day: 0 }, politics: { ...newTown().politics, built: t.politics.built }, villa: t.villa, ...(t.villa ? { palace: t.palace } : {}), hall: { ...newTown().hall, built: t.hall.built, now: t.hall.now }, castles: t.castles, garden: t.garden, lights: t.lights, weather: t.weather, night: t.night, told: t.told.filter((x) => x === 'nana'), people: { ...newTown().people, bo: t.people.bo, nana: t.people.nana } };
 }
 /** The town a guest walks in: the host's houses, the guest's own face. It is never saved. */
 export function borrowed(seen: Partial<Town>, mine: Town): Town {
-  const s = seen, t = mend({ ...newTown(), parts: s.parts ?? {}, wall: s.wall, floor: s.floor, deco: s.deco, items: Array.isArray(s.items) ? s.items.slice(0, 400) : [], villa: s.villa === true, palace: s.palace, hall: s.hall, castles: s.castles, garden: s.garden, lights: s.lights, weather: s.weather, night: s.night, people: s.people } as Partial<Town>);
+  const s = seen, t = mend({ ...newTown(), parts: s.parts ?? {}, wall: s.wall, floor: s.floor, deco: s.deco, items: Array.isArray(s.items) ? s.items.slice(0, 400) : [], firms: s.firms, politics: { built: s.politics?.built }, villa: s.villa === true, palace: s.palace, hall: s.hall, castles: s.castles, garden: s.garden, lights: s.lights, weather: s.weather, night: s.night, people: s.people } as Partial<Town>);
   // Nothing here waits for an answer from a guest.
   t.told = ['seller', 'cat', 'purse', 'alone', 'stranger', 'sat', ...(Array.isArray(s.told) && s.told.includes('nana') ? ['nana'] : [])];
   t.met = [...FOLK_IDS]; t.fish = Object.keys(CATCH); t.jobs = 1;

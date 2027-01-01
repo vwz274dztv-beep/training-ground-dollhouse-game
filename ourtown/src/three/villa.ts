@@ -19,6 +19,9 @@ export const palm_ = palm;
 export function hills() {
   const g = new Group(), k = new Kit(), cx = 374;
   k.box(cx, -458.5, -0.95, 156, 127, 0.8, '#9ad36a', { bev: 0.3 }).box(cx, -458.5, -1.5, 155, 126, 0.8, '#c99a63', { bev: 0.3 }).box(cx, -431, -0.17, 156, 5.4, 0.05, '#efe0c8', { bev: 0.01 }).box(cx, -431, -0.155, 156, 0.3, 0.04, '#ffffff', { bev: 0.01 });
+  // the new land in the west: meadows beside the villa, and the hotel mile below the boulevard
+  k.box(277, -458.5, -0.95, 42, 127, 0.8, '#9ad36a', { bev: 0.3 }).box(277, -458.5, -1.5, 41, 126, 0.8, '#c99a63', { bev: 0.3 }); for (const [x, y, r] of [[262, -386, 15], [280, -382, 18]]) k.ball(x, y, -6, r, '#7fbf62', [1.5, 0.7, 0.85]);
+  k.box(281, -465.4, -0.16, 38, 6, 0.05, '#efe0c8', { bev: 0.01 }).box(281, -486.4, -0.16, 38, 6, 0.05, '#efe0c8', { bev: 0.01 }).box(302.4, -461.5, -0.155, 4, 56, 0.05, '#f3e3d6', { bev: 0.01 });
   k.box(cx, -533, -1.2, 236, 26, 0.3, '#ff9f7a', { bev: 0.1 }); for (let i = 0; i < 40; i++) k.box(300 + i * 4, -(523 + ((i * 5) % 17)), -0.89, 2.2, 0.12, 0.02, '#ffe0a8', { bev: 0, glow: 1.2 });
   for (const [x, y, r, c] of [[300, -384, 17, '#7fbf62'], [326, -378, 22, '#6fb05a'], [356, -380, 19, '#7fbf62'], [384, -382, 21, '#6fb05a'], [408, -390, 15, '#7fbf62']] as const) k.ball(x, y, -6, r, c, [1.5, 0.7, 0.85]); k.ball(339, -352, 11.5, 6, '#fff0b8', [1, 0.2, 1], { glow: 1.5 });
   // the boulevard: pale stone, flower tubs, and neon that burns all evening

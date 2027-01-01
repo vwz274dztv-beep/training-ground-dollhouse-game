@@ -11,7 +11,7 @@ import { costs } from '../src/world/year.ts';
 const again = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 test('a villa is bought, let, billed and sold, and all of it is saved', () => {
   const t = newTown(); t.coins = 100; assert.ok(!buy(t, 'crown') && !buy(t, 'zuzu')); assert.ok(buy(t, 'coral') && !buy(t, 'coral')); assert.equal(t.coins, 10); assert.equal(costs(t).houses, 1); assert.equal(upkeep(t.estate), 1);
-  assert.ok(letOut(t, 'coral')); assert.equal(rent(t), 0); t.jobs += 2; assert.equal(rent(t), 8); assert.equal(rent(t), 0); assert.equal(t.coins, 18); const m = mend(again(t)); assert.deepEqual(m.estate, t.estate); assert.equal(sell(m, 'coral'), 81); assert.deepEqual(m.estate.own, []); assert.deepEqual(m.estate.let, []); assert.equal(costs(m).houses, undefined);
+  assert.ok(letOut(t, 'coral')); assert.equal(rent(t), 0); t.jobs += 2; assert.equal(rent(t), 8); assert.equal(rent(t), 0); assert.equal(t.coins, 18); const m = mend(again(t)); assert.deepEqual(m.estate, t.estate); assert.equal(sell(m, 'coral'), 106); assert.deepEqual(m.estate.own, []); assert.deepEqual(m.estate.let, []); assert.equal(costs(m).houses, undefined);
   for (const p of PLOTS) if (p.price) assert.ok(p.rent! > p.cost!);
 });
 test('only somebody known gets an appointment, one at a time and once a month', () => {

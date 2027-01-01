@@ -1,4 +1,5 @@
 // The places around the house: market, post office, bank, town hall and park. Play lends it the world and the fingers.
+import { isMayor } from './world/politics.ts';
 import { Group, Vector3, type Object3D } from 'three';
 import { keepNote } from './save/family.ts';
 import { sfx } from './sound/sound.ts';
@@ -250,7 +251,7 @@ export class Society {
     const t = this.t, told = t.told, sorry = told.includes('seller') && !told.includes('owed') && !told.includes('glint') && !told.includes(`wait${t.jobs}`) && t.jobs >= 3;
     if (sorry) { this.sorry(); return; }
     const left = choices(t).length;
-    this.say(left ? 'Welcome to the town hall! What shall we do together?' : 'Everything is built. Our town is beautiful! What now?', [...(left ? [wide(t.hall.now ? 'Help build' : 'Vote', () => this.build(), 'sun')] : []), wide('Swap deals', () => this.swap()), wide('Clean the park', () => this.g.go('park'))]);
+    this.say(left ? 'Welcome to the town hall! What shall we do together?' : 'Everything is built. Our town is beautiful! What now?', [...(left ? [wide(t.hall.now ? 'Help build' : 'Vote', () => this.build(), 'sun')] : []), wide(isMayor(t) ? 'My desk' : t.politics.run ? 'My campaign' : 'Election', () => this.g.walk.politics.desk(), 'violet'), wide('Swap deals', () => this.swap()), wide('Clean the park', () => this.g.go('park'))]);
   }
   private build() {
     const t = this.t, c = choices(t);

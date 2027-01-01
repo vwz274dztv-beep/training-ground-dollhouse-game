@@ -22,7 +22,7 @@ export function borrow(t: Town) { if (t.bank.owe) return false; const c = credit
 export function repay(t: Town, n: number) { n = Math.min(n, t.bank.owe, t.coins); t.bank.owe -= n; t.coins -= n; if (n && !t.bank.owe) t.trust++; return n; }
 /** After each paid job: wages, a little back to the bank if you borrowed, and savings that grow. */
 export function payday(t: Town, pay: number): { grew: number; back: number; less: number } {
-  const less = lost(t, pay); t.coins += pay - less; t.stars++; t.jobs++;
+  if (t.politics.laws.includes('wage')) pay++; const less = lost(t, pay); t.coins += pay - less; t.stars++; t.jobs++;
   const back = repay(t, share(t.bank.owe)), grew = Math.min(3, Math.floor(t.bank.saved / 10));
   t.bank.saved += grew; t.bank.grew += grew;
   return { grew, back, less };

@@ -68,7 +68,7 @@ export class Visits {
   private get waiting() { return [...this.friends.values()].filter((f) => !f.inside); }
   get active() { return this.inside; }
   /** Only the tests use this. */
-  state() { const list = [...this.friends.values()].map((f) => ({ id: f.id, name: f.name, inside: f.inside, x: f.p.g.position.x, z: f.p.g.position.z, pose: f.a.pose, ride: f.ride, shown: f.a.visible, tag: f.tag.style.background })); return { role: this.role, inside: this.inside, code: this.code, friend: list[0] ?? null, friends: list, together: this.inside && this.h.play() ? this.together.state() : null }; }
+  state() { const list = [...this.friends.values()].map((f) => ({ id: f.id, name: f.name, inside: f.inside, x: f.p.g.position.x, y: f.p.g.position.y, z: f.p.g.position.z, pose: f.a.pose, ride: f.ride, shown: f.a.visible, tag: f.tag.style.background })); return { role: this.role, inside: this.inside, code: this.code, friend: list[0] ?? null, friends: list, together: this.inside && this.h.play() ? this.together.state() : null }; }
 
   // ---- pages
   private show(...what: Node[]) { this.page?.remove(); this.page = null; this.knocked = -1; if (!what.length) return; const p = el('page'), s = el('sheet wide code'); s.append(...what); p.append(s); this.page = p; this.ui.append(p); }

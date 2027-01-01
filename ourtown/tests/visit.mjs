@@ -54,13 +54,13 @@ const meet = async () => { const c = await A.invite(); await B.type(c); await A.
 if (part === 'door') {
 const off = await Pad.open('Shy', {}, false); assert.equal(await off.page.getByRole('button', { name: 'Visit a friend' }).count(), 0); await off.ctx.close(); ok('without a grown-up there is no visit button');
 
-assert.equal((await raw('new?v=7', 'http://elsewhere.example')).code, 1006); assert.equal((await fetch(`${url}room/new`)).status, 426); assert.equal((await fetch(`${url}room/list`)).status, 404);
-assert.equal((await raw('aaa000?v=7')).code, 4004); assert.equal((await raw('new?v=0')).code, 4006); ok('other sites, wrong codes and old versions stay out');
+assert.equal((await raw('new?v=8', 'http://elsewhere.example')).code, 1006); assert.equal((await fetch(`${url}room/new`)).status, 426); assert.equal((await fetch(`${url}room/list`)).status, 404);
+assert.equal((await raw('aaa000?v=8')).code, 4004); assert.equal((await raw('new?v=0')).code, 4006); ok('other sites, wrong codes and old versions stay out');
 
 const code = await A.invite(); await A.shot('v-code'); await B.type(code.replace(/\d{3}$/, (n) => String((Number(n) + 1) % 1000).padStart(3, '0'))); await B.has('No open door with this code'); await B.press('Okay'); ok('a wrong code gets a kind answer');
 await B.press('Visit a friend'); await B.press('Go to a friend'); await B.press('cat'); await B.shot('v-type'); await B.press('Stop');
 await B.type(code); await A.has('Rocket is at your door!'); assert.equal((await B.visit()).inside, false); await A.shot('v-knock');
-assert.equal((await raw(`${code}?v=7`)).code, 4009); ok('a third iPad cannot come in');
+assert.equal((await raw(`${code}?v=8`)).code, 4009); ok('a third iPad cannot come in');
 await A.press('Not now'); await B.has('cannot open the door right now'); await B.press('Okay'); ok('the host can say not now');
 await B.type(code); await A.has('Rocket is at your door!'); await B.press('Stop'); await until(async () => !(await A.page.getByText('Rocket is at your door!').count()), 'the knock to end'); assert.equal((await A.visit()).code, code); ok('a guest who walks away leaves the door open');
 }
@@ -92,6 +92,7 @@ await meet(); await A.go(322, 409.4); await B.page.waitForTimeout(500); await B.
 let t = await B.town(); assert.ok(t.villa && t.palace.out.style === 'tower' && t.palace.things.length === 1); assert.equal(await B.page.getByRole('button', { name: 'Design my villa', exact: true }).count(), 0); await B.shot('v-villa1'); ok('the guest walks in, sees the design, and has no paint brush');
 await hand(A, 'Design my villa'); assert.ok((await at(A)).on); await hand(A, 'Forest cabin'); await hand(A, 'Outside'); await hand(A, 'House: Castle'); await until(async () => { t = await B.town(); return t.palace.out.style === 'castle' && t.palace.rooms[2].paper === 'wood'; }, 'the new look at the friend\'s'); await nap(900); await B.shot('v-villa2'); await hand(A, 'Done'); ok('what the owner paints changes at the friend\'s, too');
 await A.go(340, 422); await nap(900); await B.go(322, 409.9); await nap(700); await B.shot('v-villa3'); await B.press('Sit down'); await nap(700); assert.equal((await at(B)).on2, 'seat'); assert.equal((await A.saved()).palace.out.style, 'castle'); ok('the guest may sit on the owner\'s sofa');
+await hand(A, 'Design my villa'); await hand(A, 'Build'); await A.page.getByRole('button', { name: /^Build one more floor/ }).last().click(); await hand(A, 'Done'); await until(async () => (await B.town()).palace.rooms.length === 12, 'the new floor at the friend\'s'); await A.go(345, 410.6); await A.page.waitForTimeout(500); if (!(await A.town()).palace.at) await hand(A, 'One floor up'); await until(async () => (await A.town()).palace.at === 1, 'the owner upstairs'); await nap(2500); await A.go(334, 409); await nap(900); const f = (await B.visit()).friend; assert.ok(f.y === undefined || f.y > 3, `${f.y}`); await B.go(334, 414); await nap(1200); await B.shot('v-villa4'); ok('the owner waves from the floor that was built a moment ago');
 }
 if (part === 'looks') { // the new pages on a phone and an iPad, both ways round
 const tap = (p, n) => p.page.getByRole('button', { name: n, exact: true }).first().dispatchEvent('click'), tog = async (p) => (await p.visit()).together, start = async (what, where) => { await tap(A, 'Play together'); if (where) await A.page.waitForTimeout(200); await tap(A, what); if (where) await tap(A, where); await B.has('wants to play!'); await tap(B, 'Yes, let us play!'); await A.has('is ready!'); await tap(A, 'Start!'); };
@@ -132,10 +133,10 @@ if (part === 'drop') {
 // the internet goes away
 await meet();
 await A.ctx.close(); await B.has('You are back in your own town'); assert.equal((await B.town()).coins, 13); await B.shot('v-back'); await B.press('Okay'); ok('the friend disappears: the guest is gently home');
-const h = await raw('new?v=7'), hc = JSON.parse(h.got[0]).code; await B.type(hc); await until(async () => h.got.some((x) => x.includes('"ask"')), 'a look'); const to = JSON.parse(h.got.find((x) => x.includes('"ask"'))).f; h.w.send(JSON.stringify({ k: 'here', to, names: ['Quiet'] })); await until(async () => h.got.some((x) => x.includes('"me"')), 'a knock'); const seen = h.got.filter((x) => x.includes('"me"'))[0]; assert.ok(!/coins|jobs|life|p1/.test(seen), seen);
+const h = await raw('new?v=8'), hc = JSON.parse(h.got[0]).code; await B.type(hc); await until(async () => h.got.some((x) => x.includes('"ask"')), 'a look'); const to = JSON.parse(h.got.find((x) => x.includes('"ask"'))).f; h.w.send(JSON.stringify({ k: 'here', to, names: ['Quiet'] })); await until(async () => h.got.some((x) => x.includes('"me"')), 'a knock'); const seen = h.got.filter((x) => x.includes('"me"'))[0]; assert.ok(!/coins|jobs|life|p1/.test(seen), seen);
 h.w.send(JSON.stringify({ k: 'in', to })); h.w.send(JSON.stringify({ k: 'me', name: 'Quiet', dress: {}, tall: 1 })); h.w.send(JSON.stringify({ k: 'town', town: { items: 'rubbish', coins: 999 } })); h.w.send('{"k":"chat","text":"hello"}'); await B.has("Welcome to Quiet's town"); assert.equal((await B.town()).coins, 0);
 await B.has('You are back in your own town'); assert.equal((await B.town()).coins, 13); await B.press('Okay'); ok('silence for 20 seconds also brings the guest home');
-const f = await raw('new?v=7'); for (let i = 0; i < 160; i++) f.w.send('{"k":"at"}'); await nap(700); assert.equal(f.w.readyState, 1); for (let i = 0; i < 120; i++) f.w.send('{"k":"at"}'); await until(async () => f.w.readyState === 3, 'the room to stop a flood'); ok('a flood of messages is stopped');
+const f = await raw('new?v=8'); for (let i = 0; i < 160; i++) f.w.send('{"k":"at"}'); await nap(700); assert.equal(f.w.readyState, 1); for (let i = 0; i < 120; i++) f.w.send('{"k":"at"}'); await until(async () => f.w.readyState === 3, 'the room to stop a flood'); ok('a flood of messages is stopped');
 await B.page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {}); await B.ctx.setOffline(true); await B.page.reload(); await until(() => B.page.evaluate(() => !!window.town?.place()), 'the town with no internet'); assert.equal((await B.town()).coins, 13);
 await B.press('Visit a friend'); await B.press('Invite a friend'); await B.has('The other town does not answer'); await B.press('Okay'); ok('no internet: the town works, and a visit says so kindly');
 }
@@ -147,7 +148,7 @@ await C.type(code); await C.has('Inside now: Comet, Rocket'); assert.equal(await
 if (part === 'four') {
 await D.type(code); await D.has('Inside now: Comet, Rocket'); await Promise.all([C.press('Knock'), D.press('Knock')]); await A.page.getByRole('button', { name: 'Come in!' }).waitFor(); await A.press('Come in!'); await nap(500); await A.press('Come in!');
 await Promise.all([C.has("Welcome to Comet's town"), D.has("Welcome to Comet's town")]); await sees(A, 'Kiwi,Luna,Rocket'); await sees(B, 'Comet,Kiwi,Luna'); await sees(C, 'Comet,Kiwi,Rocket'); await sees(D, 'Comet,Luna,Rocket'); ok('two knock at once, and all four see each other');
-assert.equal(new Set((await A.visit()).friends.map((f) => f.tag)).size, 3); const kiwi = async (p) => (await p.visit()).friends.find((f) => f.name === 'Kiwi').tag; assert.equal(await kiwi(A), await kiwi(C)); assert.equal((await raw(`${code}?v=7&n=3`)).code, 4009); ok('every friend has one colour everywhere, and a fifth iPad stays out');
+assert.equal(new Set((await A.visit()).friends.map((f) => f.tag)).size, 3); const kiwi = async (p) => (await p.visit()).friends.find((f) => f.name === 'Kiwi').tag; assert.equal(await kiwi(A), await kiwi(C)); assert.equal((await raw(`${code}?v=8&n=3`)).code, 4009); ok('every friend has one colour everywhere, and a fifth iPad stays out');
 const spots = [[A, 0, 5], [B, 2, 5.6], [C, 4, 5], [D, 6, 5.6]]; for (const [p, x, z] of spots) await p.go(x, z);
 await until(async () => { for (const [p] of spots) for (const [q, x, z] of spots) if (p !== q) { const f = (await p.visit()).friends.find((v) => v.name === q.name); if (Math.hypot(f.x - x, f.z - z) > 0.6) return false; } return true; }, 'all to agree where everybody is'); await nap(700); await A.shot('f-host'); ok('all four agree where everybody stands');
 await C.page.getByRole('button', { name: 'Wave', exact: true }).dispatchEvent('click'); await until(async () => (await D.visit()).friends.find((f) => f.name === 'Luna').pose === 'wave' && (await A.visit()).friends.find((f) => f.name === 'Luna').pose === 'wave', 'the wave of a guest'); await A.press('Weather'); await until(async () => (await Promise.all([B, C, D].map((p) => p.town()))).every((t) => t.weather !== 'snow'), 'the weather for all'); ok('a wave and the weather reach everybody');
@@ -193,7 +194,7 @@ await tap(C, 'Go home'); await tap(C, 'Bye-bye!'); await until(async () => !(awa
 } else {
 await D.type(code); await D.has('Ask a grown-up'); await D.press('Okay'); ok('one friend only means one friend only');
 await C.press('Knock'); await A.has('Luna is at your door!'); await A.press('Come in!'); await C.has("Welcome to Comet's town"); await sees(A, 'Luna,Rocket');
-await A.press('Friends'); await A.press('Invite another friend'); await A.press('Close the door'); assert.ok((await A.visit()).inside); await nap(300); assert.equal((await raw(`${code}?v=7&n=3`)).code, 4004); ok('a closed door stays closed, and the visit goes on');
+await A.press('Friends'); await A.press('Invite another friend'); await A.press('Close the door'); assert.ok((await A.visit()).inside); await nap(300); assert.equal((await raw(`${code}?v=8&n=3`)).code, 4004); ok('a closed door stays closed, and the visit goes on');
 await A.press('Friends'); await A.press('Send Luna home'); await A.press('Bye-bye!'); await C.has('Comet says goodbye for today!'); assert.equal((await C.town()).coins, 7); await C.press('Okay'); await sees(A, 'Rocket'); await sees(B, 'Comet'); ok('the host can send one friend home, kindly');
 await B.ctx.close(); await A.has('Your friends went home. Your town is safe.'); assert.equal((await A.saved()).coins, 42); ok('when the last friend is gone, the visit is over for the host, too');
 }

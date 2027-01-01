@@ -8,14 +8,16 @@ import type { Town } from './town.ts';
 /** From here on people know your face: security walks with you, and the villa is a present. Or you save for it. */
 export const STAR = 20, VILLA_PRICE = 80, CARE = 10;
 export const starry = (t: Town) => t.fame >= STAR;
+/** The key is a present only once. */
+export const gift = (t: Town) => starry(t) && !t.palace.sold;
 /** Two people keep you safe as soon as a small crowd knows you. What they wear is up to you. */
 export const GUARD_FANS = 40, canGuard = (t: Town) => (starry(t) || t.fans.n >= GUARD_FANS) && !t.fate.low;
 export const guarded = (t: Town) => canGuard(t) && t.crew && !t.year.open.guards;
 export const UNIFORMS = { suit: 'Dark suits', team: 'Team tracksuits', blue: 'Blue uniforms', gala: 'Gala in gold', vest: 'Bright vests', holiday: 'Holiday shirts' } as const;
 export type Uniform = keyof typeof UNIFORMS;
 export function moveIn(t: Town): 'have' | 'gift' | 'paid' | 'no' {
-  if (t.villa) return 'have'; if (t.fate.low) return 'no'; const free = starry(t); if (!free && t.coins < VILLA_PRICE) return 'no';
-  if (!free) t.coins -= VILLA_PRICE; t.villa = true; t.bag.car = 1; t.stars++; return free ? 'gift' : 'paid';
+  if (t.villa) return 'have'; if (t.fate.low) return 'no'; const free = gift(t); if (!free && t.coins < VILLA_PRICE) return 'no';
+  if (!free) t.coins -= VILLA_PRICE; t.villa = true; t.palace.since = t.jobs + t.fate.clock; t.bag.car = 1; t.stars++; return free ? 'gift' : 'paid';
 }
 /** Coins for the children's hospital. Giving earns more trust than having. */
 export function give(t: Town) { if (t.coins < CARE) return false; t.coins -= CARE; t.trust += 3; t.fame++; return true; }
